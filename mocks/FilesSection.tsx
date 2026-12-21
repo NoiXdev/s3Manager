@@ -12,6 +12,7 @@ import type { EntryVM } from '../src/renderer/views/types';
 import { DetailMock } from './DetailMock';
 import { entries } from './fixtures';
 import type { SectionProps } from './placeholders';
+import type { MockBoot } from './urlState';
 
 const PAGE = 1000;
 const PAGE_DELAY_MS = 300;
@@ -31,6 +32,28 @@ const nameOf = (key: string) => {
   const trimmed = key.endsWith('/') ? key.slice(0, -1) : key;
   return trimmed.slice(trimmed.lastIndexOf('/') + 1);
 };
+
+/** The dialog the URL opens; a move takes the URL's object, else the first object of the prefix. */
+function bootDialog(boot: MockBoot | null, prefix: string): OpenDialog {
+  switch (boot?.filesDialog) {
+    case 'newFolder':
+      return { kind: 'newFolder' };
+    case 'uploadLink':
+      return { kind: 'uploadLink' };
+    case 'move': {
+      const key = boot.object ?? entries(prefix).find((entry) => entry.kind === 'object')?.key;
+      return key === undefined ? null : { kind: 'move', keys: [key] };
+    }
+    default:
+      return null;
+  }
+}
+
+const BOOT_LINK_NAME = 'report.pdf';
+const BOOT_LINK_EXPIRY = 86400;
+
+const uploadUrl = (bucket: string | undefined, prefix: string, name: string, expiry: number) =>
+  `https://${bucket ?? 'bucket'}.s3.example.test/${encodeURIComponent(prefix + name.trim())}?X-Amz-Expires=${expiry}&X-Amz-Signature=mock`;
 
 /** The fixture subfolders of a prefix, as the move dialog's tree asks for them. */
 const folderChildren = (prefix: string): FolderChild[] =>
@@ -57,18 +80,22 @@ function sortEntries(list: EntryVM[], sort: TableSort): EntryVM[] {
 }
 
 /** Fixture listing paged like a real prefix: 1,000 rows, then 1,000 more per end reached. */
-function FilesMock({ mockState, bucket, prefix, selection, setPrefix, setSelection, setSection }: SectionProps) {
+function FilesMock({ mockState, bucket, prefix, selection, setPrefix, setSelection, setSection, boot }: SectionProps) {
   const [sort, setSort] = useState<TableSort>(null);
   const [shown, setShown] = useState(PAGE);
   const [loadingMore, setLoadingMore] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [dialog, setDialog] = useState<OpenDialog>(null);
+  // A URL-opened upload link shows a generated link, so the whole dialog is in view.
+  const linkBooted = boot?.filesDialog === 'uploadLink';
+  const [dialog, setDialog] = useState<OpenDialog>(() => bootDialog(boot, prefix));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [linkName, setLinkName] = useState('');
-  const [linkExpiry, setLinkExpiry] = useState(3600);
-  const [linkUrl, setLinkUrl] = useState<string | null>(null);
+  const [linkName, setLinkName] = useState(linkBooted ? BOOT_LINK_NAME : '');
+  const [linkExpiry, setLinkExpiry] = useState(linkBooted ? BOOT_LINK_EXPIRY : 3600);
+  const [linkUrl, setLinkUrl] = useState<string | null>(() =>
+    linkBooted ? uploadUrl(bucket?.name, prefix, BOOT_LINK_NAME, BOOT_LINK_EXPIRY) : null,
+  );
   const [conflict, setConflict] = useState<DownloadConflictPolicy>('skip');
 
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -156,7 +183,13 @@ function FilesMock({ mockState, bucket, prefix, selection, setPrefix, setSelecti
   const selected = selection.length === 1 ? all.find((entry) => entry.key === selection[0]) : undefined;
   const detail =
     selected !== undefined && selected.kind === 'object' ? (
-      <DetailMock key={selected.key} entry={selected} bucket={bucket} onClose={() => setSelection([])} />
+      <DetailMock
+        key={selected.key}
+        entry={selected}
+        bucket={bucket}
+        initialTab={boot?.detailTab ?? undefined}
+        onClose={() => setSelection([])}
+      />
     ) : undefined;
 
   const view = (
@@ -241,11 +274,7 @@ function FilesMock({ mockState, bucket, prefix, selection, setPrefix, setSelecti
         url={linkUrl}
         error={error}
         onGenerate={() =>
-          request('presign', linkName, () =>
-            setLinkUrl(
-              `https://${bucket?.name ?? 'bucket'}.s3.example.test/${encodeURIComponent(prefix + linkName.trim())}?X-Amz-Expires=${linkExpiry}&X-Amz-Signature=mock`,
-            ),
-          )
+          request('presign', linkName, () => setLinkUrl(uploadUrl(bucket?.name, prefix, linkName, linkExpiry)))
         }
         onCopy={() => console.info('[mock] copy upload link', linkUrl)}
         onClose={close}

@@ -14,8 +14,19 @@ const READY: DetailStatus = {
  * One object's detail with fixture data and local state, so the tabs can be clicked through. Saves
  * come back as new values like phase 2's refetch will. Keyed by the object's key by its parent.
  */
-export function DetailMock({ entry, bucket, onClose }: { entry: EntryVM; bucket: BucketVM | null; onClose(): void }) {
-  const [tab, setTab] = useState<DetailTab>('details');
+export function DetailMock({
+  entry,
+  bucket,
+  initialTab = 'details',
+  onClose,
+}: {
+  entry: EntryVM;
+  bucket: BucketVM | null;
+  /** The tab it opens on (the URL may name one). */
+  initialTab?: DetailTab;
+  onClose(): void;
+}) {
+  const [tab, setTab] = useState<DetailTab>(initialTab);
   const [object, setObject] = useState(() => objectDetail(entry));
   const [versions, setVersions] = useState(() => versionsOf(entry));
   const [grants, setGrants] = useState<GrantVM[]>(() => grantsOf(entry));

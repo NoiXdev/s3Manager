@@ -16,6 +16,7 @@ import { AccountsSection } from './AccountsSection';
 import { DashboardSection } from './DashboardSection';
 import { SettingsSection } from './SettingsSection';
 import type { SectionProps } from './placeholders';
+import { parentOf, parseMockUrl, type MockBoot } from './urlState';
 
 /**
  * One entry per section. A later task swaps its placeholder for the real view
@@ -40,23 +41,39 @@ const TREE_LOAD_MS = 300;
 /** Simulated round trip of the shell's dialogs; a name containing "fail" fails. */
 const DIALOG_MS = 700;
 
+/** Where the URL puts the mock: the account owning `bucket` (else the first), the prefix and the opened object. */
+function locate(boot: MockBoot) {
+  const owner = boot.bucket === null ? undefined : accounts.find((a) => buckets[a.id]?.some((b) => b.name === boot.bucket));
+  const accountId = owner?.id ?? accounts[0].id;
+  const bucketName = owner ? boot.bucket : (buckets[accountId][0]?.name ?? null);
+  const prefix = boot.prefix ?? (boot.object === null ? '' : parentOf(boot.object));
+  const opened = boot.object ?? (boot.detailTab === null ? null : (entries(prefix).find((e) => e.kind === 'object')?.key ?? null));
+  // The move dialog takes its keys from the URL itself; a selection would open the detail behind it.
+  const selection = opened !== null && boot.filesDialog !== 'move' ? [opened] : [];
+  return { accountId, bucketName, prefix, selection };
+}
+
 export function MockApp() {
-  const [section, setSection] = useState<Section>('files');
-  const [accountId, setAccountId] = useState(accounts[0].id);
-  const [bucketName, setBucketName] = useState<string | null>(buckets[accounts[0].id][0]?.name ?? null);
-  const [prefix, setPrefix] = useState('');
-  const [selection, setSelection] = useState<string[]>([]);
+  // Read once: the URL picks the screen the mock opens on; the first commit drops `boot` (see SectionProps).
+  const [initialBoot] = useState(() => parseMockUrl(window.location.pathname, window.location.search));
+  const [boot, setBoot] = useState<MockBoot | null>(initialBoot);
+  const [start] = useState(() => locate(initialBoot));
+  const [section, setSection] = useState<Section>(initialBoot.section);
+  const [accountId, setAccountId] = useState(start.accountId);
+  const [bucketName, setBucketName] = useState<string | null>(start.bucketName);
+  const [prefix, setPrefix] = useState(start.prefix);
+  const [selection, setSelection] = useState<string[]>(start.selection);
 
   const [loadedFolders, setLoadedFolders] = useState<Record<string, TreeNavRow[]>>({});
   const pendingLoads = useRef(new Set<string>());
   const loadTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const [tasks, setTasks] = useState<TaskVM[]>(fixtureTasks);
 
-  const [language, setLanguage] = useState<(typeof LANGUAGES)[number]>('en');
-  const [mode, setMode] = useState<AppearanceMode>('system');
-  const [mockState, setMockState] = useState<MockState>('ready');
+  const [language, setLanguage] = useState<(typeof LANGUAGES)[number]>(initialBoot.language);
+  const [mode, setMode] = useState<AppearanceMode>(initialBoot.mode ?? 'system');
+  const [mockState, setMockState] = useState<MockState>(initialBoot.mockState);
 
-  const [createBucketOpen, setCreateBucketOpen] = useState(false);
+  const [createBucketOpen, setCreateBucketOpen] = useState(initialBoot.createBucket);
   const [creatingBucket, setCreatingBucket] = useState(false);
   const [createBucketError, setCreateBucketError] = useState<string | null>(null);
   const [addAccountOpen, setAddAccountOpen] = useState(false);
@@ -77,6 +94,17 @@ export function MockApp() {
   useEffect(() => {
     void i18n.changeLanguage(language);
   }, [language]);
+
+  // The URL's colour mode, applied like the control bar would; then every section has read `boot`.
+  const booted = useRef(false);
+  useEffect(() => {
+    if (booted.current) return;
+    booted.current = true;
+    if (initialBoot.mode !== null) applyMode(initialBoot.mode);
+    // The shell gives the tray no `open` prop, so the mock opens it the way a user would.
+    if (initialBoot.tasksOpen) document.querySelector<HTMLButtonElement>('[data-slot="task-tray-trigger"]')?.click();
+    setBoot(null);
+  }, [initialBoot]);
 
   const account = accounts.find((a) => a.id === accountId) ?? null;
   const bucket = buckets[accountId]?.find((b) => b.name === bucketName) ?? null;
@@ -206,6 +234,7 @@ export function MockApp() {
           setMode={changeMode}
           language={language}
           setLanguage={setLanguage}
+          boot={boot}
         />
       </AppShellView>
       <CreateBucketDialogView
@@ -244,54 +273,57 @@ export function MockApp() {
         }}
         onClose={() => setAddAccountOpen(false)}
       />
-      <aside
-        aria-label="Mock controls"
-        className="fixed right-3 top-3 z-50 flex flex-wrap items-center gap-3 rounded-lg border bg-[Canvas] p-2 text-xs text-[CanvasText] shadow-lg"
-      >
-        <label>
-          Section{' '}
-          <select value={section} onChange={(e) => setSection(e.target.value as Section)}>
-            {SECTIONS.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Mode{' '}
-          <select
-            value={mode}
-            onChange={(e) => changeMode(e.target.value as AppearanceMode)}
-          >
-            {MODES.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Language{' '}
-          <select value={language} onChange={(e) => setLanguage(e.target.value as (typeof LANGUAGES)[number])}>
-            {LANGUAGES.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          State{' '}
-          <select value={mockState} onChange={(e) => setMockState(e.target.value as MockState)}>
-            {MOCK_STATES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
-      </aside>
+      {initialBoot.controls && (
+        <aside
+          aria-label="Mock controls"
+          data-mock-controls
+          className="fixed right-3 top-3 z-50 flex flex-wrap items-center gap-3 rounded-lg border bg-[Canvas] p-2 text-xs text-[CanvasText] shadow-lg"
+        >
+          <label>
+            Section{' '}
+            <select value={section} onChange={(e) => setSection(e.target.value as Section)}>
+              {SECTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Mode{' '}
+            <select
+              value={mode}
+              onChange={(e) => changeMode(e.target.value as AppearanceMode)}
+            >
+              {MODES.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Language{' '}
+            <select value={language} onChange={(e) => setLanguage(e.target.value as (typeof LANGUAGES)[number])}>
+              {LANGUAGES.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            State{' '}
+            <select value={mockState} onChange={(e) => setMockState(e.target.value as MockState)}>
+              {MOCK_STATES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+        </aside>
+      )}
     </BrixProviders>
   );
 }

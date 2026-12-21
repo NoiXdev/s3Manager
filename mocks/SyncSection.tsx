@@ -19,6 +19,13 @@ function sampleFor(toCopy: number): SyncPlanVM['sample'] {
   }));
 }
 
+/** The plan a preview of a prefix that is not in sync comes back with. */
+const fullPlan = (): SyncPlanVM => ({ toCopy: TOTAL, upToDate: 9, bytes: TOTAL * BYTES_PER_OBJECT, sample: sampleFor(TOTAL) });
+
+/** Where a URL-opened running sync stands; it holds still there, so a screenshot is repeatable. */
+const BOOT_COPIED = 9;
+const BOOT_DIR = '/Users/me/Pictures/Vacation 2026';
+
 const sameBucket = (a: EndpointVM, b: EndpointVM) => a.accountId === b.accountId && a.bucket === b.bucket;
 
 /** Identical = same account, bucket and prefix; overlap = same bucket and one prefix starts with the other. */
@@ -31,18 +38,35 @@ export function validate(source: EndpointVM, dest: EndpointVM): 'identical' | 'o
 }
 
 /** Holds the sync form state and fakes preview and run with timers; everything is cleared on unmount and account change. */
-export function SyncSection({ account }: SectionProps) {
-  const [tab, setTab] = useState<SyncTab>('bucket');
+export function SyncSection({ account, boot }: SectionProps) {
+  // The URL may open the local tab with a folder and bucket chosen, a preview shown, or a run under way.
+  const bootLocal = boot?.syncTab === 'local';
+  const bootStage = boot?.syncStage ?? 'form';
+  const [tab, setTab] = useState<SyncTab>(boot?.syncTab ?? 'bucket');
   const [source, setSource] = useState<EndpointVM>({ accountId: accounts[0].id, bucket: buckets[accounts[0].id][0]?.name ?? null, prefix: 'logs/' });
   const [dest, setDest] = useState<EndpointVM>({ accountId: accounts[0].id, bucket: buckets[accounts[0].id][0]?.name ?? null, prefix: 'backup/' });
-  const [localDir, setLocalDir] = useState<string | null>(null);
+  const [localDir, setLocalDir] = useState<string | null>(bootLocal ? BOOT_DIR : null);
   const [direction, setDirection] = useState<SyncDirection>('upload');
-  const [localEndpoint, setLocalEndpoint] = useState<EndpointVM>(EMPTY);
+  const [localEndpoint, setLocalEndpoint] = useState<EndpointVM>(
+    bootLocal ? { accountId: accounts[0].id, bucket: buckets[accounts[0].id][0]?.name ?? null, prefix: 'photos/' } : EMPTY,
+  );
 
-  const [plan, setPlan] = useState<SyncPlanVM | null>(null);
+  const [plan, setPlan] = useState<SyncPlanVM | null>(bootStage === 'form' ? null : fullPlan);
   const [planning, setPlanning] = useState(false);
-  const [run, setRun] = useState<SyncRunState | null>(null);
+  const [run, setRun] = useState<SyncRunState | null>(() =>
+    bootStage === 'running'
+      ? {
+          phase: 'copying',
+          copied: BOOT_COPIED,
+          total: TOTAL,
+          bytesCopied: BOOT_COPIED * BYTES_PER_OBJECT,
+          bytesTotal: TOTAL * BYTES_PER_OBJECT,
+          currentKey: sampleFor(TOTAL)[BOOT_COPIED % 10].relKey,
+        }
+      : null,
+  );
   const [result, setResult] = useState<SyncResultVM | null>(null);
+  const bootRunning = useRef(bootStage === 'running');
 
   const timers = useRef(new Set<ReturnType<typeof setTimeout | typeof setInterval>>());
   const runRef = useRef<{ copied: number; cancel(): void } | null>(null);
@@ -57,8 +81,11 @@ export function SyncSection({ account }: SectionProps) {
   }, []);
 
   useEffect(() => clearTimers, [clearTimers]);
-  // The selected account changed: abandon whatever is in flight.
+  // The selected account changed: abandon whatever is in flight. Not on mount, which would drop a URL-opened state.
+  const seenAccount = useRef(account?.id);
   useEffect(() => {
+    if (seenAccount.current === account?.id) return;
+    seenAccount.current = account?.id;
     clearTimers();
     setPlanning(false);
     setRun(null);
@@ -80,7 +107,7 @@ export function SyncSection({ account }: SectionProps) {
       setPlanning(false);
       // Prefix "empty/" previews as already in sync, so both plan outcomes are reachable.
       const inSync = (tab === 'bucket' ? source.prefix : localEndpoint.prefix).startsWith('empty');
-      setPlan(inSync ? { toCopy: 0, upToDate: 31, bytes: 0, sample: [] } : { toCopy: TOTAL, upToDate: 9, bytes: TOTAL * BYTES_PER_OBJECT, sample: sampleFor(TOTAL) });
+      setPlan(inSync ? { toCopy: 0, upToDate: 31, bytes: 0, sample: [] } : fullPlan());
     }, PLAN_MS);
     timers.current.add(id);
   };
@@ -91,6 +118,12 @@ export function SyncSection({ account }: SectionProps) {
     setPlan(null);
     setResult({ copied, bytes: copied * BYTES_PER_OBJECT, failed: !canceled && copied === TOTAL ? 2 : 0, canceled });
   };
+
+  // A URL-opened run can still be cancelled; it reports what it had copied. Mount only (StrictMode's
+  // second mount too, whose cleanup cleared the ref).
+  useEffect(() => {
+    if (bootRunning.current) runRef.current = { copied: BOOT_COPIED, cancel: () => finish(BOOT_COPIED, true) };
+  }, []);
 
   const startRun = () => {
     if (!plan) return;

@@ -18,24 +18,38 @@ const IMPORT_MS = 700;
 
 const SAMPLE_IMPORTS: { label: string; provider: AccountVM['provider'] }[] = [
   { label: 'Backup Wasabi', provider: 'custom' },
+  { label: 'Hetzner Storage', provider: 'hetzner' },
   { label: 'Local MinIO', provider: 'custom' },
 ];
 
 type Editing = { kind: 'add' } | { kind: 'edit'; id: string } | null;
 
+/** A URL-opened edit shows the custom-provider account, the one with every field. */
+const BOOT_EDIT_ID = fixtureAccounts.find((a) => a.provider === 'custom')?.id ?? fixtureAccounts[0].id;
+/** A URL-opened import starts from a pasted export, so its preview shows. */
+const BOOT_IMPORT_BLOB = 'plain:eyJ2IjoxLCJhY2NvdW50cyI6W119';
+
 /** Accounts list with the add/edit, export and import flows faked by timers; the dialogs own nothing but their drafts. */
-export function AccountsSection({ mockState }: SectionProps) {
+export function AccountsSection({ mockState, boot }: SectionProps) {
   const [accounts, setAccounts] = useState<AccountVM[]>(fixtureAccounts);
-  const [editing, setEditing] = useState<Editing>(null);
+  const [editing, setEditing] = useState<Editing>(() =>
+    boot?.accountsDialog === 'add'
+      ? { kind: 'add' }
+      : boot?.accountsDialog === 'edit'
+        ? { kind: 'edit', id: BOOT_EDIT_ID }
+        : null,
+  );
   const [testState, setTestState] = useState<TestState>('idle');
 
-  const [exportIds, setExportIds] = useState<string[] | null>(null);
+  const [exportIds, setExportIds] = useState<string[] | null>(() =>
+    boot?.accountsDialog === 'export' ? fixtureAccounts.map((a) => a.id) : null,
+  );
   const [exportPassword, setExportPassword] = useState('');
   const [generating, setGenerating] = useState(false);
   const [exportResult, setExportResult] = useState<string | null>(null);
 
-  const [importing, setImporting] = useState(false);
-  const [blob, setBlob] = useState('');
+  const [importing, setImporting] = useState(boot?.accountsDialog === 'import');
+  const [blob, setBlob] = useState(boot?.accountsDialog === 'import' ? BOOT_IMPORT_BLOB : '');
   const [importPassword, setImportPassword] = useState('');
   const [checking, setChecking] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);

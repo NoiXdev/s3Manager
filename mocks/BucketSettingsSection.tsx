@@ -14,11 +14,11 @@ interface CorsDraft {
   json: string;
 }
 
-function BucketSettingsMock({ bucket, setSection }: SectionProps & { bucket: NonNullable<SectionProps['bucket']> }) {
-  const [tab, setTab] = useState<BucketSettingsTab>('cors');
+function BucketSettingsMock({ bucket, setSection, boot }: SectionProps & { bucket: NonNullable<SectionProps['bucket']> }) {
+  const [tab, setTab] = useState<BucketSettingsTab>(boot?.bucketTab ?? 'cors');
   const [draft, setDraft] = useState<CorsDraft>(() => {
     const rules = corsRulesOf(bucket.name);
-    return { rules, mode: 'form', json: serializeCorsRules(rules) };
+    return { rules, mode: boot?.corsMode ?? 'form', json: serializeCorsRules(rules) };
   });
   const [versioning, setVersioning] = useState(bucket.versioning);
   const [lock, setLock] = useState(() => objectLockOf(bucket.name));

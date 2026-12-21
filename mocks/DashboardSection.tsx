@@ -1,14 +1,15 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { DashboardView, type DashboardAccount } from '../src/renderer/views/dashboard/DashboardView';
 import { accounts, buckets } from './fixtures';
 import type { SectionProps } from './placeholders';
 
-/** Ready mock: the first account loaded, the second still loading, the third failed. */
-function rowsFor(mockState: SectionProps['mockState']): DashboardAccount[] {
+/** Ready mock: the first account loaded, the second still loading, the third failed; `allLoaded` loads them all. */
+function rowsFor(mockState: SectionProps['mockState'], allLoaded = false): DashboardAccount[] {
   if (mockState === 'empty') return [];
+  const mixed = mockState === 'ready' && !allLoaded;
   return accounts.map((account, index): DashboardAccount => {
-    if (mockState === 'loading' || (mockState === 'ready' && index === 1)) return { ...account, bucketCount: null };
-    if (mockState === 'error' || (mockState === 'ready' && index === 2)) {
+    if (mockState === 'loading' || (mixed && index === 1)) return { ...account, bucketCount: null };
+    if (mockState === 'error' || (mixed && index === 2)) {
       return { ...account, bucketCount: 0, error: 'connect ECONNREFUSED 127.0.0.1:9000' };
     }
     const names = (buckets[account.id] ?? []).map((b) => b.name);
@@ -17,8 +18,9 @@ function rowsFor(mockState: SectionProps['mockState']): DashboardAccount[] {
 }
 
 /** Totals and cards over the fixtures; rows navigate through the mock app's own state. */
-export function DashboardSection({ mockState, setSection, setAccountId, setBucketName }: SectionProps) {
-  const rows = useMemo(() => rowsFor(mockState), [mockState]);
+export function DashboardSection({ mockState, setSection, setAccountId, setBucketName, boot }: SectionProps) {
+  const [allLoaded] = useState(boot?.dashboardLoaded ?? false);
+  const rows = useMemo(() => rowsFor(mockState, allLoaded), [mockState, allLoaded]);
   const totals = {
     accounts: rows.length,
     buckets: rows.reduce((sum, row) => sum + (row.bucketCount ?? 0), 0),

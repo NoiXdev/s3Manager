@@ -1,6 +1,7 @@
 import type { AppearanceMode } from '../src/renderer/appearance';
 import type { SupportedLocale } from '../src/renderer/i18n';
 import type { AccountVM, BucketVM, MockState, Section } from '../src/renderer/views/types';
+import type { MockBoot } from './urlState';
 
 /** State the mock app owns and hands to every section. */
 export interface SectionProps {
@@ -19,4 +20,9 @@ export interface SectionProps {
   setMode: (mode: AppearanceMode) => void;
   language: SupportedLocale;
   setLanguage: (language: SupportedLocale) => void;
+  /**
+   * The state the page's URL asked for, until the first render is committed; a section reads it
+   * once, when it mounts, so moving around the mock afterwards starts each screen fresh.
+   */
+  boot: MockBoot | null;
 }
