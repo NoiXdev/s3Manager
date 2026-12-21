@@ -68,94 +68,94 @@ export function App() {
   return (
     <>
       <StartupUpdateCheck />
-        <AppShellView
-          accounts={(accounts.data ?? []).map(toAccountVM)}
+      <AppShellView
+        accounts={(accounts.data ?? []).map(toAccountVM)}
+        accountId={nav.accountId}
+        onAccountChange={(accountId) => dispatch({ type: 'account', accountId })}
+        onAddAccount={() => accountDialog.open()}
+        onCreateBucket={() => setCreateBucketOpen(true)}
+        tree={tree.rows}
+        currentTreeKey={nav.bucket ? (nav.prefix ? `${nav.bucket}/${nav.prefix}` : nav.bucket) : undefined}
+        onTreeSelect={selectTreeKey}
+        onTreeLoadChildren={tree.loadChildren}
+        onTreeMove={(keys, targetPrefix) => void fileOps.move(keys, targetPrefix)}
+        onTreeDropFiles={(files, targetPrefix) => {
+          if (accountId !== null && bucket !== null) tasks.upload({ accountId, bucket, prefix: targetPrefix, files });
+        }}
+        onTreeUnreadableFiles={(paths) => warnUnreadable(paths, i18n.t)}
+        treeRowActions={(row) =>
+          row.parentKey == null
+            ? [
+                {
+                  label: i18n.t('shell.bucketSettings'),
+                  handler: () => dispatch({ type: 'openBucketSettings', bucket: row.key }),
+                },
+              ]
+            : []
+        }
+        section={nav.section}
+        onSectionChange={(section) => dispatch({ type: 'section', section })}
+        tasks={tasks.tasks}
+        taskHandlers={{
+          onCancel: tasks.cancel,
+          onRetry: tasks.retry,
+          onRemove: tasks.remove,
+          onClearFinished: tasks.clearFinished,
+        }}
+      >
+        <main className="h-full overflow-hidden">
+          {nav.section === 'files' ? (
+            <FilesScreen
+              nav={nav}
+              dispatch={dispatch}
+              onTreeChanged={onTreeChanged}
+              detail={
+                nav.openKey !== null && nav.accountId !== null && nav.bucket !== null ? (
+                  <ObjectDetailScreen
+                    accountId={nav.accountId}
+                    bucket={nav.bucket}
+                    objectKey={nav.openKey}
+                    tab={nav.detailTab}
+                    onTabChange={(tab) => dispatch({ type: 'detailTab', tab })}
+                    onClose={closeDetail}
+                  />
+                ) : undefined
+              }
+            />
+          ) : nav.section === 'accounts' ? (
+            <AccountsScreen onAccountRemoved={(accountId) => dispatch({ type: 'accountRemoved', accountId })} />
+          ) : nav.section === 'dashboard' ? (
+            <DashboardScreen
+              onOpenAccount={(accountId) => openInFiles(accountId, null)}
+              onOpenBucket={(accountId, bucket) => openInFiles(accountId, bucket)}
+              onAddAccount={() => accountDialog.open()}
+            />
+          ) : nav.section === 'bucketSettings' ? (
+            nav.accountId !== null && nav.bucket !== null ? (
+              <BucketSettingsScreen
+                accountId={nav.accountId}
+                bucket={nav.bucket}
+                tab={nav.bucketTab}
+                onTabChange={(tab) => dispatch({ type: 'bucketTab', tab })}
+                onBack={() => dispatch({ type: 'section', section: 'files' })}
+              />
+            ) : null
+          ) : nav.section === 'sync' ? (
+            <SyncScreen accountId={nav.accountId} bucket={nav.bucket} />
+          ) : nav.section === 'settings' ? (
+            <SettingsScreen />
+          ) : null}
+        </main>
+      </AppShellView>
+      {accountDialog.dialog}
+      {nav.accountId !== null && (
+        <CreateBucket
           accountId={nav.accountId}
-          onAccountChange={(accountId) => dispatch({ type: 'account', accountId })}
-          onAddAccount={() => accountDialog.open()}
-          onCreateBucket={() => setCreateBucketOpen(true)}
-          tree={tree.rows}
-          currentTreeKey={nav.bucket ? (nav.prefix ? `${nav.bucket}/${nav.prefix}` : nav.bucket) : undefined}
-          onTreeSelect={selectTreeKey}
-          onTreeLoadChildren={tree.loadChildren}
-          onTreeMove={(keys, targetPrefix) => void fileOps.move(keys, targetPrefix)}
-          onTreeDropFiles={(files, targetPrefix) => {
-            if (accountId !== null && bucket !== null) tasks.upload({ accountId, bucket, prefix: targetPrefix, files });
-          }}
-          onTreeUnreadableFiles={(paths) => warnUnreadable(paths, i18n.t)}
-          treeRowActions={(row) =>
-            row.parentKey == null
-              ? [
-                  {
-                    label: i18n.t('shell.bucketSettings'),
-                    handler: () => dispatch({ type: 'openBucketSettings', bucket: row.key }),
-                  },
-                ]
-              : []
-          }
-          section={nav.section}
-          onSectionChange={(section) => dispatch({ type: 'section', section })}
-          tasks={tasks.tasks}
-          taskHandlers={{
-            onCancel: tasks.cancel,
-            onRetry: tasks.retry,
-            onRemove: tasks.remove,
-            onClearFinished: tasks.clearFinished,
-          }}
-        >
-          <main className="h-full overflow-hidden">
-            {nav.section === 'files' ? (
-              <FilesScreen
-                nav={nav}
-                dispatch={dispatch}
-                onTreeChanged={onTreeChanged}
-                detail={
-                  nav.openKey !== null && nav.accountId !== null && nav.bucket !== null ? (
-                    <ObjectDetailScreen
-                      accountId={nav.accountId}
-                      bucket={nav.bucket}
-                      objectKey={nav.openKey}
-                      tab={nav.detailTab}
-                      onTabChange={(tab) => dispatch({ type: 'detailTab', tab })}
-                      onClose={closeDetail}
-                    />
-                  ) : undefined
-                }
-              />
-            ) : nav.section === 'accounts' ? (
-              <AccountsScreen onAccountRemoved={(accountId) => dispatch({ type: 'accountRemoved', accountId })} />
-            ) : nav.section === 'dashboard' ? (
-              <DashboardScreen
-                onOpenAccount={(accountId) => openInFiles(accountId, null)}
-                onOpenBucket={(accountId, bucket) => openInFiles(accountId, bucket)}
-                onAddAccount={() => accountDialog.open()}
-              />
-            ) : nav.section === 'bucketSettings' ? (
-              nav.accountId !== null && nav.bucket !== null ? (
-                <BucketSettingsScreen
-                  accountId={nav.accountId}
-                  bucket={nav.bucket}
-                  tab={nav.bucketTab}
-                  onTabChange={(tab) => dispatch({ type: 'bucketTab', tab })}
-                  onBack={() => dispatch({ type: 'section', section: 'files' })}
-                />
-              ) : null
-            ) : nav.section === 'sync' ? (
-              <SyncScreen accountId={nav.accountId} bucket={nav.bucket} />
-            ) : nav.section === 'settings' ? (
-              <SettingsScreen />
-            ) : null}
-          </main>
-        </AppShellView>
-        {accountDialog.dialog}
-        {nav.accountId !== null && (
-          <CreateBucket
-            accountId={nav.accountId}
-            open={createBucketOpen}
-            onClose={() => setCreateBucketOpen(false)}
-            onCreated={(bucket) => dispatch({ type: 'bucket', bucket })}
-          />
-        )}
+          open={createBucketOpen}
+          onClose={() => setCreateBucketOpen(false)}
+          onCreated={(bucket) => dispatch({ type: 'bucket', bucket })}
+        />
+      )}
     </>
   );
 }
