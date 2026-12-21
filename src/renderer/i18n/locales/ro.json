@@ -304,7 +304,8 @@
     "moveSomeFailed": "{{failed}} din {{total}} nu au fost mutate",
     "deleteSomeFailed": "{{failed}} din {{total}} nu au fost șterse",
     "deleted": "Șters",
-    "pickFailed": "Fișierele alese nu au putut fi citite"
+    "pickFailed": "Fișierele alese nu au putut fi citite",
+    "alreadyExists": "{{name}} există deja"
   },
   "cors": {
     "title": "Configurare CORS",

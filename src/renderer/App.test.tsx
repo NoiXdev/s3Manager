@@ -296,6 +296,8 @@ describe('App — tree drops', () => {
 
   it('moves file-list entries dropped on a folder row into that folder', async () => {
     const row = await openTreeWithFolder();
+    // Nothing sits at the destination yet.
+    s3.headObject.mockResolvedValue({ ok: false, error: { code: 'NotFound', message: 'missing' } });
     const transfer = treeTransfer();
     writeDragItems({ dataTransfer: transfer } as unknown as DragEvent, {
       source: DRAG_SOURCE,

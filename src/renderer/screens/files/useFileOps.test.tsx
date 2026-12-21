@@ -10,6 +10,8 @@ vi.mock('../../lib/notify', () => ({
 }));
 
 const ok = { ok: true, data: true };
+const notFound = { ok: false, error: { code: 'NotFound', message: 'missing' } };
+const emptyList = { ok: true, data: { folders: [], files: [], nextToken: null } };
 const denied = { ok: false, error: { code: 'AccessDenied', message: 'no' } };
 
 let s3: Record<string, ReturnType<typeof vi.fn>>;
@@ -24,6 +26,8 @@ beforeEach(() => {
     moveFolder: vi.fn().mockResolvedValue(ok),
     deleteObject: vi.fn().mockResolvedValue(ok),
     deleteFolder: vi.fn().mockResolvedValue(ok),
+    headObject: vi.fn().mockResolvedValue(notFound),
+    listObjects: vi.fn().mockResolvedValue(emptyList),
   };
   (window as unknown as { s3: unknown }).s3 = s3;
   onKeysGone = vi.fn<(keys: string[]) => void>();
@@ -83,6 +87,36 @@ describe('useFileOps', () => {
     expect(s3.moveObject).toHaveBeenCalledTimes(1);
     expect(s3.moveObject).toHaveBeenCalledWith(expect.objectContaining({ sourceKey: 'x.txt', destKey: 'docs/x.txt' }));
     expect(s3.moveFolder).not.toHaveBeenCalled();
+  });
+
+  it('refuses a move onto an existing object, still moves the rest and reports only the moved key', async () => {
+    s3.headObject.mockImplementation(async ({ key }: { key: string }) =>
+      key === 'pics/a.txt' ? { ok: true, data: {} } : notFound,
+    );
+    const { result } = setup();
+    await act(() => result.current.move(['a.txt', 'b.txt'], 'pics/'));
+    expect(s3.moveObject).toHaveBeenCalledTimes(1);
+    expect(s3.moveObject).toHaveBeenCalledWith(expect.objectContaining({ sourceKey: 'b.txt', destKey: 'pics/b.txt' }));
+    expect(notify.error).toHaveBeenCalledWith('1 of 2 not moved', 'a.txt already exists');
+    expect(onKeysGone).toHaveBeenCalledWith(['b.txt']);
+  });
+
+  it('refuses a folder move onto a non-empty prefix', async () => {
+    s3.listObjects.mockResolvedValue({ ok: true, data: { folders: [], files: [{ key: 'pics/img/x' }], nextToken: null } });
+    const { result } = setup();
+    await act(() => result.current.move(['docs/img/'], 'pics/'));
+    expect(s3.listObjects).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets', prefix: 'pics/img/' });
+    expect(s3.moveFolder).not.toHaveBeenCalled();
+    expect(notify.error).toHaveBeenCalledWith('1 of 1 not moved', 'img already exists');
+    expect(onKeysGone).not.toHaveBeenCalled();
+  });
+
+  it('refuses an item when the existence check fails for another reason', async () => {
+    s3.headObject.mockResolvedValue(denied);
+    const { result } = setup();
+    await act(() => result.current.move(['a.txt'], 'pics/'));
+    expect(s3.moveObject).not.toHaveBeenCalled();
+    expect(notify.error).toHaveBeenCalledWith('1 of 1 not moved', 'AccessDenied: no');
   });
 
   it('deletes objects and folders, keeps going after a failure and reports only what went', async () => {

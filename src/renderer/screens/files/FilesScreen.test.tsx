@@ -49,7 +49,9 @@ beforeEach(() => {
     data:
       prefix === ''
         ? { folders: [{ name: 'img/', prefix: 'img/' }], files: [file('a.txt'), file('b.txt')], nextToken: null }
-        : { folders: [], files: [file(`${prefix}c.png`)], nextToken: null },
+        : prefix === 'pics/'
+          ? { folders: [], files: [], nextToken: null }
+          : { folders: [], files: [file(`${prefix}c.png`)], nextToken: null },
   }));
   s3 = {
     listObjects,
@@ -58,6 +60,7 @@ beforeEach(() => {
     moveFolder: vi.fn().mockResolvedValue(ok),
     deleteObject: vi.fn().mockResolvedValue(ok),
     deleteFolder: vi.fn().mockResolvedValue(ok),
+    headObject: vi.fn().mockResolvedValue({ ok: false, error: { code: 'NotFound', message: 'missing' } }),
     presignPut: vi.fn().mockResolvedValue({ ok: true, data: 'https://signed/put' }),
     getDropPath: vi.fn((f: File) => `/local/${f.name}`),
     uploadObject: vi.fn(() => new Promise(() => {})),
@@ -279,6 +282,42 @@ describe('FilesScreen — dialogs and file actions', () => {
       expect(s3.moveFolder).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets', sourcePrefix: 'img/', destPrefix: 'pics/' }),
     );
     expect(onTreeChanged).toHaveBeenCalledWith('');
+  });
+
+  it('keeps the rename dialog open and moves nothing when the new name is taken', async () => {
+    s3.headObject.mockResolvedValue({ ok: true, data: {} });
+    renderScreen();
+    await screen.findByText('a.txt');
+    await rowMenu('a.txt', 'Rename');
+    const dialog = await screen.findByRole('dialog', { name: 'Rename a.txt' });
+    const input = within(dialog).getByLabelText('Name');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'b.txt');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Rename' }));
+    expect(await within(dialog).findByText('b.txt already exists')).toBeInTheDocument();
+    expect(s3.headObject).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets', key: 'b.txt' });
+    expect(s3.moveObject).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Rename a.txt' })).toBeInTheDocument();
+  });
+
+  it('refuses a folder rename onto a non-empty prefix', async () => {
+    s3.listObjects.mockImplementation(async ({ prefix }: { prefix: string }) => ({
+      ok: true,
+      data:
+        prefix === ''
+          ? { folders: [{ name: 'img/', prefix: 'img/' }], files: [], nextToken: null }
+          : { folders: [], files: [file(`${prefix}x`)], nextToken: null },
+    }));
+    renderScreen();
+    await screen.findByText('img/');
+    await rowMenu('img/', 'Rename');
+    const dialog = await screen.findByRole('dialog', { name: 'Rename img' });
+    const input = within(dialog).getByLabelText('Name');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'pics');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Rename' }));
+    expect(await within(dialog).findByText('pics already exists')).toBeInTheDocument();
+    expect(s3.moveFolder).not.toHaveBeenCalled();
   });
 
   it('moves two keys through the dialog, attempts both when one fails and toasts "1 of 2 not moved"', async () => {

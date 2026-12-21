@@ -23,13 +23,38 @@ async function settle(call: () => Promise<{ ok: boolean; error?: { code: string;
   try {
     const r = await call();
     if (r.ok) return { ok: true };
-    return { ok: false, message: r.error ? `${r.error.code}: ${r.error.message}` : '' };
+    return { ok: false, message: r.error ? (r.error.code ? `${r.error.code}: ${r.error.message}` : r.error.message) : '' };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : String(e) };
   }
 }
 
+/** What a pre-check found at a move's destination. `error` carries the failed lookup's text. */
+export type TargetState = { state: 'free' } | { state: 'taken' } | { state: 'error'; message: string };
+
+/**
+ * Whether an object key or a folder prefix is already taken. A move is copy + delete, so main would
+ * silently replace whatever sits there; the renderer refuses instead.
+ */
+export async function checkTarget(accountId: string, bucket: string, dest: string): Promise<TargetState> {
+  try {
+    if (dest.endsWith('/')) {
+      const r = await window.s3.listObjects({ accountId, bucket, prefix: dest });
+      if (!r.ok) return { state: 'error', message: `${r.error.code}: ${r.error.message}` };
+      return r.data.files.length > 0 || r.data.folders.length > 0 ? { state: 'taken' } : { state: 'free' };
+    }
+    const r = await window.s3.headObject({ accountId, bucket, key: dest });
+    if (r.ok) return { state: 'taken' };
+    // A missing key is the free case; HEAD reports it as NotFound (some providers say NoSuchKey).
+    if (r.error.code === 'NotFound' || r.error.code === 'NoSuchKey') return { state: 'free' };
+    return { state: 'error', message: `${r.error.code}: ${r.error.message}` };
+  } catch (e) {
+    return { state: 'error', message: e instanceof Error ? e.message : String(e) };
+  }
+}
+
 const isFolder = (key: string) => key.endsWith('/');
+const nameOf = (key: string) => (isFolder(key) ? baseName(key).slice(0, -1) : baseName(key));
 const baseName = (key: string) => key.slice(parentPrefix(key).length);
 
 /**
@@ -71,15 +96,17 @@ export function useFileOps(accountId: string | null, bucket: string | null, call
       const movable = keys.filter((key) => canMoveInto([key], targetPrefix));
       return run(
         movable,
-        (key) =>
-          isFolder(key)
-            ? window.s3.moveFolder({
-                accountId: accountId!,
-                bucket: bucket!,
-                sourcePrefix: key,
-                destPrefix: `${targetPrefix}${baseName(key)}`,
-              })
-            : window.s3.moveObject({ accountId: accountId!, bucket: bucket!, sourceKey: key, destKey: targetPrefix + baseName(key) }),
+        async (key) => {
+          const dest = `${targetPrefix}${baseName(key)}`;
+          const target = await checkTarget(accountId!, bucket!, dest);
+          if (target.state === 'taken') {
+            return { ok: false, error: { code: '', message: t('files.alreadyExists', { name: nameOf(key) }) } };
+          }
+          if (target.state === 'error') return { ok: false, error: { code: '', message: target.message } };
+          return isFolder(key)
+            ? window.s3.moveFolder({ accountId: accountId!, bucket: bucket!, sourcePrefix: key, destPrefix: dest })
+            : window.s3.moveObject({ accountId: accountId!, bucket: bucket!, sourceKey: key, destKey: dest });
+        },
         (counts) => t('files.moveSomeFailed', counts),
         t('transfer.moved'),
         (done) => {

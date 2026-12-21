@@ -11,7 +11,7 @@ import {
 import { MoveDialogView, type FolderChild } from '../../views/files/MoveDialogView';
 import { NameDialogView } from '../../views/files/NameDialogView';
 import { UploadLinkDialogView } from '../../views/files/UploadLinkDialogView';
-import type { FileOps } from './useFileOps';
+import { checkTarget, type FileOps } from './useFileOps';
 
 /** The one dialog that is open on the Files screen, if any. */
 export type OpenDialog =
@@ -86,11 +86,19 @@ function NameHost({
         notify.success(t('files.folderCreated'));
       } else {
         const parent = parentPrefix(renameKey);
-        if (renameKey.endsWith('/')) {
-          await moveFolder.mutateAsync({ sourcePrefix: renameKey, destPrefix: `${parent}${name}/` });
+        const folder = renameKey.endsWith('/');
+        const dest = folder ? `${parent}${name}/` : `${parent}${name}`;
+        const target = await checkTarget(accountId, bucket, dest);
+        if (target.state !== 'free') {
+          setBusy(false);
+          setError(target.state === 'taken' ? t('files.alreadyExists', { name }) : target.message);
+          return;
+        }
+        if (folder) {
+          await moveFolder.mutateAsync({ sourcePrefix: renameKey, destPrefix: dest });
           onTreeChanged(parent);
         } else {
-          await moveObject.mutateAsync({ sourceKey: renameKey, destKey: `${parent}${name}` });
+          await moveObject.mutateAsync({ sourceKey: renameKey, destKey: dest });
         }
         onKeysGone([renameKey]);
         notify.success(t('files.renamed'));

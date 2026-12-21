@@ -309,7 +309,8 @@
     "moveSomeFailed": "{{failed}} sur {{total}} non déplacé(s)",
     "deleteSomeFailed": "{{failed}} sur {{total}} non supprimé(s)",
     "deleted": "Supprimé",
-    "pickFailed": "Impossible de lire les fichiers sélectionnés"
+    "pickFailed": "Impossible de lire les fichiers sélectionnés",
+    "alreadyExists": "{{name}} existe déjà"
   },
   "cors": {
     "title": "Configuration CORS",

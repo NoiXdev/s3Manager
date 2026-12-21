@@ -301,7 +301,8 @@
     "moveSomeFailed": "{{failed}} van {{total}} niet verplaatst",
     "deleteSomeFailed": "{{failed}} van {{total}} niet verwijderd",
     "deleted": "Verwijderd",
-    "pickFailed": "De gekozen bestanden konden niet worden gelezen"
+    "pickFailed": "De gekozen bestanden konden niet worden gelezen",
+    "alreadyExists": "{{name}} bestaat al"
   },
   "cors": {
     "title": "CORS-configuratie",
