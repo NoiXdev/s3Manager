@@ -11,6 +11,15 @@ describe('taskReducer', () => {
     expect(taskReducer([], { type: 'start', task: task() })).toEqual([task()]);
   });
 
+  it('run moves a queued task to running', () => {
+    expect(taskReducer([task({ state: 'queued' })], { type: 'run', id: 't1' })[0].state).toBe('running');
+  });
+
+  it('run leaves a task that is no longer queued alone', () => {
+    const tasks = [task({ state: 'cancelled' })];
+    expect(taskReducer(tasks, { type: 'run', id: 't1' })).toBe(tasks);
+  });
+
   it('progress with a null total keeps it null and updates loaded', () => {
     const out = taskReducer([task()], { type: 'progress', id: 't1', loaded: 42, total: null });
     expect(out[0]).toMatchObject({ loaded: 42, total: null });

@@ -2,6 +2,8 @@ import type { TaskVM } from '../views/types';
 
 export type TaskAction =
   | { type: 'start'; task: TaskVM }
+  /** A queued task got its slot and its request is sent. */
+  | { type: 'run'; id: string }
   | { type: 'progress'; id: string; loaded: number; total: number | null; filesDone?: number; filesTotal?: number }
   | { type: 'finish'; id: string; outcome: 'done' | 'cancelled' | { error: string } }
   | { type: 'remove'; id: string }
@@ -13,6 +15,9 @@ export function taskReducer(tasks: TaskVM[], action: TaskAction): TaskVM[] {
   switch (action.type) {
     case 'start':
       return [...tasks, action.task];
+    case 'run':
+      if (!tasks.some((t) => t.id === action.id && t.state === 'queued')) return tasks;
+      return tasks.map((t) => (t.id === action.id ? { ...t, state: 'running' } : t));
     case 'progress': {
       const current = tasks.find((t) => t.id === action.id);
       if (!current || !isActive(current)) return tasks;

@@ -69,6 +69,9 @@ const NAV_SECTIONS: { section: Section; labelKey: string }[] = [
 /** The account select's value for its trailing "Add account" entry; no account id looks like it. */
 const ADD_ACCOUNT = '\u0000add-account';
 
+/** A done task leaves the tray this long after it finished (failed and cancelled ones stay for Retry). */
+export const TASK_CLEAR_DONE_AFTER_MS = 10_000;
+
 function toTaskItem(task: TaskVM, t: TFunction): TaskItem {
   const bytes =
     task.total === null
@@ -210,6 +213,8 @@ export function AppShellView({
           <TaskTray
             label={t('shell.tasks')}
             items={tasks.map((task) => toTaskItem(task, t))}
+            grouped
+            clearDoneAfter={TASK_CLEAR_DONE_AFTER_MS}
             onCancel={taskHandlers.onCancel}
             onRetry={taskHandlers.onRetry}
             onRemove={taskHandlers.onRemove}

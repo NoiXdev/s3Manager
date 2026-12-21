@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { writeDragItems } from '@noix-dev/brix-core';
 import userEvent from '@testing-library/user-event';
 import type { TreeNavRow } from '@noix-dev/brix-react';
 import { BrixProviders } from '../../brix/BrixProviders';
 import type { AccountVM, TaskVM } from '../types';
 import { DRAG_SOURCE, ENTRY_KIND } from '../files/drag';
-import { AppShellView, type AppShellViewProps } from './AppShellView';
+import { AppShellView, TASK_CLEAR_DONE_AFTER_MS, type AppShellViewProps } from './AppShellView';
 
 const accounts: AccountVM[] = [
   { id: 'a1', label: 'Production AWS', provider: 'aws', region: 'eu-central-1' },
@@ -159,6 +159,33 @@ describe('AppShellView', () => {
     renderShell({ tasks });
     await userEvent.click(screen.getByRole('button', { name: /1 running/i }));
     expect(screen.getByText(/3\/10 files/)).toBeInTheDocument();
+  });
+
+  it('groups the tray by state and caps a long group, so a folder upload does not flood it', async () => {
+    const tasks: TaskVM[] = Array.from({ length: 12 }, (_, i) => ({
+      id: `u${i}`, kind: 'upload' as const, label: `dir/f${i}.txt`, state: i < 4 ? ('running' as const) : ('queued' as const), loaded: 0, total: null,
+    }));
+    renderShell({ tasks });
+    await userEvent.click(screen.getByRole('button', { name: /running/i }));
+    expect(screen.getByText('dir/f0.txt')).toBeInTheDocument();
+    expect(screen.queryByText('dir/f11.txt')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show all 8' })).toBeInTheDocument();
+  });
+
+  it('clears a done task from the tray after a while, never a failed one', () => {
+    vi.useFakeTimers();
+    try {
+      const tasks: TaskVM[] = [
+        { id: 'ok', kind: 'upload', label: 'a.txt', state: 'done', loaded: 1, total: 1 },
+        { id: 'bad', kind: 'upload', label: 'b.txt', state: 'failed', loaded: 0, total: null, error: 'x' },
+      ];
+      const props = renderShell({ tasks });
+      act(() => vi.advanceTimersByTime(TASK_CLEAR_DONE_AFTER_MS));
+      expect(props.taskHandlers.onRemove).toHaveBeenCalledWith('ok');
+      expect(props.taskHandlers.onRemove).not.toHaveBeenCalledWith('bad');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('offers the callers tree row actions in the row menu', async () => {

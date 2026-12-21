@@ -126,6 +126,148 @@ describe('TasksProvider uploads', () => {
   });
 });
 
+describe('TasksProvider upload queue', () => {
+  const files = (n: number, dir = 'dir/') => Array.from({ length: n }, (_, i) => dropped(`${dir}f${i}.txt`));
+  const done = { ok: true, data: { key: 'x' } };
+  const denied = { ok: false, error: { code: 'AccessDenied', message: 'no' } };
+  let pending: Deferred<unknown>[];
+  const keys = () => s3.uploadObject.mock.calls.map((c) => c[0].key as string);
+  const states = () => api.tasks.map((t) => t.state);
+  const settleUpload = async (i: number, result: unknown = done) => {
+    await act(async () => { pending[i].resolve(result); });
+  };
+
+  beforeEach(() => {
+    pending = [];
+    s3.uploadObject.mockImplementation(() => {
+      const d = deferred<unknown>();
+      pending.push(d);
+      return d.promise;
+    });
+  });
+
+  it('runs at most four uploads at once and starts the next one as one settles', async () => {
+    mount();
+    act(() => api.upload({ accountId: 'a', bucket: 'b', prefix: '', files: files(10) }));
+    expect(s3.uploadObject).toHaveBeenCalledTimes(4);
+    expect(keys()).toEqual(['dir/f0.txt', 'dir/f1.txt', 'dir/f2.txt', 'dir/f3.txt']);
+    expect(states()).toEqual([...Array(4).fill('running'), ...Array(6).fill('queued')]);
+    await settleUpload(1);
+    expect(s3.uploadObject).toHaveBeenCalledTimes(5);
+    expect(keys()[4]).toBe('dir/f4.txt');
+    expect(states()[4]).toBe('running');
+    for (let i = 0; i < 10; i++) await settleUpload(i);
+    expect(s3.uploadObject).toHaveBeenCalledTimes(10);
+    expect(new Set(keys()).size).toBe(10);
+    expect(states()).toEqual(Array(10).fill('done'));
+  });
+
+  it('cancels a queued upload without an IPC call and never starts it', async () => {
+    mount();
+    act(() => api.upload({ accountId: 'a', bucket: 'b', prefix: '', files: files(6) }));
+    const queued = api.tasks[4].id;
+    act(() => api.cancel(queued));
+    expect(s3.transferCancel).not.toHaveBeenCalled();
+    expect(api.tasks[4].state).toBe('cancelled');
+    await settleUpload(0);
+    // The freed slot goes to the file after the cancelled one.
+    expect(s3.uploadObject).toHaveBeenCalledTimes(5);
+    expect(keys()[4]).toBe('dir/f5.txt');
+    for (let i = 1; i < 5; i++) await settleUpload(i);
+    expect(s3.uploadObject).toHaveBeenCalledTimes(5);
+    expect(keys()).not.toContain('dir/f4.txt');
+  });
+
+  it('removing a queued upload drops it from the queue', async () => {
+    mount();
+    act(() => api.upload({ accountId: 'a', bucket: 'b', prefix: '', files: files(5) }));
+    act(() => api.remove(api.tasks[4].id));
+    expect(api.tasks).toHaveLength(4);
+    for (let i = 0; i < 4; i++) await settleUpload(i);
+    expect(s3.uploadObject).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps the queue going when an upload fails in the middle', async () => {
+    mount();
+    act(() => api.upload({ accountId: 'a', bucket: 'b', prefix: '', files: files(10) }));
+    await settleUpload(1, denied);
+    expect(s3.uploadObject).toHaveBeenCalledTimes(5);
+    expect(notify.fromError).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 10; i++) await settleUpload(i);
+    expect(s3.uploadObject).toHaveBeenCalledTimes(10);
+    expect(states().filter((s) => s === 'failed')).toHaveLength(1);
+    expect(states().filter((s) => s === 'done')).toHaveLength(9);
+  });
+
+  it('retry puts a failed upload back at the end of the queue', async () => {
+    mount();
+    act(() => api.upload({ accountId: 'a', bucket: 'b', prefix: '', files: files(6) }));
+    await settleUpload(0, denied); // f4 takes the slot; f5 waits
+    const failed = api.tasks[0].id;
+    act(() => api.retry(failed));
+    expect(s3.uploadObject).toHaveBeenCalledTimes(5);
+    expect(api.tasks.find((t) => t.id === failed)).toBeUndefined();
+    expect(api.tasks[api.tasks.length - 1]).toMatchObject({ label: 'dir/f0.txt', state: 'queued' });
+    await settleUpload(1);
+    expect(keys()[5]).toBe('dir/f5.txt');
+    await settleUpload(2);
+    expect(keys()[6]).toBe('dir/f0.txt');
+  });
+
+  it('refreshes the listing once per request, after its last file, and the tree levels under its prefix', async () => {
+    mount();
+    for (const key of [['tree', 'a', 'b', 'p/'], ['tree', 'a', 'b', 'p/dir/'], ['tree', 'a', 'b', ''], ['tree', 'a', 'z', 'p/']]) {
+      client.setQueryData(key, []);
+    }
+    const spy = vi.spyOn(client, 'invalidateQueries');
+    act(() => api.upload({ accountId: 'a', bucket: 'b', prefix: 'p/', files: files(6) }));
+    for (let i = 0; i < 5; i++) await settleUpload(i);
+    expect(spy).not.toHaveBeenCalled();
+    await settleUpload(5);
+    const listing = spy.mock.calls.filter(([f]) => JSON.stringify(f?.queryKey) === JSON.stringify(['objects', 'a', 'b']));
+    expect(listing).toHaveLength(1);
+    const invalidated = (key: unknown[]) => client.getQueryState(key)?.isInvalidated;
+    expect(invalidated(['tree', 'a', 'b', 'p/'])).toBe(true);
+    expect(invalidated(['tree', 'a', 'b', 'p/dir/'])).toBe(true);
+    expect(invalidated(['tree', 'a', 'b', ''])).toBe(false);
+    expect(invalidated(['tree', 'a', 'z', 'p/'])).toBe(false);
+  });
+
+  it('leaves the tree alone for loose files', async () => {
+    mount();
+    client.setQueryData(['tree', 'a', 'b', ''], []);
+    act(() => api.upload({ accountId: 'a', bucket: 'b', prefix: '', files: files(2, '') }));
+    await settleUpload(0);
+    await settleUpload(1);
+    expect(client.getQueryState(['tree', 'a', 'b', ''])?.isInvalidated).toBe(false);
+  });
+
+  it('refreshes once when the rest of a request settles after one of its files was cancelled in the queue', async () => {
+    mount();
+    const spy = vi.spyOn(client, 'invalidateQueries');
+    const objects = () => spy.mock.calls.filter(([f]) => JSON.stringify(f?.queryKey) === JSON.stringify(['objects', 'a', 'b']));
+    act(() => api.upload({ accountId: 'a', bucket: 'b', prefix: '', files: files(6) }));
+    act(() => api.cancel(api.tasks[5].id));
+    for (let i = 0; i < 4; i++) await settleUpload(i);
+    expect(objects()).toHaveLength(0);
+    await settleUpload(4);
+    expect(objects()).toHaveLength(1);
+  });
+
+  it('refreshes nothing for a request that was cancelled entirely while queued', async () => {
+    mount();
+    const spy = vi.spyOn(client, 'invalidateQueries');
+    act(() => api.upload({ accountId: 'a', bucket: 'b', prefix: '', files: files(4) }));
+    act(() => api.upload({ accountId: 'c', bucket: 'd', prefix: '', files: [dropped('late.txt')] }));
+    act(() => api.cancel(api.tasks[4].id));
+    expect(api.tasks[4].state).toBe('cancelled');
+    for (let i = 0; i < 4; i++) await settleUpload(i);
+    expect(s3.uploadObject).toHaveBeenCalledTimes(4);
+    expect(spy).not.toHaveBeenCalledWith({ queryKey: ['objects', 'c', 'd'] });
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['objects', 'a', 'b'] });
+  });
+});
+
 describe('TasksProvider downloads', () => {
   it('removes the task silently when the save dialog is dismissed', async () => {
     mount();

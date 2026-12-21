@@ -20,7 +20,7 @@ export interface BulkDownloadRequest {
 
 export interface TasksApi {
   tasks: TaskVM[];
-  /** One task per file, labelled with the file's path. */
+  /** One task per file, labelled with the file's path; at most `MAX_PARALLEL_UPLOADS` run, the rest wait queued. */
   upload(req: UploadRequest): void;
   /** Labelled with the object's name. */
   download(req: DownloadRequest): void;
@@ -43,6 +43,40 @@ export interface TasksApi {
 
 const TasksContext = createContext<TasksApi | null>(null);
 
+/**
+ * Uploads that talk to main at once. Each holds a file stream and a part buffer there, so a folder of
+ * thousands of files waits in the queue instead of opening them all.
+ */
+const MAX_PARALLEL_UPLOADS = 4;
+
+/** Where an upload request writes. A file's retry keeps this and its own file, never the request's file list. */
+interface UploadTarget { accountId: string; bucket: string; prefix: string }
+
+/** One upload request's files still to settle; the listing refreshes once, when the last one has. */
+interface UploadBatch extends UploadTarget {
+  pending: number;
+  /** Some file was (or may have been) written. */
+  changed: boolean;
+  /** Some file lies in a folder, so the bucket tree may have new rows. */
+  folders: boolean;
+}
+
+function newBatch({ accountId, bucket, prefix }: UploadTarget, files: DroppedFile[]): UploadBatch {
+  return {
+    accountId, bucket, prefix,
+    pending: files.length,
+    changed: false,
+    folders: files.some((f) => f.path.includes('/')),
+  };
+}
+
+/** A bucket-tree level (`['tree', accountId, bucket, prefix]`) at or under the batch's prefix. */
+function isTreeLevelUnder(queryKey: readonly unknown[], batch: UploadBatch): boolean {
+  const [scope, accountId, bucket, prefix] = queryKey;
+  return scope === 'tree' && accountId === batch.accountId && bucket === batch.bucket
+    && typeof prefix === 'string' && prefix.startsWith(batch.prefix);
+}
+
 export function TasksProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const { t } = useTranslation();
@@ -52,7 +86,10 @@ export function TasksProvider({ children }: { children: ReactNode }) {
   const [tasks, dispatch] = useReducer(taskReducer, []);
   const tasksRef = useRef(tasks);
   tasksRef.current = tasks;
-  /** Restarts the original request of a task (used by `retry`). */
+  /**
+   * Restarts the original request of a task (used by `retry`). Only failed and cancelled tasks can be
+   * retried, so a task's entry goes when it is done or removed: it may hold a `File`.
+   */
   const requests = useRef(new Map<string, () => boolean | void>());
   /** Per-kind cancel routing; a task kind registers how its running request is aborted. */
   const cancelers = useRef(new Map<string, () => void>());
@@ -83,6 +120,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
   const finish = useCallback((task: TaskVM, result: Settled<unknown>): 'done' | 'cancelled' | 'failed' => {
     cancelers.current.delete(task.id);
     const outcome = outcomeOf(result);
+    if (outcome === 'done') requests.current.delete(task.id);
     dispatch({ type: 'finish', id: task.id, outcome });
     if (typeof outcome === 'object' && !result.ok) {
       notify.fromError(tRef.current('tasks.failed', { label: task.label }), result.error);
@@ -93,28 +131,86 @@ export function TasksProvider({ children }: { children: ReactNode }) {
 
   const cancelTransfer = (id: string) => () => { void window.s3.transferCancel({ taskId: id }); };
 
-  const runUpload = useCallback(
-    (req: UploadRequest, dropped: DroppedFile) => {
-      const id = crypto.randomUUID();
-      const task: TaskVM = { id, kind: 'upload', label: dropped.path, state: 'running', loaded: 0, total: null };
-      begin(task, () => runUpload(req, dropped), cancelTransfer(id));
-      void settle(() =>
-        window.s3.uploadObject({
-          accountId: req.accountId,
-          bucket: req.bucket,
-          key: `${req.prefix}${dropped.path}`,
-          filePath: window.s3.getDropPath(dropped.file),
-          contentType: dropped.file.type || undefined,
-          uploadId: id,
-        }),
-      ).then((result) => {
-        const outcome = finish(task, result);
-        // A single PutObject may still commit after the abort, so a cancelled upload refreshes the listing too.
-        // The key comes from the request, never from the currently selected account/bucket.
-        if (outcome !== 'failed') void qc.invalidateQueries({ queryKey: ['objects', req.accountId, req.bucket] });
-      });
+  /** The upload queue: ids waiting for a slot, in order, and how each one starts. */
+  const uploads = useRef({ running: 0, queue: [] as string[], starts: new Map<string, () => void>() });
+
+  const pumpUploads = useCallback(() => {
+    const u = uploads.current;
+    while (u.running < MAX_PARALLEL_UPLOADS && u.queue.length > 0) {
+      const id = u.queue.shift()!;
+      const start = u.starts.get(id);
+      if (!start) continue; // cancelled or removed while it waited
+      u.starts.delete(id);
+      u.running += 1;
+      start();
+    }
+  }, []);
+
+  const settleBatch = useCallback(
+    (batch: UploadBatch, changed: boolean) => {
+      if (changed) batch.changed = true;
+      batch.pending -= 1;
+      if (batch.pending > 0 || !batch.changed) return;
+      // The keys come from the request, never from the currently selected account/bucket.
+      void qc.invalidateQueries({ queryKey: ['objects', batch.accountId, batch.bucket] });
+      if (batch.folders) void qc.invalidateQueries({ predicate: (q) => isTreeLevelUnder(q.queryKey, batch) });
     },
-    [begin, finish, qc],
+    [qc],
+  );
+
+  /** Queues one file; `pumpUploads` starts it when a slot is free. */
+  const queueUpload = useCallback(
+    (target: UploadTarget, dropped: DroppedFile, batch: UploadBatch) => {
+      const id = crypto.randomUUID();
+      const task: TaskVM = { id, kind: 'upload', label: dropped.path, state: 'queued', loaded: 0, total: null };
+      const u = uploads.current;
+      const cancel = () => {
+        if (u.starts.delete(id)) {
+          // Still waiting: nothing was sent, so there is nothing to abort and nothing was written.
+          cancelers.current.delete(id);
+          dispatch({ type: 'finish', id, outcome: 'cancelled' });
+          settleBatch(batch, false);
+          return;
+        }
+        void window.s3.transferCancel({ taskId: id });
+      };
+      const retry = () => {
+        queueUpload(target, dropped, newBatch(target, [dropped]));
+        pumpUploads();
+      };
+      begin(task, retry, cancel);
+      u.starts.set(id, () => {
+        dispatch({ type: 'run', id });
+        void settle(() =>
+          window.s3.uploadObject({
+            accountId: target.accountId,
+            bucket: target.bucket,
+            key: `${target.prefix}${dropped.path}`,
+            filePath: window.s3.getDropPath(dropped.file),
+            contentType: dropped.file.type || undefined,
+            uploadId: id,
+          }),
+        ).then((result) => {
+          u.running -= 1;
+          const outcome = finish(task, result);
+          // A single PutObject may still commit after the abort, so a cancelled upload counts as a change too.
+          settleBatch(batch, outcome !== 'failed');
+          pumpUploads();
+        });
+      });
+      u.queue.push(id);
+    },
+    [begin, finish, settleBatch, pumpUploads],
+  );
+
+  const upload = useCallback(
+    (req: UploadRequest) => {
+      const target: UploadTarget = { accountId: req.accountId, bucket: req.bucket, prefix: req.prefix };
+      const batch = newBatch(target, req.files);
+      for (const file of req.files) queueUpload(target, file, batch);
+      pumpUploads();
+    },
+    [queueUpload, pumpUploads],
   );
 
   const runDownload = useCallback(
@@ -180,7 +276,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       syncRun,
       lastSyncResult,
       clearSyncResult,
-      upload: (req) => req.files.forEach((f) => runUpload(req, f)),
+      upload,
       download: runDownload,
       downloadMany: runBulkDownload,
       cancel: (id) => cancelers.current.get(id)?.(),
@@ -194,6 +290,8 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'remove', id });
       },
       remove: (id) => {
+        // A queued upload leaves the queue first, as if cancelled; nothing was sent for it.
+        if (uploads.current.starts.has(id)) cancelers.current.get(id)?.();
         forget(id);
         dispatch({ type: 'remove', id });
       },
@@ -204,7 +302,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'clearFinished' });
       },
     }),
-    [tasks, runSync, syncRun, lastSyncResult, clearSyncResult, runUpload, runDownload, runBulkDownload, forget],
+    [tasks, runSync, syncRun, lastSyncResult, clearSyncResult, upload, runDownload, runBulkDownload, forget],
   );
 
   return <TasksContext.Provider value={api}>{children}</TasksContext.Provider>;
