@@ -1,3 +1,5 @@
+import { ok, err, type Result } from '../shared/result';
+
 /** Tracks running transfers by task id so they can be cancelled from another IPC call. */
 export class TransferRegistry {
   private readonly tasks = new Map<string, AbortController>();
@@ -8,6 +10,12 @@ export class TransferRegistry {
     const controller = new AbortController();
     this.tasks.set(taskId, controller);
     return controller.signal;
+  }
+
+  /** Like `start`, but returns a `TransferAlreadyRunning` error result instead of throwing. */
+  tryStart(taskId: string): Result<AbortSignal> {
+    if (this.tasks.has(taskId)) return err('TransferAlreadyRunning', `A transfer with id ${taskId} is already running`);
+    return ok(this.start(taskId));
   }
 
   /** Aborts a running task. Returns false when no such task is running. */

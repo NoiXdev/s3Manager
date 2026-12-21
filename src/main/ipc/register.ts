@@ -385,12 +385,9 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
       accountId: string; bucket: string; key: string; filePath: string; contentType?: string; uploadId: string;
     };
     const sender = (event as { sender: Sender }).sender;
-    let signal: AbortSignal;
-    try {
-      signal = transfers.start(a.uploadId);
-    } catch {
-      return err('TransferAlreadyRunning', `A transfer with id ${a.uploadId} is already running`);
-    }
+    const started = transfers.tryStart(a.uploadId);
+    if (!started.ok) return started;
+    const signal = started.data;
     try {
       return await uploadObject(clientFor(a.accountId), {
         bucket: a.bucket,
@@ -413,12 +410,9 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
   ipcMain.handle(CH.downloadObject, async (event, ...args) => {
     const a = args[0] as { accountId: string; bucket: string; key: string; versionId?: string; taskId: string };
     const sender = (event as { sender: Sender }).sender;
-    let signal: AbortSignal;
-    try {
-      signal = transfers.start(a.taskId);
-    } catch {
-      return err('TransferAlreadyRunning', `A transfer with id ${a.taskId} is already running`);
-    }
+    const started = transfers.tryStart(a.taskId);
+    if (!started.ok) return started;
+    const signal = started.data;
     try {
       const dest = await deps.saveDialog(basename(a.key));
       if (!dest) return ok({ path: null as string | null });
@@ -452,12 +446,9 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
       if (!dir) {
         return ok({ dir: null as string | null, count: 0, skipped: [] as string[], failed: [] as string[], conflicts: [] as string[] });
       }
-      let signal: AbortSignal;
-      try {
-        signal = transfers.start(a.taskId);
-      } catch {
-        return err('TransferAlreadyRunning', `A transfer with id ${a.taskId} is already running`);
-      }
+      const started = transfers.tryStart(a.taskId);
+      if (!started.ok) return started;
+      const signal = started.data;
       try {
         const r = await bulkDownload(clientFor(a.accountId), {
           bucket: a.bucket,

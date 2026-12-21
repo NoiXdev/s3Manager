@@ -1,8 +1,11 @@
 import { lstat, mkdir } from 'node:fs/promises';
-import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import { ListObjectsV2Command, type S3Client } from '@aws-sdk/client-s3';
 import { ok, err, type Result } from '../shared/result';
 import { downloadObject, toErr } from './objects';
+import { safeLocalPath } from './localPath';
+
+export { safeLocalPath };
 
 export interface BulkItem {
   key: string;
@@ -42,23 +45,6 @@ export interface BulkDownloadResult {
   failed: string[];
   /** Keys whose target already existed or collided with an earlier file of this run (handled per policy). */
   conflicts: string[];
-}
-
-/**
- * Maps an object key to a local path under `destDir`, or null when it is unsafe:
- * the key is outside `basePrefix`, the relative part is empty or starts with `/`,
- * or the resolved path is not strictly inside `destDir` (e.g. `../` traversal).
- * Backslashes are ordinary characters (not separators) on POSIX.
- */
-export function safeLocalPath(destDir: string, basePrefix: string, key: string): string | null {
-  if (!key.startsWith(basePrefix)) return null;
-  const rel = key.slice(basePrefix.length);
-  if (rel === '' || rel.startsWith('/') || rel.includes('\0')) return null;
-  const root = resolve(destDir);
-  const full = resolve(root, rel);
-  const back = relative(root, full);
-  if (back === '' || back === '..' || back.startsWith('..' + sep) || isAbsolute(back)) return null;
-  return full;
 }
 
 /** `/d/name.ext` → `/d/name (n).ext`; dotfiles and extension-less names get ` (n)` appended. */

@@ -36,3 +36,18 @@ describe('TransferRegistry', () => {
     expect(r.start('a').aborted).toBe(false);
   });
 });
+
+describe('TransferRegistry.tryStart', () => {
+  it('returns the signal for a new id and TransferAlreadyRunning for a running one', () => {
+    const r = new TransferRegistry();
+    const first = r.tryStart('t1');
+    expect(first.ok).toBe(true);
+    if (first.ok) expect(first.data.aborted).toBe(false);
+    expect(r.tryStart('t1')).toEqual({
+      ok: false,
+      error: { code: 'TransferAlreadyRunning', message: 'A transfer with id t1 is already running' },
+    });
+    r.finish('t1');
+    expect(r.tryStart('t1').ok).toBe(true);
+  });
+});
