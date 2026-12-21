@@ -504,5 +504,14 @@
     "title": "Instellingen van {{bucket}}",
     "back": "Terug naar bestanden",
     "tabsLabel": "Secties van bucketinstellingen"
+  },
+  "tasks": {
+    "failed": "{{label}} mislukt",
+    "bulkDownload_one": "{{count}} item downloaden",
+    "bulkDownload_other": "{{count}} items downloaden",
+    "bulkDone_one": "{{count}} item gedownload",
+    "bulkDone_other": "{{count}} items gedownload",
+    "conflictsSkipped_one": "{{count}} bestand bestond al en is overgeslagen",
+    "conflictsSkipped_other": "{{count}} bestanden bestonden al en zijn overgeslagen"
   }
 }

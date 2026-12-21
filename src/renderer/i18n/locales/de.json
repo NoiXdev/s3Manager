@@ -504,5 +504,14 @@
     "title": "Einstellungen für {{bucket}}",
     "back": "Zurück zu den Dateien",
     "tabsLabel": "Bereiche der Bucket-Einstellungen"
+  },
+  "tasks": {
+    "failed": "{{label}} fehlgeschlagen",
+    "bulkDownload_one": "{{count}} Element wird heruntergeladen",
+    "bulkDownload_other": "{{count}} Elemente werden heruntergeladen",
+    "bulkDone_one": "{{count}} Element heruntergeladen",
+    "bulkDone_other": "{{count}} Elemente heruntergeladen",
+    "conflictsSkipped_one": "{{count}} Datei existierte bereits und wurde übersprungen",
+    "conflictsSkipped_other": "{{count}} Dateien existierten bereits und wurden übersprungen"
   }
 }

@@ -514,5 +514,20 @@
     "title": "Ustawienia {{bucket}}",
     "back": "Wróć do plików",
     "tabsLabel": "Sekcje ustawień bucketu"
+  },
+  "tasks": {
+    "failed": "Niepowodzenie: {{label}}",
+    "bulkDownload_one": "Pobieranie: {{count}} element",
+    "bulkDownload_few": "Pobieranie: {{count}} elementy",
+    "bulkDownload_many": "Pobieranie: {{count}} elementów",
+    "bulkDownload_other": "Pobieranie: {{count}} elementu",
+    "bulkDone_one": "Pobrano {{count}} element",
+    "bulkDone_few": "Pobrano {{count}} elementy",
+    "bulkDone_many": "Pobrano {{count}} elementów",
+    "bulkDone_other": "Pobrano {{count}} elementu",
+    "conflictsSkipped_one": "Pominięto {{count}} plik, który już istniał",
+    "conflictsSkipped_few": "Pominięto {{count}} pliki, które już istniały",
+    "conflictsSkipped_many": "Pominięto {{count}} plików, które już istniały",
+    "conflictsSkipped_other": "Pominięto {{count}} pliku, który już istniał"
   }
 }

@@ -509,5 +509,17 @@
     "title": "Setările pentru {{bucket}}",
     "back": "Înapoi la fișiere",
     "tabsLabel": "Secțiunile setărilor bucketului"
+  },
+  "tasks": {
+    "failed": "Eșuat: {{label}}",
+    "bulkDownload_one": "Se descarcă {{count}} element",
+    "bulkDownload_few": "Se descarcă {{count}} elemente",
+    "bulkDownload_other": "Se descarcă {{count}} de elemente",
+    "bulkDone_one": "S-a descărcat {{count}} element",
+    "bulkDone_few": "S-au descărcat {{count}} elemente",
+    "bulkDone_other": "S-au descărcat {{count}} de elemente",
+    "conflictsSkipped_one": "S-a omis {{count}} fișier care exista deja",
+    "conflictsSkipped_few": "S-au omis {{count}} fișiere care existau deja",
+    "conflictsSkipped_other": "S-au omis {{count}} de fișiere care existau deja"
   }
 }

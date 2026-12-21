@@ -7,6 +7,12 @@ import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { downloadObject } from './objects';
 
+vi.mock('node:crypto', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:crypto')>();
+  return { ...actual, randomBytes: vi.fn(actual.randomBytes) };
+});
+import { randomBytes } from 'node:crypto';
+
 const s3Mock = mockClient(S3Client);
 beforeEach(() => s3Mock.reset());
 
@@ -253,5 +259,22 @@ describe('downloadObject progress throttling', () => {
     });
     now.mockRestore();
     expect(calls).toEqual(Array.from({ length: 10 }, (_, i) => (i + 1) * 1024));
+  });
+});
+
+describe('downloadObject .part collision', () => {
+  it('does not remove a .part file it did not create when the exclusive open fails with EEXIST', async () => {
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from(chunks()) as never });
+    const dest = tmpDest();
+    const colliding = join(dirname(dest), '.out.bin.deadbeef.part');
+    writeFileSync(colliding, 'foreign');
+    vi.mocked(randomBytes).mockImplementationOnce((() => Buffer.from([0xde, 0xad, 0xbe, 0xef])) as never);
+
+    const r = await downloadObject(new S3Client({}), { bucket: 'b', key: 'k', destPath: dest });
+
+    expect(r.ok).toBe(false);
+    expect(existsSync(colliding)).toBe(true);
+    expect(readFileSync(colliding, 'utf8')).toBe('foreign');
+    expect(existsSync(dest)).toBe(false);
   });
 });

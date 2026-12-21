@@ -504,5 +504,14 @@
     "title": "{{bucket}} settings",
     "back": "Back to files",
     "tabsLabel": "Bucket settings sections"
+  },
+  "tasks": {
+    "failed": "{{label}} failed",
+    "bulkDownload_one": "Downloading {{count}} item",
+    "bulkDownload_other": "Downloading {{count}} items",
+    "bulkDone_one": "{{count}} item downloaded",
+    "bulkDone_other": "{{count}} items downloaded",
+    "conflictsSkipped_one": "{{count}} file already existed and was skipped",
+    "conflictsSkipped_other": "{{count}} files already existed and were skipped"
   }
 }

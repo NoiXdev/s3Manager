@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from './i18n';
 import { AppProviders } from './AppProviders';
 
@@ -10,10 +11,19 @@ vi.mock('./brix/BrixProviders', () => ({
   ),
 }));
 
+const withQuery = (ui: ReactNode) => <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>;
+
+beforeEach(() => {
+  (window as unknown as { s3: unknown }).s3 = {
+    onUploadProgress: vi.fn(() => () => {}),
+    onDownloadProgress: vi.fn(() => () => {}),
+  };
+});
+
 describe('AppProviders', () => {
   it('passes the current i18n language to Brix and follows changes', async () => {
     await act(async () => { await i18n.changeLanguage('en'); });
-    render(<AppProviders><span>child</span></AppProviders>);
+    render(withQuery(<AppProviders><span>child</span></AppProviders>));
     expect(screen.getByTestId('brix')).toHaveAttribute('data-lang', 'en');
     expect(screen.getByText('child')).toBeInTheDocument();
     try {

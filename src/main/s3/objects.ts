@@ -14,6 +14,7 @@ import { ok, err, type Result } from '../shared/result';
 import { transformListing, type Listing } from './listTransform';
 import { createReadStream, createWriteStream, constants as fsConstants } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
+import { once } from 'node:events';
 import { rm, rename, access } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { basename, dirname, join } from 'node:path';
@@ -306,8 +307,12 @@ export async function downloadObject(
       },
     });
     await assertReplaceable(args.destPath);
-    partPath = partPathFor(args.destPath);
-    const sink = createWriteStream(partPath, { flags: 'wx' });
+    const candidate = partPathFor(args.destPath);
+    const sink = createWriteStream(candidate, { flags: 'wx' });
+    // Only a file this run created may be cleaned up: a failed exclusive open (EEXIST) rejects here
+    // and leaves `partPath` null, so the catch below never removes someone else's file.
+    await once(sink, 'open');
+    partPath = candidate;
     await pipeline(out.Body as Readable, counter, sink, signal ? { signal } : {});
     if (signal?.aborted) throw Object.assign(new Error('Download cancelled'), { name: 'AbortError' });
     await rename(partPath, args.destPath);

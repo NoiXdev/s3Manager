@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@noix-dev/brix-core', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@noix-dev/brix-core', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 import { toast } from '@noix-dev/brix-core';
 import { notify } from './notify';
 
@@ -16,6 +16,12 @@ describe('notify', () => {
     expect(toast.error).toHaveBeenCalledWith('Failed', 'why');
     notify.error('Failed');
     expect(toast.error).toHaveBeenLastCalledWith('Failed', null);
+  });
+  it('shows a warning toast with an optional message', () => {
+    notify.warning('Careful', 'details');
+    expect(toast.warning).toHaveBeenCalledWith('Careful', 'details');
+    notify.warning('Careful');
+    expect(toast.warning).toHaveBeenLastCalledWith('Careful', null);
   });
   it('fromError joins code and message', () => {
     notify.fromError('Upload failed', { code: 'AccessDenied', message: 'no' });

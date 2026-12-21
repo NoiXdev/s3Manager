@@ -504,5 +504,14 @@
     "title": "Paramètres de {{bucket}}",
     "back": "Retour aux fichiers",
     "tabsLabel": "Sections des paramètres du bucket"
+  },
+  "tasks": {
+    "failed": "Échec : {{label}}",
+    "bulkDownload_one": "Téléchargement de {{count}} élément",
+    "bulkDownload_other": "Téléchargement de {{count}} éléments",
+    "bulkDone_one": "{{count}} élément téléchargé",
+    "bulkDone_other": "{{count}} éléments téléchargés",
+    "conflictsSkipped_one": "{{count}} fichier existait déjà et a été ignoré",
+    "conflictsSkipped_other": "{{count}} fichiers existaient déjà et ont été ignorés"
   }
 }
