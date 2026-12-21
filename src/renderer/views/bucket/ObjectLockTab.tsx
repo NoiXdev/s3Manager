@@ -49,14 +49,13 @@ export function ObjectLockTab({ enabled, value, onSave, onRemove }: Props) {
           />
         )}
       </FormField>
-      <div className="flex items-end gap-4">
+      <div className="grid grid-cols-2 items-end gap-4">
         <FormField label={t('objectLock.period')}>
           {({ attrs }) => (
             <Input
               {...attrs}
               type="number"
               min={1}
-              className="w-28"
               value={period}
               onValueChange={setPeriod}
             />

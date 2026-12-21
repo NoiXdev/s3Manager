@@ -98,6 +98,7 @@ export function PermissionsTab({ grants, onSave }: Props) {
   return (
     <div className="flex flex-col gap-4 pt-3">
       <DataTable<Row>
+        columnMenu={false}
         aria-label={t('files.permissions.title')}
         columns={columns}
         rows={rows}

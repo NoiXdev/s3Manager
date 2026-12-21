@@ -267,6 +267,7 @@ export function SettingsView(props: SettingsViewProps) {
               onValueChange={setFilter}
             />
             <DataTable<LicenseVM>
+              columnMenu={false}
               aria-label={t('settings.licenses')}
               columns={columns}
               rows={filtered}

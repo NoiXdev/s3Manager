@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { FiTrash2 } from 'react-icons/fi';
-import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, ConfirmDialog, FormField, Input, SegmentedChoice, TagInput } from '@noix-dev/brix-react';
+import { Button, Checkbox, ConfirmDialog, FormField, Input, SegmentedChoice, TagInput } from '@noix-dev/brix-react';
 import { CodeEditor } from '@noix-dev/brix-react/code-editor';
 import { json } from '@codemirror/lang-json';
 import type { CorsRuleVM } from '../types';
@@ -52,6 +52,7 @@ export function CorsTab({ cors, onChange, onSave, onClear }: Props) {
   return (
     <div className="flex flex-col gap-4 pt-3">
       <SegmentedChoice
+        className="self-start"
         groupLabel={t('cors.title')}
         value={mode}
         options={[
@@ -69,9 +70,13 @@ export function CorsTab({ cors, onChange, onSave, onClear }: Props) {
         <>
           {rules.length === 0 && <p className="text-muted-foreground text-sm">{t('cors.empty')}</p>}
           {rules.map((rule, index) => (
-            <Card key={index} size="sm">
-              <CardHeader>
-                <CardTitle>{`${t('cors.rule.label')} ${index + 1}`}</CardTitle>
+            <section
+              key={index}
+              aria-label={`${t('cors.rule.label')} ${index + 1}`}
+              className="border-border flex flex-col gap-3 border-t pt-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">{`${t('cors.rule.label')} ${index + 1}`}</h3>
                 <Button
                   size="icon-sm"
                   variant="ghost"
@@ -80,8 +85,7 @@ export function CorsTab({ cors, onChange, onSave, onClear }: Props) {
                 >
                   <FiTrash2 aria-hidden />
                 </Button>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
+              </div>
                 <FormField label={t('cors.rule.allowedOrigins')}>
                   {({ attrs }) => <TagInput {...attrs} value={rule.allowedOrigins} onValueChange={(v) => patch(index, { allowedOrigins: v })} commitOnBlur />}
                 </FormField>
@@ -118,7 +122,6 @@ export function CorsTab({ cors, onChange, onSave, onClear }: Props) {
                       {...attrs}
                       type="number"
                       min={0}
-                      className="w-32"
                       value={rule.maxAgeSeconds === null ? '' : String(rule.maxAgeSeconds)}
                       onValueChange={(v) => {
                         const n = Number(v);
@@ -127,8 +130,7 @@ export function CorsTab({ cors, onChange, onSave, onClear }: Props) {
                     />
                   )}
                 </FormField>
-              </CardContent>
-            </Card>
+            </section>
           ))}
           <Button size="sm" variant="outline" className="self-start" onClick={() => setRules([...rules, { ...NEW_RULE }])}>
             {t('cors.addRule')}

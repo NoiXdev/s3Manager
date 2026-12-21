@@ -56,6 +56,7 @@ export function VersionsTab({ name, versions, onRestore, onDownload, onDelete }:
   return (
     <div className="pt-3">
       <DataTable<VersionVM>
+        columnMenu={false}
         aria-label={t('versioning.versionsTitle', { name })}
         columns={columns}
         rows={versions}
