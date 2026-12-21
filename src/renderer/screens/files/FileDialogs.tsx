@@ -11,7 +11,7 @@ import {
 import { MoveDialogView, type FolderChild } from '../../views/files/MoveDialogView';
 import { NameDialogView } from '../../views/files/NameDialogView';
 import { UploadLinkDialogView } from '../../views/files/UploadLinkDialogView';
-import { checkTarget, type FileOps } from './useFileOps';
+import { checkTarget, type FileOps, type KeysScope } from './useFileOps';
 
 /** The one dialog that is open on the Files screen, if any. */
 export type OpenDialog =
@@ -29,7 +29,7 @@ export interface FileDialogsProps {
   prefix: string;
   ops: FileOps;
   onClose(): void;
-  onKeysGone(keys: string[]): void;
+  onKeysGone(keys: string[], scope: KeysScope): void;
   onTreeChanged(prefix: string): void;
   /** The conflict policy is chosen; go on to choosing the folder. */
   onDownloadMany(keys: string[], conflict: DownloadConflictPolicy): void;
@@ -100,7 +100,7 @@ function NameHost({
         } else {
           await moveObject.mutateAsync({ sourceKey: renameKey, destKey: dest });
         }
-        onKeysGone([renameKey]);
+        onKeysGone([renameKey], { accountId, bucket });
         notify.success(t('files.renamed'));
       }
       onClose();

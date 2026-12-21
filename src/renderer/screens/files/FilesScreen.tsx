@@ -8,7 +8,7 @@ import type { DownloadConflictPolicy } from '../../views/files/DownloadConflictD
 import { FilesView, type FilesAction } from '../../views/files/FilesView';
 import type { DroppedFile } from '../../views/types';
 import { FileDialogs, type OpenDialog } from './FileDialogs';
-import { useFileOps } from './useFileOps';
+import { useFileOps, type KeysScope } from './useFileOps';
 import { useListing } from './useListing';
 
 export interface FilesScreenProps {
@@ -38,7 +38,10 @@ export function FilesScreen({ nav, dispatch, detail, onTreeChanged }: FilesScree
   const listing = useListing(accountId, bucket, prefix, sort);
 
   const [dialog, setDialog] = useState<OpenDialog>(null);
-  const onKeysGone = useCallback((keys: string[]) => dispatch({ type: 'keysGone', keys }), [dispatch]);
+  const onKeysGone = useCallback(
+    (keys: string[], scope: KeysScope) => dispatch({ type: 'keysGone', ...scope, keys }),
+    [dispatch],
+  );
   const ops = useFileOps(accountId, bucket, { onKeysGone, onTreeChanged });
 
   const upload = (files: DroppedFile[], targetPrefix: string) => {

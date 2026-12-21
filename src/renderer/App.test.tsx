@@ -386,6 +386,18 @@ describe('App — sections', () => {
     expect(await screen.findByText('logo.png')).toBeInTheDocument();
   });
 
+  it('shows Files, not a blank page, when the account is switched on the bucket settings', async () => {
+    s3.accounts.list.mockResolvedValue({ ok: true, data: [awsProd, { ...awsProd, id: 'h', label: 'Hetzner' }] });
+    renderApp();
+    await chooseAccount('AWS prod');
+    await userEvent.pointer({ keys: '[MouseRight]', target: await screen.findByText('assets') });
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Bucket settings' }));
+    expect(await screen.findByRole('heading', { name: 'assets settings' })).toBeInTheDocument();
+    await chooseAccount('Hetzner');
+    expect(await screen.findByText('Select a bucket')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'assets settings' })).not.toBeInTheDocument();
+  });
+
   it('clears the selected account when it is removed in Accounts', async () => {
     renderApp();
     await chooseAccount('AWS prod');

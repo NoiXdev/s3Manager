@@ -26,7 +26,8 @@ export type NavAction =
   | { type: 'bucketTab'; tab: BucketSettingsTab }
   | { type: 'openBucketSettings'; bucket: string }
   | { type: 'accountRemoved'; accountId: string }
-  | { type: 'keysGone'; keys: string[] }; // deleted or moved away
+  /** Deleted or moved away in `bucket` of `accountId`; ignored once another bucket is shown. */
+  | { type: 'keysGone'; accountId: string; bucket: string; keys: string[] };
 
 export const initialNav: NavState = {
   section: 'files',
@@ -39,9 +40,20 @@ export const initialNav: NavState = {
   bucketTab: 'cors',
 };
 
+/** The bucket settings show one bucket; without a bucket they fall back to Files ("Select a bucket"). */
+const sectionWithoutBucket = (section: Section): Section => (section === 'bucketSettings' ? 'files' : section);
+
 function switchAccount(state: NavState, accountId: string | null): NavState {
   if (state.accountId === accountId) return state;
-  return { ...state, accountId, bucket: null, prefix: '', selectedKeys: [], openKey: null };
+  return {
+    ...state,
+    section: sectionWithoutBucket(state.section),
+    accountId,
+    bucket: null,
+    prefix: '',
+    selectedKeys: [],
+    openKey: null,
+  };
 }
 
 export function navReducer(state: NavState, action: NavAction): NavState {
@@ -83,6 +95,8 @@ export function navReducer(state: NavState, action: NavAction): NavState {
     case 'accountRemoved':
       return state.accountId === action.accountId ? switchAccount(state, null) : state;
     case 'keysGone': {
+      // A long move or delete may end after the user went to another bucket: its keys mean nothing there.
+      if (action.accountId !== state.accountId || action.bucket !== state.bucket) return state;
       const isGone = (key: string) =>
         action.keys.some((k) => key === k || (k.endsWith('/') && key.startsWith(k)));
       const selectedKeys = state.selectedKeys.filter((k) => !isGone(k));

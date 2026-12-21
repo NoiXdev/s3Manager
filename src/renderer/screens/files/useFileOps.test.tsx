@@ -15,7 +15,8 @@ const emptyList = { ok: true, data: { folders: [], files: [], nextToken: null } 
 const denied = { ok: false, error: { code: 'AccessDenied', message: 'no' } };
 
 let s3: Record<string, ReturnType<typeof vi.fn>>;
-let onKeysGone: ReturnType<typeof vi.fn<(keys: string[]) => void>>;
+let onKeysGone: ReturnType<typeof vi.fn<(keys: string[], scope: { accountId: string; bucket: string }) => void>>;
+const SCOPE = { accountId: 'a', bucket: 'assets' };
 let onTreeChanged: ReturnType<typeof vi.fn<(prefix: string) => void>>;
 let client: QueryClient;
 
@@ -30,7 +31,7 @@ beforeEach(() => {
     listObjects: vi.fn().mockResolvedValue(emptyList),
   };
   (window as unknown as { s3: unknown }).s3 = s3;
-  onKeysGone = vi.fn<(keys: string[]) => void>();
+  onKeysGone = vi.fn<(keys: string[], scope: { accountId: string; bucket: string }) => void>();
   onTreeChanged = vi.fn<(prefix: string) => void>();
   client = new QueryClient();
 });
@@ -54,7 +55,7 @@ describe('useFileOps', () => {
       sourcePrefix: 'docs/img/',
       destPrefix: 'pics/img/',
     });
-    expect(onKeysGone).toHaveBeenCalledWith(['a.txt', 'docs/img/']);
+    expect(onKeysGone).toHaveBeenCalledWith(['a.txt', 'docs/img/'], SCOPE);
     expect(onTreeChanged).toHaveBeenCalledWith('pics/');
     expect(onTreeChanged).toHaveBeenCalledWith('docs/');
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['objects', 'a', 'assets'] });
@@ -70,7 +71,7 @@ describe('useFileOps', () => {
     expect(notify.error).toHaveBeenCalledTimes(1);
     expect(notify.error).toHaveBeenCalledWith('1 of 2 not moved', 'AccessDenied: no');
     expect(notify.success).not.toHaveBeenCalled();
-    expect(onKeysGone).toHaveBeenCalledWith(['b.txt']);
+    expect(onKeysGone).toHaveBeenCalledWith(['b.txt'], SCOPE);
   });
 
   it('treats a rejected call like a failed result', async () => {
@@ -98,7 +99,7 @@ describe('useFileOps', () => {
     expect(s3.moveObject).toHaveBeenCalledTimes(1);
     expect(s3.moveObject).toHaveBeenCalledWith(expect.objectContaining({ sourceKey: 'b.txt', destKey: 'pics/b.txt' }));
     expect(notify.error).toHaveBeenCalledWith('1 of 2 not moved', 'a.txt already exists');
-    expect(onKeysGone).toHaveBeenCalledWith(['b.txt']);
+    expect(onKeysGone).toHaveBeenCalledWith(['b.txt'], SCOPE);
   });
 
   it('refuses a folder move onto a non-empty prefix', async () => {
@@ -126,7 +127,7 @@ describe('useFileOps', () => {
     expect(s3.deleteObject).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets', key: 'a.txt' });
     expect(s3.deleteObject).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets', key: 'b.txt' });
     expect(s3.deleteFolder).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets', prefix: 'img/' });
-    expect(onKeysGone).toHaveBeenCalledWith(['b.txt', 'img/']);
+    expect(onKeysGone).toHaveBeenCalledWith(['b.txt', 'img/'], SCOPE);
     expect(onTreeChanged).toHaveBeenCalledWith('');
     expect(notify.error).toHaveBeenCalledWith('1 of 3 not deleted', 'AccessDenied: no');
   });
@@ -135,7 +136,25 @@ describe('useFileOps', () => {
     const { result } = setup();
     await act(() => result.current.remove(['a.txt']));
     expect(notify.success).toHaveBeenCalledWith('Deleted');
-    expect(onKeysGone).toHaveBeenCalledWith(['a.txt']);
+    expect(onKeysGone).toHaveBeenCalledWith(['a.txt'], SCOPE);
+  });
+
+  it('reports gone keys with the account and bucket the loop started in, after a switch mid-loop', async () => {
+    let release!: (v: unknown) => void;
+    s3.deleteObject.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const { result, rerender } = renderHook(
+      ({ bucket }: { bucket: string }) => useFileOps('a', bucket, { onKeysGone, onTreeChanged }),
+      { wrapper, initialProps: { bucket: 'assets' } },
+    );
+    let running!: Promise<void>;
+    act(() => { running = result.current.remove(['a.txt', 'b.txt']); });
+    rerender({ bucket: 'other' });
+    await act(async () => { release(ok); await running; });
+    expect(s3.deleteObject).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets', key: 'b.txt' });
+    expect(onKeysGone).toHaveBeenCalledWith(['a.txt', 'b.txt'], { accountId: 'a', bucket: 'assets' });
   });
 
   it('does nothing without an account or bucket', async () => {

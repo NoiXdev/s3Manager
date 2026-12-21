@@ -1,6 +1,6 @@
 import { useReducer } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { pickFiles } from '@noix-dev/brix-core';
@@ -37,6 +37,7 @@ let s3: Record<string, ReturnType<typeof vi.fn>>;
 let actions: NavAction[];
 let onTreeChanged: ReturnType<typeof vi.fn<(prefix: string) => void>>;
 let writeText: ReturnType<typeof vi.fn>;
+let navDispatch: (action: NavAction) => void;
 
 beforeEach(() => {
   actions = [];
@@ -83,6 +84,7 @@ function Harness({ start }: { start?: Partial<NavState> }) {
     },
     { ...initialNav, accountId: 'a', bucket: 'assets', ...start },
   );
+  navDispatch = dispatch;
   return <FilesScreen nav={nav} dispatch={dispatch} onTreeChanged={onTreeChanged} detail={nav.openKey ? <p>detail of {nav.openKey}</p> : undefined} />;
 }
 
@@ -336,7 +338,7 @@ describe('FilesScreen — dialogs and file actions', () => {
     expect(s3.moveObject).toHaveBeenCalledWith(expect.objectContaining({ sourceKey: 'b.txt', destKey: 'img/b.txt' }));
     expect(await screen.findByText('1 of 2 not moved')).toBeInTheDocument();
     // Only what really moved leaves the selection.
-    expect(actions).toContainEqual({ type: 'keysGone', keys: ['b.txt'] });
+    expect(actions).toContainEqual({ type: 'keysGone', accountId: 'a', bucket: 'assets', keys: ['b.txt'] });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Move/ })).not.toBeInTheDocument());
   });
 
@@ -389,6 +391,27 @@ describe('FilesScreen — dialogs and file actions', () => {
     await userEvent.type(input, 'z.txt');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Rename' }));
     await waitFor(() => expect(screen.queryByText('detail of a.txt')).not.toBeInTheDocument());
+  });
+
+  it('leaves the selection and detail of another bucket alone when a delete loop ends after a switch', async () => {
+    let release!: (v: unknown) => void;
+    s3.deleteObject.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    renderScreen();
+    await screen.findByText('a.txt');
+    await rowMenu('a.txt', 'Delete');
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(s3.deleteObject).toHaveBeenCalledTimes(1));
+    // The user moves to another bucket that has an `a.txt` too, selects and opens it.
+    act(() => {
+      navDispatch({ type: 'bucket', bucket: 'other' });
+      navDispatch({ type: 'select', keys: ['a.txt'] });
+      navDispatch({ type: 'open', key: 'a.txt' });
+    });
+    expect(screen.getByText('detail of a.txt')).toBeInTheDocument();
+    await act(async () => { release(ok); });
+    await waitFor(() => expect(actions.some((a) => a.type === 'keysGone')).toBe(true));
+    expect(actions.find((a) => a.type === 'keysGone')).toMatchObject({ accountId: 'a', bucket: 'assets', keys: ['a.txt'] });
+    expect(screen.getByText('detail of a.txt')).toBeInTheDocument();
   });
 
   it('downloads one object directly', async () => {

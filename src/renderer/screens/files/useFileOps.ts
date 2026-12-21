@@ -4,9 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { notify } from '../../lib/notify';
 import { canMoveInto, parentPrefix } from '../../views/files/drag';
 
+/** The account and bucket an operation ran in. */
+export interface KeysScope {
+  accountId: string;
+  bucket: string;
+}
+
 export interface FileOpsCallbacks {
-  /** The keys that were moved away or deleted; the navigation drops them from selection and detail. */
-  onKeysGone(keys: string[]): void;
+  /**
+   * The keys that were moved away or deleted, with the account and bucket they were in (the user may
+   * have moved on by the time a long loop ends); the navigation drops them from selection and detail.
+   */
+  onKeysGone(keys: string[], scope: KeysScope): void;
   /** A tree level (`''` = bucket root) whose folders changed. */
   onTreeChanged(prefix: string): void;
 }
@@ -82,7 +91,7 @@ export function useFileOps(accountId: string | null, bucket: string | null, call
       // Moves and deletes reshape the listing even partly; the tree only shows folders.
       void qc.invalidateQueries({ queryKey: ['objects', accountId, bucket] });
       if (done.length > 0) {
-        onKeysGone(done);
+        onKeysGone(done, { accountId, bucket });
         for (const prefix of new Set(treeLevels(done))) onTreeChanged(prefix);
       }
       if (failures.length > 0) notify.error(failedTitle({ failed: failures.length, total: keys.length }), failures[0] || undefined);

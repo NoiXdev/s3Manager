@@ -16,7 +16,7 @@ import { CreateBucket } from './screens/shell/CreateBucket';
 import { AccountsScreen } from './screens/accounts/AccountsScreen';
 import { FilesScreen } from './screens/files/FilesScreen';
 import { ObjectDetailScreen } from './screens/files/ObjectDetailScreen';
-import { useFileOps } from './screens/files/useFileOps';
+import { useFileOps, type KeysScope } from './screens/files/useFileOps';
 import { DashboardScreen } from './screens/dashboard/DashboardScreen';
 import { SyncScreen } from './screens/sync/SyncScreen';
 import { SettingsScreen } from './screens/settings/SettingsScreen';
@@ -47,7 +47,10 @@ export function App() {
     [bucket, refreshTree],
   );
   const closeDetail = useCallback(() => dispatch({ type: 'open', key: null }), []);
-  const onKeysGone = useCallback((keys: string[]) => dispatch({ type: 'keysGone', keys }), []);
+  const onKeysGone = useCallback(
+    (keys: string[], scope: KeysScope) => dispatch({ type: 'keysGone', ...scope, keys }),
+    [],
+  );
   const fileOps = useFileOps(accountId, bucket, { onKeysGone, onTreeChanged });
 
   const selectTreeKey = (key: string) => {
