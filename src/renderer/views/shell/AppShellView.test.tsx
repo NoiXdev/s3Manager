@@ -1,9 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { writeDragItems } from '@noix-dev/brix-core';
 import userEvent from '@testing-library/user-event';
 import type { TreeNavRow } from '@noix-dev/brix-react';
 import { BrixProviders } from '../../brix/BrixProviders';
 import type { AccountVM, TaskVM } from '../types';
+import { DRAG_SOURCE, ENTRY_KIND } from '../files/drag';
 import { AppShellView, type AppShellViewProps } from './AppShellView';
 
 const accounts: AccountVM[] = [
@@ -24,7 +26,8 @@ function renderShell(overrides: Partial<AppShellViewProps> = {}) {
     tree,
     onTreeSelect: vi.fn(),
     onTreeLoadChildren: vi.fn(),
-    onTreeDrop: vi.fn(),
+    onTreeMove: vi.fn(),
+    onTreeDropFiles: vi.fn(),
     section: 'files',
     onSectionChange: vi.fn(),
     tasks: [],
@@ -122,5 +125,125 @@ describe('AppShellView', () => {
     await userEvent.pointer({ keys: '[MouseRight]', target: row });
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Bucket settings' }));
     expect(handler).toHaveBeenCalledWith('media');
+  });
+});
+
+/** A DataTransfer stand-in that keeps what a drag writes, for jsdom. */
+function fakeTransfer(files: File[] = []) {
+  const data = new Map<string, string>();
+  return {
+    get types() {
+      return files.length > 0 ? ['Files', ...data.keys()] : [...data.keys()];
+    },
+    items: [],
+    files,
+    dropEffect: 'none',
+    effectAllowed: 'all',
+    setData: (type: string, value: string) => void data.set(type, value),
+    getData: (type: string) => data.get(type) ?? '',
+    clearData: () => data.clear(),
+    setDragImage: () => undefined,
+  };
+}
+
+/** A drag of file-list entries, as FilesView starts it. */
+function entryDrag(keys: string[]) {
+  const transfer = fakeTransfer();
+  writeDragItems({ dataTransfer: transfer } as unknown as DragEvent, {
+    source: DRAG_SOURCE,
+    items: keys.map((key) => ({ id: key, kind: ENTRY_KIND, label: key })),
+  });
+  return transfer;
+}
+
+/** The tree row labelled `label` (an open row's accessible name also takes in its children). */
+function treeRow(label: string): HTMLElement {
+  const row = screen
+    .getAllByText(label)
+    .map((el) => el.closest<HTMLElement>('[role="treeitem"]'))
+    .find((el): el is HTMLElement => el !== null);
+  if (!row) throw new Error(`no tree row ${label}`);
+  return row;
+}
+
+/** Drags over a tree row and drops; returns whether the row took the drag. */
+function dropOn(label: string, transfer: ReturnType<typeof fakeTransfer>): boolean {
+  const row = treeRow(label);
+  fireEvent.dragEnter(row, { dataTransfer: transfer });
+  const taken = !fireEvent.dragOver(row, { dataTransfer: transfer });
+  fireEvent.drop(row, { dataTransfer: transfer });
+  return taken;
+}
+
+const nestedTree: TreeNavRow[] = [
+  { key: 'media', label: 'media' },
+  { key: 'media/photos/', label: 'photos', parentKey: 'media' },
+  { key: 'media/photos/2026/', label: '2026', parentKey: 'media/photos/' },
+  { key: 'media/docs/', label: 'docs', parentKey: 'media' },
+  { key: 'website', label: 'website', unloaded: true },
+];
+
+async function renderNested(overrides: Partial<AppShellViewProps> = {}) {
+  const props = renderShell({ tree: nestedTree, currentTreeKey: 'media/docs/', ...overrides });
+  for (const label of ['media', 'photos']) {
+    const row = treeRow(label);
+    if (row.getAttribute('aria-expanded') !== 'false') continue;
+    row.focus();
+    await userEvent.keyboard('{ArrowRight}');
+  }
+  await waitFor(() => expect(treeRow('2026')).toBeInTheDocument());
+  return props;
+}
+
+describe('AppShellView tree drop', () => {
+  it('moves dragged entries onto a folder row of the selected bucket with typed keys and prefix', async () => {
+    const props = await renderNested();
+    expect(dropOn('photos', entryDrag(['docs/a b+c.txt', 'docs/über/']))).toBe(true);
+    expect(props.onTreeMove).toHaveBeenCalledWith(['docs/a b+c.txt', 'docs/über/'], 'photos/');
+  });
+
+  it('moves onto the bucket row as the bucket root', async () => {
+    const props = await renderNested();
+    expect(dropOn('media', entryDrag(['docs/a.txt']))).toBe(true);
+    expect(props.onTreeMove).toHaveBeenCalledWith(['docs/a.txt'], '');
+  });
+
+  it('refuses rows of another bucket', async () => {
+    const props = await renderNested();
+    expect(dropOn('website', entryDrag(['docs/a.txt']))).toBe(false);
+    expect(dropOn('website', fakeTransfer([new File(['x'], 'x.txt')]))).toBe(false);
+    expect(props.onTreeMove).not.toHaveBeenCalled();
+    expect(props.onTreeDropFiles).not.toHaveBeenCalled();
+  });
+
+  it('refuses a dragged folder itself and rows inside its subtree', async () => {
+    const props = await renderNested({ currentTreeKey: 'media' });
+    expect(dropOn('photos', entryDrag(['photos/']))).toBe(false);
+    expect(dropOn('2026', entryDrag(['photos/']))).toBe(false);
+    expect(props.onTreeMove).not.toHaveBeenCalled();
+  });
+
+  it('refuses plain-text drags', async () => {
+    const props = await renderNested();
+    const text = fakeTransfer();
+    text.setData('text/plain', 'docs/a.txt');
+    expect(dropOn('photos', text)).toBe(false);
+    expect(props.onTreeMove).not.toHaveBeenCalled();
+    expect(props.onTreeDropFiles).not.toHaveBeenCalled();
+  });
+
+  it('hands desktop files dropped on a row of the selected bucket to onTreeDropFiles', async () => {
+    const props = await renderNested();
+    const file = new File(['hello'], 'hello.txt');
+    expect(dropOn('photos', fakeTransfer([file]))).toBe(true);
+    await waitFor(() => expect(props.onTreeDropFiles).toHaveBeenCalledTimes(1));
+    expect(props.onTreeDropFiles).toHaveBeenCalledWith([{ file, path: 'hello.txt' }], 'photos/');
+    expect(props.onTreeMove).not.toHaveBeenCalled();
+  });
+
+  it('takes nothing without a selected bucket', async () => {
+    const props = renderShell({ tree: nestedTree, currentTreeKey: undefined });
+    expect(dropOn('media', entryDrag(['docs/a.txt']))).toBe(false);
+    expect(props.onTreeMove).not.toHaveBeenCalled();
   });
 });

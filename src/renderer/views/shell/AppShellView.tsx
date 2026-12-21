@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { dragHasFiles } from '@noix-dev/brix-core';
 import {
   FrameSidebar,
   NavItem,
@@ -19,7 +20,8 @@ import {
 } from '@noix-dev/brix-react';
 import { AppLogo } from '../../components/AppLogo';
 import { formatBytes } from '../../lib/format';
-import type { AccountVM, Section, TaskVM } from '../types';
+import { canMoveInto, draggedEntryKeys, readDropFiles, splitTreeKey } from '../files/drag';
+import type { AccountVM, DroppedFile, Section, TaskVM } from '../types';
 
 export interface AppShellViewProps {
   accounts: AccountVM[];
@@ -27,10 +29,14 @@ export interface AppShellViewProps {
   onAccountChange(id: string): void;
   /** Top rows are buckets (key = bucket name); folders use `bucket/prefix/`. */
   tree: TreeNavRow[];
+  /** The current row; its bucket is the only one whose rows take drops. */
   currentTreeKey?: string;
   onTreeSelect(key: string): void;
   onTreeLoadChildren(key: string): void;
-  onTreeDrop(key: string, event: DragEvent): void;
+  /** File-list entries dropped on a row of the current bucket; `targetPrefix` is `''` for the bucket row. */
+  onTreeMove(keys: string[], targetPrefix: string): void;
+  /** Desktop files dropped on a row of the current bucket. */
+  onTreeDropFiles(files: DroppedFile[], targetPrefix: string): void;
   /** Extra row menu entries for a tree row (the tree adds its own "Move"). */
   treeRowActions?: (row: TreeNavRow) => RowMenuAction[];
   section: Section;
@@ -80,7 +86,8 @@ export function AppShellView({
   currentTreeKey,
   onTreeSelect,
   onTreeLoadChildren,
-  onTreeDrop,
+  onTreeMove,
+  onTreeDropFiles,
   treeRowActions,
   section,
   onSectionChange,
@@ -89,6 +96,27 @@ export function AppShellView({
   children,
 }: AppShellViewProps) {
   const { t } = useTranslation();
+  const currentBucket = currentTreeKey === undefined ? null : splitTreeKey(currentTreeKey).bucket;
+
+  /**
+   * A row takes desktop files or a file-list drag, only within the current bucket, never into a
+   * dragged folder or its subtree; anything else (plain text, other lists) is refused.
+   */
+  const treeTakes = (rowKey: string, event: DragEvent): boolean => {
+    const { bucket, prefix } = splitTreeKey(rowKey);
+    if (bucket !== currentBucket) return false;
+    if (dragHasFiles(event)) return true;
+    const keys = draggedEntryKeys(event);
+    return keys !== null && canMoveInto(keys, prefix);
+  };
+
+  const onTreeRowDrop = (rowKey: string, event: DragEvent) => {
+    if (!treeTakes(rowKey, event)) return;
+    const { prefix } = splitTreeKey(rowKey);
+    const keys = draggedEntryKeys(event);
+    if (keys !== null) onTreeMove(keys, prefix);
+    else readDropFiles(event, (files) => onTreeDropFiles(files, prefix));
+  };
 
   return (
     <FrameSidebar
@@ -124,8 +152,8 @@ export function AppShellView({
               onSelect={onTreeSelect}
               onLoadChildren={onTreeLoadChildren}
               actions={treeRowActions}
-              canDrop={() => true}
-              onDrop={({ key, event }) => onTreeDrop(key, event)}
+              canDrop={(row, event) => treeTakes(row.key, event)}
+              onDrop={({ key, event }) => onTreeRowDrop(key, event)}
             />
           </TreeNavSection>
           <NavSection>

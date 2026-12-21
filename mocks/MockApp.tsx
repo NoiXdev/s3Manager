@@ -4,6 +4,7 @@ import i18n, { SUPPORTED_LOCALES } from '../src/renderer/i18n';
 import { applyMode, type AppearanceMode } from '../src/renderer/appearance';
 import { BrixProviders } from '../src/renderer/brix/BrixProviders';
 import { AppShellView } from '../src/renderer/views/shell/AppShellView';
+import { splitTreeKey } from '../src/renderer/views/files/drag';
 import type { MockState, Section, TaskVM } from '../src/renderer/views/types';
 import { accounts, buckets, entries, tasks as fixtureTasks } from './fixtures';
 import { BucketSettingsSection } from './BucketSettingsSection';
@@ -31,12 +32,6 @@ const SECTIONS = Object.keys(SECTION_VIEWS) as Section[];
 const LANGUAGES = SUPPORTED_LOCALES;
 const MODES: AppearanceMode[] = ['system', 'light', 'dark'];
 const MOCK_STATES: MockState[] = ['ready', 'empty', 'loading', 'error'];
-
-/** Tree keys are `bucket` for a bucket and `bucket/prefix/` for a folder. */
-function splitTreeKey(key: string): { bucket: string; prefix: string } {
-  const slash = key.indexOf('/');
-  return slash === -1 ? { bucket: key, prefix: '' } : { bucket: key.slice(0, slash), prefix: key.slice(slash + 1) };
-}
 
 const FINISHED: TaskVM['state'][] = ['done', 'failed', 'cancelled'];
 const TREE_LOAD_MS = 300;
@@ -138,7 +133,14 @@ export function MockApp() {
         currentTreeKey={bucketName ? (prefix ? `${bucketName}/${prefix}` : bucketName) : undefined}
         onTreeSelect={selectTreeKey}
         onTreeLoadChildren={loadTreeChildren}
-        onTreeDrop={(key, event) => console.info('[mock] tree drop', key, event)}
+        onTreeMove={(keys, target) => console.info('[mock] tree move', keys, '->', target)}
+        onTreeDropFiles={(files, target) =>
+          console.info(
+            '[mock] tree drop files',
+            target,
+            files.map((f) => f.path),
+          )
+        }
         treeRowActions={(row) =>
           row.parentKey == null
             ? [

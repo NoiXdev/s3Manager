@@ -1,6 +1,6 @@
 import { useMemo, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { dragHasFiles, readDragItems, readDroppedFiles, type DraggedItem, type TableSort } from '@noix-dev/brix-core';
+import { dragHasFiles, type DraggedItem, type TableSort } from '@noix-dev/brix-core';
 import {
   Breadcrumbs,
   Button,
@@ -13,6 +13,7 @@ import {
   type RowMenuAction,
 } from '@noix-dev/brix-react';
 import type { DroppedFile, EntryVM } from '../types';
+import { canMoveInto, DRAG_SOURCE, draggedEntryKeys, ENTRY_KIND, readDropFiles } from './drag';
 import { fileCells, fileColumns } from './fileCells';
 
 export type FilesAction =
@@ -47,10 +48,6 @@ export interface FilesViewProps {
   detail?: ReactNode;
 }
 
-/** The kind and source a drag of entries carries, so drags from other lists are not taken for moves. */
-const ENTRY_KIND = 'files-entry';
-const DRAG_SOURCE = 'files-view';
-
 interface Crumb {
   label: string;
   prefix: string;
@@ -65,13 +62,6 @@ function crumbsOf(bucket: string, prefix: string): Crumb[] {
     crumbs.push({ label: segment, prefix: segments.slice(0, i + 1).join('/') + '/' });
   });
   return crumbs;
-}
-
-/** The entry keys a brix drag from this view carries, or `null` for any other drag. */
-function draggedEntryKeys(event: DragEvent): string[] | null {
-  const items = readDragItems(event)?.items;
-  if (!items || !items.every((item) => item.kind === ENTRY_KIND)) return null;
-  return items.map((item) => item.id);
 }
 
 export function FilesView({
@@ -107,14 +97,8 @@ export function FilesView({
   const title = crumbs[crumbs.length - 1].label;
 
   /** Desktop files dropped on a target: read them now (the transfer empties after the handler), hand them on. */
-  const dropFilesFrom = (event: DragEvent, targetPrefix: string) => {
-    readDroppedFiles(event, { folders: true })
-      .then((dropped) => {
-        if (dropped.files.length > 0) onDropFiles(dropped.files, targetPrefix);
-      })
-      // The view has no error channel; phase 2 decides how a failed read is shown.
-      .catch((error: unknown) => console.error('Reading dropped files failed', error));
-  };
+  const dropFilesFrom = (event: DragEvent, targetPrefix: string) =>
+    readDropFiles(event, (files) => onDropFiles(files, targetPrefix));
 
   const openEntry = (entry: EntryVM) => (entry.kind === 'folder' ? onNavigate(entry.key) : onOpen(entry));
 
@@ -133,7 +117,7 @@ export function FilesView({
     if (entry.kind !== 'folder') return false;
     if (dragHasFiles(event)) return true;
     const keys = draggedEntryKeys(event);
-    return keys !== null && !keys.includes(entry.key);
+    return keys !== null && canMoveInto(keys, entry.key);
   };
 
   const onRowDrop = ({ key, event }: { key: string | number; event: DragEvent }) => {
