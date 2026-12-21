@@ -299,7 +299,9 @@
       "keepBoth": "Beide behalten",
       "help": "„Beide behalten“ speichert den Download als „Name (1).ext“.",
       "continue": "Ordner wählen…"
-    }
+    },
+    "deleteManyConfirm_one": "{{first}} und {{count}} weiteres Element löschen?",
+    "deleteManyConfirm_other": "{{first}} und {{count}} weitere Elemente löschen?"
   },
   "cors": {
     "title": "CORS-Konfiguration",

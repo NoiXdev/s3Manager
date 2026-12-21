@@ -294,7 +294,10 @@
       "keepBoth": "Păstrează ambele",
       "help": "„Păstrează ambele” salvează descărcarea ca „nume (1).ext”.",
       "continue": "Alege folderul…"
-    }
+    },
+    "deleteManyConfirm_one": "Ștergi {{first}} și încă {{count}} element?",
+    "deleteManyConfirm_few": "Ștergi {{first}} și încă {{count}} elemente?",
+    "deleteManyConfirm_other": "Ștergi {{first}} și încă {{count}} de elemente?"
   },
   "cors": {
     "title": "Configurare CORS",

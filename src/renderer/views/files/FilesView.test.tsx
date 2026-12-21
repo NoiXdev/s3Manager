@@ -141,6 +141,43 @@ describe('FilesView', () => {
     expect(props.onAction).toHaveBeenCalledWith('download', ['README.md', 'notes with spaces.txt']);
   });
 
+  it('deletes a selection only after the confirm dialog, naming the count and the first key', async () => {
+    const props = baseProps();
+    render(
+      <BrixProviders language="en">
+        <SelectingFiles {...props} />
+      </BrixProviders>,
+    );
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select README.md' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select notes with spaces.txt' }));
+    const bar = screen.getByRole('group', { name: 'Selection actions' });
+
+    await userEvent.click(within(bar).getByRole('button', { name: 'Delete' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete README.md and 1 more item?' });
+    expect(props.onAction).not.toHaveBeenCalledWith('delete', expect.anything());
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(props.onAction).not.toHaveBeenCalledWith('delete', expect.anything());
+
+    await userEvent.click(within(bar).getByRole('button', { name: 'Delete' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+    expect(props.onAction).toHaveBeenCalledWith('delete', ['README.md', 'notes with spaces.txt']);
+    expect(props.onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('deletes from the row menu only after confirming, with the old object and folder texts', async () => {
+    const { props } = renderFiles();
+    await userEvent.pointer({ keys: '[MouseRight]', target: rowOf('Quartalsbericht Q3 (final).pdf') });
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete Quartalsbericht Q3 (final).pdf?' });
+    expect(props.onAction).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    expect(props.onAction).toHaveBeenCalledWith('delete', ['Quartalsbericht Q3 (final).pdf']);
+
+    await userEvent.pointer({ keys: '[MouseRight]', target: rowOf('über/') });
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    expect(await screen.findByRole('alertdialog', { name: 'Delete folder über/ and all its contents?' })).toBeInTheDocument();
+  });
+
   it('navigates into a folder row and opens an object row when activated', async () => {
     const { props } = renderFiles();
     await userEvent.click(screen.getByText('über/'));

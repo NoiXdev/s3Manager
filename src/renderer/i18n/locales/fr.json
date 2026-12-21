@@ -299,7 +299,9 @@
       "keepBoth": "Conserver les deux",
       "help": "« Conserver les deux » enregistre le téléchargement sous « nom (1).ext ».",
       "continue": "Choisir un dossier…"
-    }
+    },
+    "deleteManyConfirm_one": "Supprimer {{first}} et {{count}} autre élément ?",
+    "deleteManyConfirm_other": "Supprimer {{first}} et {{count}} autres éléments ?"
   },
   "cors": {
     "title": "Configuration CORS",

@@ -299,7 +299,9 @@
       "keepBoth": "Keep both",
       "help": "Keep both saves the download as “name (1).ext”.",
       "continue": "Choose folder…"
-    }
+    },
+    "deleteManyConfirm_one": "Delete {{first}} and {{count}} more item?",
+    "deleteManyConfirm_other": "Delete {{first}} and {{count}} more items?"
   },
   "cors": {
     "title": "CORS configuration",

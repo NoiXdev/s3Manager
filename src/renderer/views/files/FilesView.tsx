@@ -1,9 +1,10 @@
-import { useMemo, type KeyboardEvent, type ReactNode } from 'react';
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { dragHasFiles, type DraggedItem, type TableSort } from '@noix-dev/brix-core';
 import {
   Breadcrumbs,
   Button,
+  ConfirmDialog,
   DataTable,
   DropArea,
   EmptyState,
@@ -86,6 +87,8 @@ export function FilesView({
   const { t } = useTranslation();
   const columns = useMemo(() => fileColumns(t), [t]);
   const nameByKey = useMemo(() => new Map(entries.map((entry) => [entry.key, entry.name])), [entries]);
+  /** The keys a delete waits to be confirmed for; `onAction('delete')` only fires after the confirm. */
+  const [deleting, setDeleting] = useState<string[] | null>(null);
 
   if (bucket === null) {
     return <EmptyState size="page" className="h-full" title={t('files.selectBucket')} />;
@@ -107,7 +110,7 @@ export function FilesView({
     { label: t('files.download'), handler: () => onAction('download', [entry.key]), testid: 'files-row-download' },
     { label: t('files.rename'), handler: () => onAction('rename', [entry.key]), testid: 'files-row-rename' },
     { label: t('files.move'), handler: () => onAction('move', [entry.key]), testid: 'files-row-move' },
-    { label: t('files.delete'), handler: () => onAction('delete', [entry.key]), danger: true, testid: 'files-row-delete' },
+    { label: t('files.delete'), handler: () => setDeleting([entry.key]), danger: true, testid: 'files-row-delete' },
   ];
 
   const dragItems = (keys: (string | number)[]): DraggedItem[] =>
@@ -137,6 +140,13 @@ export function FilesView({
     const keys = draggedEntryKeys(event);
     if (keys === null) dropFilesFrom(event, target);
     else if (target !== prefix) onMove(keys, target);
+  };
+
+  /** The old texts: a folder's and an object's own question for one key, the first key and the rest for more. */
+  const deleteQuestion = (keys: string[]): string => {
+    const [first] = keys;
+    if (keys.length > 1) return t('files.deleteManyConfirm', { first, count: keys.length - 1 });
+    return first.endsWith('/') ? t('files.deleteFolderConfirm', { name: first }) : t('files.metadata.deleteConfirm', { key: first });
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -211,7 +221,7 @@ export function FilesView({
                 <Button size="sm" variant="outline" onClick={() => onAction('move', selectedKeys)}>
                   {t('files.move')}
                 </Button>
-                <Button size="sm" variant="destructive" onClick={() => onAction('delete', selectedKeys)}>
+                <Button size="sm" variant="destructive" onClick={() => setDeleting(selectedKeys)}>
                   {t('files.delete')}
                 </Button>
               </div>
@@ -221,6 +231,22 @@ export function FilesView({
         )}
       />
     </DropArea>
+  );
+
+  const confirmDelete = (
+    <ConfirmDialog
+      open={deleting !== null && deleting.length > 0}
+      onOpenChange={(next) => {
+        if (!next) setDeleting(null);
+      }}
+      tone="danger"
+      title={deleting !== null && deleting.length > 0 ? deleteQuestion(deleting) : ''}
+      confirmLabel={t('files.delete')}
+      onConfirm={() => {
+        if (deleting !== null && deleting.length > 0) onAction('delete', deleting);
+        setDeleting(null);
+      }}
+    />
   );
 
   return (
@@ -275,6 +301,7 @@ export function FilesView({
           </aside>
         </div>
       )}
+      {confirmDelete}
     </div>
   );
 }

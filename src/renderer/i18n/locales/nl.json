@@ -292,7 +292,9 @@
       "keepBoth": "Beide behouden",
       "help": "“Beide behouden” slaat de download op als “naam (1).ext”.",
       "continue": "Map kiezen…"
-    }
+    },
+    "deleteManyConfirm_one": "{{first}} en {{count}} ander item verwijderen?",
+    "deleteManyConfirm_other": "{{first}} en {{count}} andere items verwijderen?"
   },
   "cors": {
     "title": "CORS-configuratie",

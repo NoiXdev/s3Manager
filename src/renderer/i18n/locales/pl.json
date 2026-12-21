@@ -296,7 +296,11 @@
       "keepBoth": "Zachowaj oba",
       "help": "„Zachowaj oba” zapisuje pobrany plik jako „nazwa (1).ext”.",
       "continue": "Wybierz folder…"
-    }
+    },
+    "deleteManyConfirm_one": "Usunąć {{first}} i {{count}} inny element?",
+    "deleteManyConfirm_few": "Usunąć {{first}} i {{count}} inne elementy?",
+    "deleteManyConfirm_many": "Usunąć {{first}} i {{count}} innych elementów?",
+    "deleteManyConfirm_other": "Usunąć {{first}} i {{count}} innego elementu?"
   },
   "cors": {
     "title": "Konfiguracja CORS",
