@@ -58,4 +58,13 @@ describe('useObjectVersions', () => {
     expect(spy).toHaveBeenCalledWith({ queryKey: ['objectVersions', 'acc-1', 'b', 'a.txt'] });
     expect(spy).toHaveBeenCalledWith({ queryKey: ['objects', 'acc-1', 'b'] });
   });
+
+  it.each(['restore', 'remove', 'removeMarker'] as const)('%s refreshes the object head, its editable metadata and visibility', async (action) => {
+    const { result } = renderHook(() => useObjectVersions('acc-1', 'b', 'a.txt'), { wrapper: wrapper() });
+    const spy = vi.spyOn(client, 'invalidateQueries');
+    await result.current[action].mutateAsync('v1');
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['objectMetadata', 'acc-1', 'b', 'a.txt'] });
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['editableMetadata', 'acc-1', 'b', 'a.txt'] });
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['objectVisibility', 'acc-1', 'b', 'a.txt'] });
+  });
 });

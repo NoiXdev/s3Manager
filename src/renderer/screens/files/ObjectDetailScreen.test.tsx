@@ -131,6 +131,21 @@ describe('ObjectDetailScreen', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
+  it('does not close a reopened object on the NotFound cached from before it was created again', async () => {
+    const first = renderScreen();
+    await loaded();
+    s3.headObject.mockResolvedValue({ ok: false, error: { code: 'NotFound', message: 'gone' } });
+    await client.invalidateQueries({ queryKey: ['objectMetadata', 'acc', 'assets', 'docs/a.txt'] });
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    first.unmount();
+    // The object is uploaded again and opened: the cached NotFound must not close the new panel.
+    s3.headObject.mockResolvedValue(ok({ size: 4096, contentType: 'text/plain', lastModified: null, storageClass: null, etag: '"new"', metadata: {} }));
+    render(tree());
+    await loaded();
+    expect(await within(panel('details')).findByText('"new"')).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the panel and reports the error when the head request fails otherwise', async () => {
     s3.headObject.mockResolvedValue({ ok: false, error: { code: 'AccessDenied', message: 'nope' } });
     renderScreen();
@@ -227,6 +242,48 @@ describe('ObjectDetailScreen', () => {
         expect(s3.restoreObjectVersion).toHaveBeenCalledWith({ accountId: 'acc', bucket: 'assets', key: 'docs/a.txt', versionId: 'v-old' }),
       );
       expect(notify.success).toHaveBeenCalledWith('Version restored');
+    });
+
+    it('shows the restored version in Details', async () => {
+      renderScreen();
+      await loaded();
+      expect(await within(panel('details')).findByText('"abc"')).toBeInTheDocument();
+      s3.headObject.mockResolvedValue(
+        ok({ size: 1024, contentType: 'text/plain', lastModified: null, storageClass: 'STANDARD', etag: '"restored"', metadata: {} }),
+      );
+      await openMenu('v-old');
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Restore' }));
+      await userEvent.click(screen.getByRole('tab', { name: 'Details' }));
+      expect(await within(panel('details')).findByText('"restored"')).toBeInTheDocument();
+      expect(within(panel('details')).getByText('1.0 KB')).toBeInTheDocument();
+    });
+
+    it('restores once when Restore is chosen again while the first restore runs', async () => {
+      let release!: (v: unknown) => void;
+      s3.restoreObjectVersion.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+      renderScreen();
+      await loaded();
+      await openMenu('v-old');
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Restore' }));
+      await openMenu('v-old');
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Restore' }));
+      expect(s3.restoreObjectVersion).toHaveBeenCalledTimes(1);
+      release(ok(true));
+      await waitFor(() => expect(notify.success).toHaveBeenCalledWith('Version restored'));
+      expect(notify.success).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes the panel when the deleted version was the last one', async () => {
+      s3.listObjectVersions.mockResolvedValue(
+        ok([{ versionId: 'v-only', isLatest: true, isDeleteMarker: false, lastModified: '2026-01-15T09:32:00.000Z', size: 2048, etag: null }]),
+      );
+      renderScreen();
+      await loaded();
+      s3.headObject.mockResolvedValue({ ok: false, error: { code: 'NotFound', message: 'gone' } });
+      await openMenu('v-only');
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+      await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete version' }));
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     });
 
     it('deletes a version after the question', async () => {
@@ -352,6 +409,22 @@ describe('ObjectDetailScreen', () => {
       );
       expect(notify.success).toHaveBeenCalledWith('Metadata saved');
       await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['objects', 'acc', 'assets'] }));
+    });
+
+    it('saves once when Save is pressed again while the first save runs', async () => {
+      let release!: (v: unknown) => void;
+      s3.updateObjectMetadata.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+      renderScreen({ initial: 'metadata' });
+      await loaded();
+      await waitFor(() => expect(field('Cache-Control')).toHaveValue('max-age=60'));
+      await userEvent.clear(field('Cache-Control'));
+      await userEvent.type(field('Cache-Control'), 'no-store');
+      const save = within(panel('metadata')).getByRole('button', { name: 'Save metadata' });
+      await userEvent.dblClick(save);
+      expect(s3.updateObjectMetadata).toHaveBeenCalledTimes(1);
+      release(ok(true));
+      await waitFor(() => expect(notify.success).toHaveBeenCalledWith('Metadata saved'));
+      expect(s3.updateObjectMetadata).toHaveBeenCalledTimes(1);
     });
 
     it('reports a failed save and keeps the draft', async () => {

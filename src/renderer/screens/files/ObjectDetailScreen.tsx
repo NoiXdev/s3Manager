@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Spinner } from '@noix-dev/brix-react';
@@ -55,7 +55,9 @@ export function ObjectDetailScreen({ accountId, bucket, objectKey, tab, onTabCha
   const { query: versionsQuery, restore, remove, removeMarker } = useObjectVersions(accountId, bucket, objectKey);
   const lock = useObjectLock(accountId, bucket);
 
-  const gone = head.isError && GONE.has(errorCode(head.error) ?? '');
+  // An error cached from before (the object was gone, then created again) is not an answer yet: wait for the refetch.
+  const headFailed = head.isError && !head.isFetching;
+  const gone = headFailed && GONE.has(errorCode(head.error) ?? '');
   useEffect(() => {
     if (gone) onClose();
   }, [gone, onClose]);
@@ -79,13 +81,20 @@ export function ObjectDetailScreen({ accountId, bucket, objectKey, tab, onTabCha
     retention: tabStateOf(retention),
   };
 
+  /** The changes running now, by kind; a second click on the same kind is ignored until the first settles. */
+  const running = useRef(new Set<string>());
+
   /** Runs one change: the success toast after it went through, the failure as an error toast. */
-  const run = async (change: () => Promise<unknown>, done: string, failed = t('files.detail.actionFailed')) => {
+  const run = async (kind: string, change: () => Promise<unknown>, done: string, failed = t('files.detail.actionFailed')) => {
+    if (running.current.has(kind)) return;
+    running.current.add(kind);
     try {
       await change();
       notify.success(done);
     } catch (error) {
       notify.fromError(failed, { message: error instanceof Error ? error.message : String(error) });
+    } finally {
+      running.current.delete(kind);
     }
   };
 
@@ -104,7 +113,7 @@ export function ObjectDetailScreen({ accountId, bucket, objectKey, tab, onTabCha
     }
   };
 
-  if (head.isError && !gone) {
+  if (headFailed && !gone) {
     return (
       <div className="flex flex-col gap-3 p-4">
         <p role="alert" className="text-destructive text-sm break-words">
@@ -142,38 +151,41 @@ export function ObjectDetailScreen({ accountId, bucket, objectKey, tab, onTabCha
         togglePublic: () => {
           const next = object.public ? 'private' : 'public';
           void run(
+            'visibility',
             () => setVisibility.mutateAsync(next),
             next === 'public' ? t('files.metadata.madePublic') : t('files.metadata.madePrivate'),
           );
         },
         downloadVersion: (versionId) => tasks.download({ accountId, bucket, key: objectKey, versionId }),
-        restoreVersion: (id) => void run(() => restore.mutateAsync(id), t('versioning.restored')),
+        restoreVersion: (id) => void run('restoreVersion', () => restore.mutateAsync(id), t('versioning.restored')),
         // The view asks the same question for a delete marker; it has its own call.
         deleteVersion: (id) => {
           if (versions.find((v) => v.id === id)?.deleteMarker) {
-            void run(() => removeMarker.mutateAsync(id), t('versioning.markerRemoved'));
+            void run('removeMarker', () => removeMarker.mutateAsync(id), t('versioning.markerRemoved'));
           } else {
-            void run(() => remove.mutateAsync(id), t('versioning.deletedVersion'));
+            void run('deleteVersion', () => remove.mutateAsync(id), t('versioning.deletedVersion'));
           }
         },
         saveGrants: (next) => {
           if (!acl.data) return;
           void run(
+            'saveGrants',
             () => saveAcl.mutateAsync({ owner: acl.data.owner, grants: fromGrantVMs(next) }),
             t('files.permissions.saved'),
           );
         },
         saveMetadata: (next) =>
-          void run(async () => {
+          void run('saveMetadata', async () => {
             await update.mutateAsync(fromMetadataVM(next));
             // The rewrite changes ETag and last-modified, which the listing shows too.
             await qc.invalidateQueries({ queryKey: ['objects', accountId, bucket] });
           }, t('files.metadataDialog.saved')),
         applyRetention: ({ until }) =>
-          void run(() => setRetention.mutateAsync({ retainUntil: until }), t('files.retention.retentionUpdated')),
+          void run('retention', () => setRetention.mutateAsync({ retainUntil: until }), t('files.retention.retentionUpdated')),
         toggleLegalHold: () => {
           const next = legalHold.data === 'ON' ? 'OFF' : 'ON';
           void run(
+            'legalHold',
             () => setLegalHold.mutateAsync(next),
             next === 'ON' ? t('files.retention.holdOnToast') : t('files.retention.holdOffToast'),
           );
