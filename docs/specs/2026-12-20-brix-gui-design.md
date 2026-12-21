@@ -33,7 +33,7 @@ The Electron → Tauri switch is a separate, later project (see "Tauri" below). 
 - React 19, Tailwind 4, Vite (Electron Forge plugin). Brix ships `.tsx` source compiled by the app's Vite.
 - The three Brix stylesheet lines must live in one CSS file (`src/renderer/index.css`).
 - Optional peers only where used: CodeMirror (CORS JSON), react-aria + `@internationalized/date` (retention date), chart.js only if the dashboard keeps a chart.
-- App languages are en, de, fr. Brix 1.5 ships catalogues for all three (plus pl); the app loads the per-family slices for de and fr.
+- App languages are en, de, fr, pl, nl, ro (`SUPPORTED_LOCALES`). Brix 1.5 ships catalogues for en, de, fr, pl; the app loads the per-family slices for de, fr and pl. nl and ro fall back to English Brix labels until Brix ships those catalogues (upstream issue).
 - Theme: `noix` theme, mode from the existing setting (system / light / dark) through Brix's appearance handling, replacing `useTheme`.
 
 ## Approaches considered

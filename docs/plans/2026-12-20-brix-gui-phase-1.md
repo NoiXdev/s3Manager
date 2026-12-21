@@ -16,8 +16,8 @@
 - `@noix-dev/brix-react`, `@noix-dev/brix-core`, `@noix-dev/brix-tokens` pinned to `1.5.0`; TypeScript `~6.0.3` (Brix peer admits 5–7; typescript-eslint caps at `<6.1`).
 - The three Brix CSS lines live together in `src/renderer/index.css`; theme `noix` (`data-brix-theme="noix"` on `<html>`).
 - Views use Brix components and tokens only — no `slate-*` / `dark:` utilities, no restyling of Brix internals. Composition of Brix primitives is fine.
-- All user-visible strings in views come from i18n keys (en, de, fr) — views take `t` results via `useTranslation`, which is allowed in views (it does not touch `window.s3`).
-- Brix labels: `UiLabelsProvider` fed with the per-family catalogue slices from `@noix-dev/brix-core/catalogues/{de,fr}/<family>.json` for the families the views draw (plus the families they draw, per the table in Brix `docs/usage.md`); English needs no slices.
+- All user-visible strings in views come from i18n keys in all six app locales (en, de, fr, pl, nl, ro) — views take `t` results via `useTranslation`, which is allowed in views (it does not touch `window.s3`).
+- Brix labels: `UiLabelsProvider` fed with the per-family catalogue slices from `@noix-dev/brix-core/catalogues/{de,fr,pl}/<family>.json` for the families the views draw (plus the families they draw, per the table in Brix `docs/usage.md`); English needs no slices.
 - Optional Brix peers installed only for what is used: CodeMirror set + `@codemirror/lang-json` (CORS JSON), `react-aria`, `react-stately`, `@internationalized/date` (retention date).
 - Code, comments, commits in English.
 
