@@ -284,7 +284,7 @@ export function FilesView({
       ) : (
         // A plain two-column grid, not Brix FrameListDetail: that frame caps the list at 480px,
         // the wrong shape for a wide file table (ruling R6; inspector frame: NoiXdev/noix-brix#159).
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_24rem] grid-rows-[minmax(0,1fr)]">
           <div className="flex min-h-0 min-w-0 flex-col">{list}</div>
           <aside aria-label={t('files.detailLabel')} className="border-border min-h-0 overflow-y-auto border-s">
             {detail}
