@@ -47,12 +47,7 @@ export function SettingsScreen() {
   return (
     <SettingsView
       mode={appearance.mode as ThemePreference}
-      onModeChange={(mode) =>
-        appearance.setMode(mode, {
-          onSuccess: () => notify.success(t('common.settingsSaved')),
-          onError: (error) => notify.error(humanErrorMessage(error)),
-        })
-      }
+      onModeChange={appearance.setMode}
       language={settings.data.language ?? 'system'}
       onLanguageChange={(language: LanguagePreference) => void write({ language })}
       linkExpiry={settings.data.presignExpirySeconds as LinkExpiry}

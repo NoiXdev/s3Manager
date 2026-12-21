@@ -107,7 +107,7 @@ describe('SettingsScreen preferences', () => {
   it('hands a mode change to useAppearance', async () => {
     await ready();
     await userEvent.click(screen.getByTestId('appearance-mode-dark'));
-    expect(setMode).toHaveBeenCalledWith('dark', expect.any(Object));
+    expect(setMode).toHaveBeenCalledWith('dark');
   });
 
   it('saves the language, the link expiry and the auto-check switch', async () => {
@@ -137,16 +137,6 @@ describe('SettingsScreen preferences', () => {
     await waitFor(() => expect(notify.error).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('combobox', { name: t('settings.language') })).toHaveTextContent(t('settings.languageSystem'));
     expect(notify.success).not.toHaveBeenCalled();
-  });
-
-  it('toasts when a mode change cannot be saved, and confirms one that was', async () => {
-    await ready();
-    await userEvent.click(screen.getByTestId('appearance-mode-light'));
-    const { onError, onSuccess } = setMode.mock.calls[0][1] as { onError(e: Error): void; onSuccess(): void };
-    onSuccess();
-    expect(notify.success).toHaveBeenCalledWith(t('common.settingsSaved'));
-    onError(new Error('IO: disk full'));
-    expect(notify.error).toHaveBeenCalledWith('disk full');
   });
 });
 

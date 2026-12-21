@@ -4,6 +4,8 @@ import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('../appearance', async (orig) => ({ ...(await orig<typeof import('../appearance')>()), applyMode: vi.fn() }));
+vi.mock('../lib/notify', () => ({ notify: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), fromError: vi.fn() } }));
+import { notify } from '../lib/notify';
 import { APPEARANCE_KEY, applyMode } from '../appearance';
 import { useAppearance } from './useAppearance';
 
@@ -58,28 +60,45 @@ describe('useAppearance', () => {
     const second = renderHook(() => useAppearance(), { wrapper });
     expect(second.result.current.mode).toBe('system');
   });
-  it('reverts the applied mode and reports a failed write', async () => {
+  it('reverts to the stored mode and toasts a failed write, even after the owner unmounted', async () => {
     stub('dark');
     const s3 = (window as unknown as { s3: { setSettings: ReturnType<typeof vi.fn> } }).s3;
-    s3.setSettings.mockResolvedValue({ ok: false, error: { code: 'IO', message: 'disk full' } });
-    const { result } = renderHook(() => useAppearance(), { wrapper });
+    let reject: (v: unknown) => void = () => {};
+    s3.setSettings.mockReturnValue(new Promise((r) => (reject = r)));
+    const { result, unmount } = renderHook(() => useAppearance(), { wrapper });
     await waitFor(() => expect(result.current.mode).toBe('dark'));
-    const onError = vi.fn();
-    const onSuccess = vi.fn();
-    act(() => result.current.setMode('light', { onError, onSuccess }));
+    act(() => result.current.setMode('light'));
     expect(applyMode).toHaveBeenLastCalledWith('light');
-    await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'IO: disk full' })));
+    unmount();
+    reject({ ok: false, error: { code: 'IO', message: 'disk full' } });
+    await waitFor(() => expect(notify.error).toHaveBeenCalledWith('disk full'));
     expect(applyMode).toHaveBeenLastCalledWith('dark');
-    expect(result.current.mode).toBe('dark');
-    expect(onSuccess).not.toHaveBeenCalled();
+    expect(notify.success).not.toHaveBeenCalled();
   });
 
-  it('reports a saved mode', async () => {
+  it('restores the stored mode, not an intermediate one, when a change after a failed one also fails', async () => {
+    stub('dark');
+    const s3 = (window as unknown as { s3: { setSettings: ReturnType<typeof vi.fn> } }).s3;
+    const rejects: ((v: unknown) => void)[] = [];
+    s3.setSettings.mockImplementation(() => new Promise((r) => rejects.push(r)));
+    const { result } = renderHook(() => useAppearance(), { wrapper });
+    await waitFor(() => expect(result.current.mode).toBe('dark'));
+    act(() => result.current.setMode('light'));
+    act(() => result.current.setMode('system'));
+    await waitFor(() => expect(rejects).toHaveLength(2));
+    const fail = { ok: false, error: { code: 'IO', message: 'disk full' } };
+    rejects[0](fail);
+    await waitFor(() => expect(notify.error).toHaveBeenCalledTimes(1));
+    rejects[1](fail);
+    await waitFor(() => expect(notify.error).toHaveBeenCalledTimes(2));
+    expect(applyMode).toHaveBeenLastCalledWith('dark');
+  });
+
+  it('confirms a saved mode', async () => {
     stub('dark');
     const { result } = renderHook(() => useAppearance(), { wrapper });
     await waitFor(() => expect(result.current.mode).toBe('dark'));
-    const onSuccess = vi.fn();
-    act(() => result.current.setMode('light', { onSuccess }));
-    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    act(() => result.current.setMode('light'));
+    await waitFor(() => expect(notify.success).toHaveBeenCalled());
   });
 });
