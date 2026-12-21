@@ -298,6 +298,27 @@
 
 ---
 
+### Task 5b: F5 refreshes the current screen (from PR #84 / issue #83)
+
+Added 2026-12-21 at the maintainer's request. PR #84 (external contributor vanboom) adds this to the old UI and cannot merge onto the new one; this task rebuilds its behaviour on the new navigation state.
+
+**Files:**
+- Create: `src/renderer/screens/useF5Refresh.ts`, `src/renderer/screens/useF5Refresh.test.tsx`
+- Modify: `src/renderer/App.tsx` (mount the hook)
+
+**Interfaces:**
+- Consumes: `NavState` (Task 1); the query-key helpers in `src/renderer/hooks/*` (`objectsKey`, `bucketsKey`, `accountsKey`, `corsKey`, `objectLockKey`, `bucketVersioningKey`, `objectVersionsKey`, and the keys the object-detail hooks use); the tree's `['tree', accountId, …]` keys (Task 3).
+- Produces: `export function refreshKeys(nav: NavState): QueryKey[]` and `export function useF5Refresh(nav: NavState): void`.
+
+Keys per section: `files` → the current listing, the account's buckets, the current tree level, and — with `openKey` set — every query of the open object's detail panel (head, visibility, versions, ACL, metadata, retention, legal hold) plus the bucket's Object Lock config; `bucketSettings` → CORS, versioning, Object Lock of `nav.bucket`; `dashboard` → accounts and all buckets (`['buckets']`); `accounts` → accounts; `sync` → accounts and buckets; `settings` → settings and app info. Keys of a missing account/bucket are left out.
+
+- [ ] **Step 1: Write the failing tests**: `refreshKeys` for each section (exact key lists, including the `openKey` case and the no-bucket case); the hook invalidates exactly those keys on F5 (`invalidateQueries` spy, one call per key); `preventDefault` is called; nothing happens on F5 with a modifier, on an auto-repeat (`event.repeat`), or while a dialog is open (an element with `role="dialog"` or `role="alertdialog"` in the document); the listener is removed on unmount.
+- [ ] **Step 2: Run** — FAIL. **Step 3: Implement** with one `keydown` listener on `window`; read the latest `nav` from a ref so the listener is attached once.
+- [ ] **Step 4: Mount** `useF5Refresh(nav)` in `App.tsx`.
+- [ ] **Step 5: Run** full suite, typecheck, lint — green. **Step 6: Commit** `feat(ui): refresh the current screen with F5` with an extra trailer `Co-authored-by: vanboom <dvboom@hotmail.com>` before the Claude footer (the behaviour comes from PR #84).
+
+---
+
 ### Task 6: Object detail screen
 
 **Files:**
