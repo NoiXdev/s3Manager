@@ -399,6 +399,46 @@ describe('uploadObject handler progress', () => {
   });
 });
 
+describe('transferCancel handler', () => {
+  it('cancels a running upload by its uploadId', async () => {
+    const { handlers } = buildHarness();
+    const created = (await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    s3Mock.on(PutObjectCommand).callsFake(() => new Promise(() => {}));
+    const dir = mkdtempSync(join(tmpdir(), 's3m-up-'));
+    const file = join(dir, 'big.txt');
+    writeFileSync(file, 'x');
+
+    const pending = handlers.get(CH.uploadObject)!({
+      accountId: created.data.id, bucket: 'b', key: 'big.txt', filePath: file, uploadId: 'up-c',
+    }) as Promise<{ ok: boolean; error?: { code: string } }>;
+    await new Promise((r) => setTimeout(r, 20));
+    const cancelled = await handlers.get(CH.transferCancel)!({ taskId: 'up-c' });
+    expect(cancelled).toEqual({ ok: true, data: { cancelled: true } });
+    expect(await pending).toMatchObject({ ok: false, error: { code: 'Cancelled' } });
+    expect(await handlers.get(CH.transferCancel)!({ taskId: 'up-c' })).toEqual({ ok: true, data: { cancelled: false } });
+  });
+
+  it('rejects a second upload with an id that is already running, without crashing', async () => {
+    const { handlers } = buildHarness();
+    const created = (await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    s3Mock.on(PutObjectCommand).callsFake(() => new Promise(() => {}));
+    const dir = mkdtempSync(join(tmpdir(), 's3m-up-'));
+    const file = join(dir, 'f.txt');
+    writeFileSync(file, 'x');
+    const args = { accountId: created.data.id, bucket: 'b', key: 'f.txt', filePath: file, uploadId: 'dup' };
+    const first = handlers.get(CH.uploadObject)!(args) as Promise<unknown>;
+    await new Promise((r) => setTimeout(r, 20));
+    const second = (await handlers.get(CH.uploadObject)!(args)) as { ok: boolean; error?: { code: string } };
+    expect(second).toMatchObject({ ok: false, error: { code: 'TransferAlreadyRunning' } });
+    await handlers.get(CH.transferCancel)!({ taskId: 'dup' });
+    await first;
+  });
+});
+
 describe('downloadObject handler', () => {
   it('returns { path: null } and performs no download when the save dialog is cancelled', async () => {
     const { handlers, deps } = buildHarness();

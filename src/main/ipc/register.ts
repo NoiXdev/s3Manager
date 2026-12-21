@@ -41,6 +41,7 @@ import type { AccountsRepo, Account } from '../storage/accountsRepo';
 import type { SecretsStore, Crypto } from '../storage/secrets';
 import type { SettingsRepo } from '../storage/settingsRepo';
 import type { DB } from '../storage/db';
+import { TransferRegistry } from '../transfers/registry';
 import { readSettings, writeSettings } from '../settings/appSettings';
 import type { AppSettings } from '../settings/appSettings';
 
@@ -68,6 +69,8 @@ export interface RegisterDeps {
   openExternal: (url: string) => Promise<void>;
   /** Fetch implementation for the update check; defaults to globalThis.fetch. Injectable for tests. */
   fetchImpl?: typeof fetch;
+  /** Registry of cancellable transfers; defaults to a fresh instance. Injectable for tests. */
+  transfers?: TransferRegistry;
   /** Absolute directory installers are downloaded into (app.getPath('downloads')), injected by main.ts. */
   downloadsDir?: string;
   /** Opens a downloaded file with the OS default handler (shell.openPath), injected by main.ts. */
@@ -113,6 +116,7 @@ function resolveConnParams(input: ConnInput): Result<ConnParams> {
 export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
   const isKnownProvider = (p: string) => PROVIDERS.some((x) => x.id === p);
   const clientFor = (accountId: string) => createClientForAccount(accountId, deps);
+  const transfers = deps.transfers ?? new TransferRegistry();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const h = <T>(channel: string, fn: (...args: any[]) => Promise<Result<T>> | Result<T>) =>
@@ -365,19 +369,30 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
       accountId: string; bucket: string; key: string; filePath: string; contentType?: string; uploadId: string;
     };
     const sender = (event as { sender: { send(channel: string, payload: unknown): void } }).sender;
+    let signal: AbortSignal;
+    try {
+      signal = transfers.start(a.uploadId);
+    } catch {
+      return err('TransferAlreadyRunning', `A transfer with id ${a.uploadId} is already running`);
+    }
     try {
       return await uploadObject(clientFor(a.accountId), {
         bucket: a.bucket,
         key: a.key,
         filePath: a.filePath,
         contentType: a.contentType,
+        signal,
         onProgress: (loaded, total) =>
           sender.send(UPLOAD_PROGRESS_CHANNEL, { uploadId: a.uploadId, loaded, total: total ?? null }),
       });
     } catch (e) {
       return toErr(e);
+    } finally {
+      transfers.finish(a.uploadId);
     }
   });
+
+  h(CH.transferCancel, (a: { taskId: string }) => ok({ cancelled: transfers.cancel(a.taskId) }));
 
   h(CH.downloadObject, async (a: { accountId: string; bucket: string; key: string; versionId?: string }) => {
     const dest = await deps.saveDialog(basename(a.key));

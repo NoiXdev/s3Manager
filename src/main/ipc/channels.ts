@@ -38,6 +38,7 @@ export const CH = {
   deleteFolder: 's3:deleteFolder',
   uploadObject: 's3:uploadObject',
   downloadObject: 's3:downloadObject',
+  transferCancel: 's3:transferCancel',
   getBucketCors: 's3:getBucketCors',
   putBucketCors: 's3:putBucketCors',
   deleteBucketCors: 's3:deleteBucketCors',
@@ -134,6 +135,7 @@ export interface ApiMap {
   [CH.deleteObject]: { args: [{ accountId: string; bucket: string; key: string }]; res: Result<number> };
   [CH.deleteFolder]: { args: [{ accountId: string; bucket: string; prefix: string }]; res: Result<number> };
   [CH.uploadObject]: { args: [{ accountId: string; bucket: string; key: string; filePath: string; contentType?: string; uploadId: string }]; res: Result<{ key: string }> };
+  [CH.transferCancel]: { args: [{ taskId: string }]; res: Result<{ cancelled: boolean }> };
   [CH.downloadObject]: { args: [{ accountId: string; bucket: string; key: string; versionId?: string }]; res: Result<{ path: string | null }> };
   [CH.getBucketCors]: { args: [{ accountId: string; bucket: string }]; res: Result<CorsRule[]> };
   [CH.putBucketCors]: { args: [{ accountId: string; bucket: string; rules: CorsRule[] }]; res: Result<true> };

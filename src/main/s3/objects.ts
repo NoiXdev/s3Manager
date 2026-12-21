@@ -178,12 +178,19 @@ export interface UploadArgs {
   filePath: string;
   contentType?: string;
   onProgress?: (loaded: number, total: number | undefined) => void;
+  /** Aborts the upload (and its multipart upload) when triggered; the result is code 'Cancelled'. */
+  signal?: AbortSignal;
 }
+
+class CancelledError extends Error {}
 
 export async function uploadObject(
   client: S3Client,
   args: UploadArgs,
 ): Promise<Result<{ key: string }>> {
+  const { signal } = args;
+  if (signal?.aborted) return err('Cancelled', 'Upload cancelled');
+  let onAbort: (() => void) | undefined;
   try {
     const upload = new Upload({
       client,
@@ -197,10 +204,26 @@ export async function uploadObject(
     if (args.onProgress) {
       upload.on('httpUploadProgress', (p) => args.onProgress!(p.loaded ?? 0, p.total));
     }
-    await upload.done();
+    const done = upload.done();
+    if (!signal) {
+      await done;
+    } else {
+      const aborted = new Promise<never>((_, reject) => {
+        onAbort = () => {
+          void Promise.resolve(upload.abort()).catch(() => undefined);
+          reject(new CancelledError());
+        };
+        signal.addEventListener('abort', onAbort, { once: true });
+      });
+      done.catch(() => undefined); // the raced-away rejection must not go unhandled
+      await Promise.race([done, aborted]);
+    }
     return ok({ key: args.key });
   } catch (e) {
+    if (signal?.aborted || e instanceof CancelledError) return err('Cancelled', 'Upload cancelled');
     return toErr(e);
+  } finally {
+    if (onAbort) signal?.removeEventListener('abort', onAbort);
   }
 }
 
