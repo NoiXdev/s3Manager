@@ -16,6 +16,7 @@ import {
   downloadObject,
   toErr,
 } from '../s3/objects';
+import { bulkDownload } from '../s3/bulkDownload';
 import { getObjectVisibility, setObjectVisibility } from '../s3/visibility';
 import { getBucketCors, putBucketCors, deleteBucketCors } from '../s3/cors';
 import type { CorsRule } from '../s3/cors';
@@ -434,6 +435,38 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
       return toErr(e);
     } finally {
       transfers.finish(a.taskId);
+    }
+  });
+
+  ipcMain.handle(CH.downloadMany, async (event, ...args) => {
+    const a = args[0] as {
+      accountId: string; bucket: string; basePrefix: string; items: { key: string; kind: 'folder' | 'object'; size?: number }[]; taskId: string;
+    };
+    const sender = (event as { sender: Sender }).sender;
+    try {
+      const dir = await deps.selectDirectory();
+      if (!dir) return ok({ dir: null as string | null, count: 0, skipped: [] as string[], failed: [] as string[] });
+      let signal: AbortSignal;
+      try {
+        signal = transfers.start(a.taskId);
+      } catch {
+        return err('TransferAlreadyRunning', `A transfer with id ${a.taskId} is already running`);
+      }
+      try {
+        const r = await bulkDownload(clientFor(a.accountId), {
+          bucket: a.bucket,
+          basePrefix: a.basePrefix,
+          items: a.items,
+          destDir: dir,
+          signal,
+          onProgress: (p) => safeSend(sender, DOWNLOAD_PROGRESS_CHANNEL, { taskId: a.taskId, ...p }),
+        });
+        return r.ok ? ok({ dir: dir as string | null, ...r.data }) : r;
+      } finally {
+        transfers.finish(a.taskId);
+      }
+    } catch (e) {
+      return toErr(e);
     }
   });
 

@@ -989,3 +989,55 @@ describe('object versions channels', () => {
     expect(s3Mock.commandCalls(DeleteObjectCommand)[0].args[0].input).toMatchObject({ VersionId: 'v1' });
   });
 });
+
+describe('downloadMany handler', () => {
+  const mkAccount = async (handlers: Map<string, (...a: unknown[]) => unknown>) =>
+    ((await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } }).data.id;
+
+  it('returns { dir: null, count: 0 } and does nothing when the folder dialog is cancelled', async () => {
+    const { handlers, deps } = buildHarness();
+    (deps.selectDirectory as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    const id = await mkAccount(handlers);
+    const res = await handlers.get(CH.downloadMany)!({ accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'x.txt', kind: 'object' }], taskId: 'm0' });
+    expect(res).toEqual({ ok: true, data: { dir: null, count: 0, skipped: [], failed: [] } });
+    expect(s3Mock.commandCalls(GetObjectCommand)).toHaveLength(0);
+    // the task id was never registered: cancel reports nothing to cancel
+    expect(await handlers.get(CH.transferCancel)!({ taskId: 'm0' })).toEqual({ ok: true, data: { cancelled: false } });
+  });
+
+  it('downloads into the chosen folder and emits progress carrying taskId and file counts', async () => {
+    const { handlers, deps, progressEvents } = buildHarness();
+    const dir = mkdtempSync(join(tmpdir(), 's3m-many-'));
+    (deps.selectDirectory as ReturnType<typeof vi.fn>).mockResolvedValue(dir);
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from([Buffer.from('abc')]) as never, ContentLength: 3 });
+    const id = await mkAccount(handlers);
+    const res = await handlers.get(CH.downloadMany)!({
+      accountId: id, bucket: 'b', basePrefix: 'a/',
+      items: [{ key: 'a/x.txt', kind: 'object', size: 3 }, { key: '../evil', kind: 'object' }], taskId: 'm1',
+    });
+    expect(res).toEqual({ ok: true, data: { dir, count: 1, skipped: ['../evil'], failed: [] } });
+    expect(readFileSync(join(dir, 'x.txt'), 'utf8')).toBe('abc');
+    expect(progressEvents.every((e) => e.channel === DOWNLOAD_PROGRESS_CHANNEL)).toBe(true);
+    expect(progressEvents.at(-1)!.payload).toEqual({ taskId: 'm1', filesDone: 1, filesTotal: 1, loaded: 3, total: 3 });
+  });
+
+  it('cancels via transferCancel, rejects a duplicate id, and frees the id afterwards', async () => {
+    const { handlers, deps } = buildHarness();
+    const dir = mkdtempSync(join(tmpdir(), 's3m-many-'));
+    (deps.selectDirectory as ReturnType<typeof vi.fn>).mockResolvedValue(dir);
+    const stalled = new Readable({ read() {} });
+    stalled.push(Buffer.from('a'));
+    s3Mock.on(GetObjectCommand).resolves({ Body: stalled as never, ContentLength: 10 });
+    const id = await mkAccount(handlers);
+    const args = { accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'c.txt', kind: 'object' }], taskId: 'm2' };
+    const pending = handlers.get(CH.downloadMany)!(args) as Promise<unknown>;
+    await new Promise((r) => setTimeout(r, 30));
+    expect(await handlers.get(CH.downloadMany)!(args)).toMatchObject({ ok: false, error: { code: 'TransferAlreadyRunning' } });
+    expect(await handlers.get(CH.transferCancel)!({ taskId: 'm2' })).toEqual({ ok: true, data: { cancelled: true } });
+    expect(await pending).toMatchObject({ ok: false, error: { code: 'Cancelled' } });
+    expect(existsSync(join(dir, 'c.txt'))).toBe(false);
+    expect(await handlers.get(CH.transferCancel)!({ taskId: 'm2' })).toEqual({ ok: true, data: { cancelled: false } });
+  });
+});
