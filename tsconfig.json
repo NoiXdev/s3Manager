@@ -15,5 +15,5 @@
     "outDir": "dist",
     "types": ["node", "@testing-library/jest-dom/vitest"]
   },
-  "include": ["src", "forge.config.ts", "*.config.ts", "*.config.mts", "forge.env.d.ts"]
+  "include": ["src", "mocks", "forge.config.ts", "*.config.ts", "*.config.mts", "forge.env.d.ts"]
 }
