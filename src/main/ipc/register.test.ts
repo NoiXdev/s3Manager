@@ -1000,8 +1000,8 @@ describe('downloadMany handler', () => {
     const { handlers, deps } = buildHarness();
     (deps.selectDirectory as ReturnType<typeof vi.fn>).mockResolvedValue(null);
     const id = await mkAccount(handlers);
-    const res = await handlers.get(CH.downloadMany)!({ accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'x.txt', kind: 'object' }], taskId: 'm0' });
-    expect(res).toEqual({ ok: true, data: { dir: null, count: 0, skipped: [], failed: [] } });
+    const res = await handlers.get(CH.downloadMany)!({ accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'x.txt', kind: 'object' }], conflict: 'skip', taskId: 'm0' });
+    expect(res).toEqual({ ok: true, data: { dir: null, count: 0, skipped: [], failed: [], conflicts: [] } });
     expect(s3Mock.commandCalls(GetObjectCommand)).toHaveLength(0);
     // the task id was never registered: cancel reports nothing to cancel
     expect(await handlers.get(CH.transferCancel)!({ taskId: 'm0' })).toEqual({ ok: true, data: { cancelled: false } });
@@ -1014,10 +1014,10 @@ describe('downloadMany handler', () => {
     s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from([Buffer.from('abc')]) as never, ContentLength: 3 });
     const id = await mkAccount(handlers);
     const res = await handlers.get(CH.downloadMany)!({
-      accountId: id, bucket: 'b', basePrefix: 'a/',
+      accountId: id, bucket: 'b', basePrefix: 'a/', conflict: 'overwrite',
       items: [{ key: 'a/x.txt', kind: 'object', size: 3 }, { key: '../evil', kind: 'object' }], taskId: 'm1',
     });
-    expect(res).toEqual({ ok: true, data: { dir, count: 1, skipped: ['../evil'], failed: [] } });
+    expect(res).toEqual({ ok: true, data: { dir, count: 1, skipped: ['../evil'], failed: [], conflicts: [] } });
     expect(readFileSync(join(dir, 'x.txt'), 'utf8')).toBe('abc');
     expect(progressEvents.every((e) => e.channel === DOWNLOAD_PROGRESS_CHANNEL)).toBe(true);
     expect(progressEvents.at(-1)!.payload).toEqual({ taskId: 'm1', filesDone: 1, filesTotal: 1, loaded: 3, total: 3 });
@@ -1031,7 +1031,7 @@ describe('downloadMany handler', () => {
     stalled.push(Buffer.from('a'));
     s3Mock.on(GetObjectCommand).resolves({ Body: stalled as never, ContentLength: 10 });
     const id = await mkAccount(handlers);
-    const args = { accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'c.txt', kind: 'object' }], taskId: 'm2' };
+    const args = { accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'c.txt', kind: 'object' }], conflict: 'skip', taskId: 'm2' };
     const pending = handlers.get(CH.downloadMany)!(args) as Promise<unknown>;
     await new Promise((r) => setTimeout(r, 30));
     expect(await handlers.get(CH.downloadMany)!(args)).toMatchObject({ ok: false, error: { code: 'TransferAlreadyRunning' } });
@@ -1039,6 +1039,31 @@ describe('downloadMany handler', () => {
     expect(await pending).toMatchObject({ ok: false, error: { code: 'Cancelled' } });
     expect(existsSync(join(dir, 'c.txt'))).toBe(false);
     expect(await handlers.get(CH.transferCancel)!({ taskId: 'm2' })).toEqual({ ok: true, data: { cancelled: false } });
+  });
+
+  it('applies the conflict policy and reports conflicts', async () => {
+    const { handlers, deps } = buildHarness();
+    const dir = mkdtempSync(join(tmpdir(), 's3m-many-'));
+    writeFileSync(join(dir, 'x.txt'), 'old');
+    (deps.selectDirectory as ReturnType<typeof vi.fn>).mockResolvedValue(dir);
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from([Buffer.from('new')]) as never, ContentLength: 3 });
+    const id = await mkAccount(handlers);
+    const res = await handlers.get(CH.downloadMany)!({
+      accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'x.txt', kind: 'object' }], conflict: 'keepBoth', taskId: 'm3',
+    });
+    expect(res).toEqual({ ok: true, data: { dir, count: 1, skipped: [], failed: [], conflicts: ['x.txt'] } });
+    expect(readFileSync(join(dir, 'x.txt'), 'utf8')).toBe('old');
+    expect(readFileSync(join(dir, 'x (1).txt'), 'utf8')).toBe('new');
+  });
+
+  it('rejects a missing or unknown conflict policy before asking for a folder', async () => {
+    const { handlers, deps } = buildHarness();
+    const id = await mkAccount(handlers);
+    const res = await handlers.get(CH.downloadMany)!({
+      accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'x.txt', kind: 'object' }], conflict: 'merge', taskId: 'm4',
+    });
+    expect(res).toMatchObject({ ok: false, error: { code: 'InvalidArgument' } });
+    expect(deps.selectDirectory).not.toHaveBeenCalled();
   });
 });
 

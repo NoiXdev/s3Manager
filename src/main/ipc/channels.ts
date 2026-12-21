@@ -138,7 +138,7 @@ export interface ApiMap {
   [CH.uploadObject]: { args: [{ accountId: string; bucket: string; key: string; filePath: string; contentType?: string; uploadId: string }]; res: Result<{ key: string }> };
   [CH.transferCancel]: { args: [{ taskId: string }]; res: Result<{ cancelled: boolean }> };
   [CH.downloadObject]: { args: [{ accountId: string; bucket: string; key: string; versionId?: string; taskId: string }]; res: Result<{ path: string | null }> };
-  [CH.downloadMany]: { args: [{ accountId: string; bucket: string; basePrefix: string; items: { key: string; kind: 'folder' | 'object'; size?: number }[]; taskId: string }]; res: Result<{ dir: string | null; count: number; skipped: string[]; failed: string[] }> };
+  [CH.downloadMany]: { args: [{ accountId: string; bucket: string; basePrefix: string; items: { key: string; kind: 'folder' | 'object'; size?: number }[]; conflict: 'skip' | 'overwrite' | 'keepBoth'; taskId: string }]; res: Result<{ dir: string | null; count: number; skipped: string[]; failed: string[]; conflicts: string[] }> };
   [CH.getBucketCors]: { args: [{ accountId: string; bucket: string }]; res: Result<CorsRule[]> };
   [CH.putBucketCors]: { args: [{ accountId: string; bucket: string; rules: CorsRule[] }]; res: Result<true> };
   [CH.deleteBucketCors]: { args: [{ accountId: string; bucket: string }]; res: Result<true> };

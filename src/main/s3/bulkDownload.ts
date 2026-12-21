@@ -1,5 +1,5 @@
-import { mkdir } from 'node:fs/promises';
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { lstat, mkdir } from 'node:fs/promises';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { ListObjectsV2Command, type S3Client } from '@aws-sdk/client-s3';
 import { ok, err, type Result } from '../shared/result';
 import { downloadObject, toErr } from './objects';
@@ -19,8 +19,13 @@ export interface BulkProgress {
   total: number | null;
 }
 
+/** What to do when a target file already exists, or another file of the same run maps to it. */
+export const CONFLICT_POLICIES = ['skip', 'overwrite', 'keepBoth'] as const;
+export type ConflictPolicy = (typeof CONFLICT_POLICIES)[number];
+
 export interface BulkDownloadArgs {
   bucket: string;
+  conflict: ConflictPolicy;
   basePrefix: string;
   items: BulkItem[];
   destDir: string;
@@ -35,6 +40,8 @@ export interface BulkDownloadResult {
   skipped: string[];
   /** Keys whose download failed; the run continued past them. */
   failed: string[];
+  /** Keys whose target already existed or collided with an earlier file of this run (handled per policy). */
+  conflicts: string[];
 }
 
 /**
@@ -52,6 +59,29 @@ export function safeLocalPath(destDir: string, basePrefix: string, key: string):
   const back = relative(root, full);
   if (back === '' || back === '..' || back.startsWith('..' + sep) || isAbsolute(back)) return null;
   return full;
+}
+
+/** `/d/name.ext` → `/d/name (n).ext`; dotfiles and extension-less names get ` (n)` appended. */
+export function keepBothName(path: string, n: number): string {
+  const base = basename(path);
+  const ext = extname(base);
+  const stem = ext ? base.slice(0, -ext.length) : base;
+  return join(dirname(path), `${stem} (${n})${ext}`);
+}
+
+/** Identity of a local path for collision checks: NFC, and lower-cased where the file system usually ignores case. */
+export function collisionKey(path: string, platform: NodeJS.Platform = process.platform): string {
+  const nfc = path.normalize('NFC');
+  return platform === 'darwin' || platform === 'win32' ? nfc.toLowerCase() : nfc;
+}
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await lstat(path);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 interface Entry {
@@ -101,9 +131,12 @@ export async function bulkDownload(
 
     const skipped: string[] = [];
     const failed: string[] = [];
+    const conflicts: string[] = [];
     const dirs: { key: string; path: string }[] = [];
     const files: { key: string; path: string; size?: number }[] = [];
     const seen = new Set<string>();
+    const taken = new Set<string>();
+    const isTaken = async (p: string) => taken.has(collisionKey(p)) || (await exists(p));
     for (const e of entries) {
       if (seen.has(e.key)) continue;
       seen.add(e.key);
@@ -114,7 +147,18 @@ export async function bulkDownload(
       } else if (e.key.endsWith('/')) {
         dirs.push({ key: e.key, path });
       } else {
-        files.push({ key: e.key, path, size: e.size });
+        let target = path;
+        if (await isTaken(path)) {
+          conflicts.push(e.key);
+          if (args.conflict === 'skip') continue;
+          if (args.conflict === 'keepBoth') {
+            let n = 1;
+            while (await isTaken(keepBothName(path, n))) n++;
+            target = keepBothName(path, n);
+          }
+        }
+        taken.add(collisionKey(target));
+        files.push({ key: e.key, path: target, size: e.size });
       }
     }
 
@@ -171,7 +215,7 @@ export async function bulkDownload(
       filesDone++;
       report(0);
     }
-    return ok({ count, skipped, failed });
+    return ok({ count, skipped, failed, conflicts });
   } catch (e) {
     if (signal?.aborted || (e as { name?: string })?.name === 'AbortError') {
       return err('Cancelled', 'Download cancelled');

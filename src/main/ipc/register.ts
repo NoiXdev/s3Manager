@@ -16,7 +16,7 @@ import {
   downloadObject,
   toErr,
 } from '../s3/objects';
-import { bulkDownload } from '../s3/bulkDownload';
+import { bulkDownload, CONFLICT_POLICIES, type ConflictPolicy } from '../s3/bulkDownload';
 import { getObjectVisibility, setObjectVisibility } from '../s3/visibility';
 import { getBucketCors, putBucketCors, deleteBucketCors } from '../s3/cors';
 import type { CorsRule } from '../s3/cors';
@@ -440,12 +440,18 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
 
   ipcMain.handle(CH.downloadMany, async (event, ...args) => {
     const a = args[0] as {
-      accountId: string; bucket: string; basePrefix: string; items: { key: string; kind: 'folder' | 'object'; size?: number }[]; taskId: string;
+      accountId: string; bucket: string; basePrefix: string; items: { key: string; kind: 'folder' | 'object'; size?: number }[];
+      conflict: ConflictPolicy; taskId: string;
     };
     const sender = (event as { sender: Sender }).sender;
+    if (!CONFLICT_POLICIES.includes(a.conflict)) {
+      return err('InvalidArgument', `Unknown conflict policy: ${String(a.conflict)}`);
+    }
     try {
       const dir = await deps.selectDirectory();
-      if (!dir) return ok({ dir: null as string | null, count: 0, skipped: [] as string[], failed: [] as string[] });
+      if (!dir) {
+        return ok({ dir: null as string | null, count: 0, skipped: [] as string[], failed: [] as string[], conflicts: [] as string[] });
+      }
       let signal: AbortSignal;
       try {
         signal = transfers.start(a.taskId);
@@ -457,6 +463,7 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
           bucket: a.bucket,
           basePrefix: a.basePrefix,
           items: a.items,
+          conflict: a.conflict,
           destDir: dir,
           signal,
           onProgress: (p) => safeSend(sender, DOWNLOAD_PROGRESS_CHANNEL, { taskId: a.taskId, ...p }),
