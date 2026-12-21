@@ -1056,6 +1056,42 @@ describe('downloadMany handler', () => {
     expect(readFileSync(join(dir, 'x (1).txt'), 'utf8')).toBe('new');
   });
 
+  it('a retry of a run with failed files reuses its folder without asking again', async () => {
+    const { handlers, deps } = buildHarness();
+    const dir = mkdtempSync(join(tmpdir(), 's3m-many-'));
+    (deps.selectDirectory as ReturnType<typeof vi.fn>).mockResolvedValue(dir);
+    let failY = true;
+    s3Mock.on(GetObjectCommand).callsFake((input: { Key: string }) => {
+      if (input.Key === 'y.txt' && failY) {
+        failY = false;
+        throw Object.assign(new Error('boom'), { name: 'InternalError' });
+      }
+      return { Body: Readable.from([Buffer.from(input.Key)]) as never, ContentLength: input.Key.length };
+    });
+    const id = await mkAccount(handlers);
+    const base = { accountId: id, bucket: 'b', basePrefix: '', conflict: 'skip' };
+    const first = await handlers.get(CH.downloadMany)!({
+      ...base, items: [{ key: 'x.txt', kind: 'object' }, { key: 'y.txt', kind: 'object' }], taskId: 'm5',
+    });
+    expect(first).toMatchObject({ ok: true, data: { dir, count: 1, failed: ['y.txt'] } });
+    const retry = await handlers.get(CH.downloadMany)!({
+      ...base, items: [{ key: 'y.txt', kind: 'object' }], taskId: 'm6', retryOf: 'm5',
+    });
+    expect(retry).toEqual({ ok: true, data: { dir, count: 1, skipped: [], failed: [], conflicts: [] } });
+    expect(deps.selectDirectory).toHaveBeenCalledTimes(1);
+    expect(readFileSync(join(dir, 'y.txt'), 'utf8')).toBe('y.txt');
+  });
+
+  it('asks for a folder when retryOf names no run with failed files', async () => {
+    const { handlers, deps } = buildHarness();
+    (deps.selectDirectory as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    const id = await mkAccount(handlers);
+    await handlers.get(CH.downloadMany)!({
+      accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'x.txt', kind: 'object' }], conflict: 'skip', taskId: 'm7', retryOf: 'nope',
+    });
+    expect(deps.selectDirectory).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects a missing or unknown conflict policy before asking for a folder', async () => {
     const { handlers, deps } = buildHarness();
     const id = await mkAccount(handlers);

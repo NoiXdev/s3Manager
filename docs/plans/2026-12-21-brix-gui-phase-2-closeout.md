@@ -9,7 +9,7 @@ Phase 2 (plan: `docs/plans/2026-12-21-brix-gui-phase-2.md`) is implemented on `f
 
 ## Follow-ups
 
-- Bulk download retry: retry only the failed items with the original conflict policy (today a retry re-runs every item, so under `keepBoth` already-downloaded files get a second copy). An attempt with `conflict: 'skip'` was reverted (0d24620) because it never re-fetched failed files that already had a local copy.
+- ~~Bulk download retry: retry only the failed items with the original conflict policy.~~ Done after the close-out: the retry fetches only the failed files, with the original policy, into the folder of the first run (the main process remembers it by task id).
 - Brix upstream: `TabItem` has no per-item `disabled` (Sync tabs during a run are refused, not shown disabled). NoiXdev/noix-brix#159, #160 still open.
 
 ## Rulings made during execution

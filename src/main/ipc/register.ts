@@ -133,6 +133,8 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
   const isKnownProvider = (p: string) => PROVIDERS.some((x) => x.id === p);
   const clientFor = (accountId: string) => createClientForAccount(accountId, deps);
   const transfers = deps.transfers ?? new TransferRegistry();
+  /** The folder of each bulk download that left failed files, by task id, so its retry writes there too. */
+  const retryDirs = new Map<string, string>();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const h = <T>(channel: string, fn: (...args: any[]) => Promise<Result<T>> | Result<T>) =>
@@ -435,14 +437,17 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
   ipcMain.handle(CH.downloadMany, async (event, ...args) => {
     const a = args[0] as {
       accountId: string; bucket: string; basePrefix: string; items: { key: string; kind: 'folder' | 'object'; size?: number }[];
-      conflict: ConflictPolicy; taskId: string;
+      conflict: ConflictPolicy; taskId: string; retryOf?: string;
     };
     const sender = (event as { sender: Sender }).sender;
     if (!CONFLICT_POLICIES.includes(a.conflict)) {
       return err('InvalidArgument', `Unknown conflict policy: ${String(a.conflict)}`);
     }
     try {
-      const dir = await deps.selectDirectory();
+      // A retry names the earlier run, never a path: only a folder the user chose is ever written to.
+      const remembered = a.retryOf === undefined ? undefined : retryDirs.get(a.retryOf);
+      if (a.retryOf !== undefined) retryDirs.delete(a.retryOf);
+      const dir = remembered ?? (await deps.selectDirectory());
       if (!dir) {
         return ok({ dir: null as string | null, count: 0, skipped: [] as string[], failed: [] as string[], conflicts: [] as string[] });
       }
@@ -459,6 +464,7 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
           signal,
           onProgress: (p) => safeSend(sender, DOWNLOAD_PROGRESS_CHANNEL, { taskId: a.taskId, ...p }),
         });
+        if (r.ok && r.data.failed.length > 0) retryDirs.set(a.taskId, dir);
         return r.ok ? ok({ dir: dir as string | null, ...r.data }) : r;
       } finally {
         transfers.finish(a.taskId);

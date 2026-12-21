@@ -349,6 +349,34 @@ describe('TasksProvider bulk downloads', () => {
     expect(notify.success).not.toHaveBeenCalled();
   });
 
+  it('a retry after some files failed fetches only those, with the same policy and folder', async () => {
+    mount();
+    const items = [{ key: 'p/a.txt', kind: 'object' as const, size: 5 }, { key: 'p/dir/', kind: 'folder' as const }];
+    s3.downloadMany.mockResolvedValueOnce({
+      ok: true, data: { dir: '/dl', count: 2, skipped: [], failed: ['p/a.txt', 'p/dir/z.txt'], conflicts: [] },
+    });
+    act(() => api.downloadMany({ ...req, items, conflict: 'keepBoth' }));
+    await waitFor(() => expect(api.tasks[0].state).toBe('failed'));
+    const firstId = s3.downloadMany.mock.calls[0][0].taskId;
+    act(() => api.retry(api.tasks[0].id));
+    expect(s3.downloadMany).toHaveBeenCalledTimes(2);
+    expect(s3.downloadMany.mock.calls[1][0]).toMatchObject({
+      basePrefix: 'p/', conflict: 'keepBoth', retryOf: firstId,
+      items: [{ key: 'p/a.txt', kind: 'object', size: 5 }, { key: 'p/dir/z.txt', kind: 'object' }],
+    });
+    expect(rows()).toEqual(['Downloading 2 items|running|0']);
+  });
+
+  it('a retry after the whole run failed repeats the original request', async () => {
+    mount();
+    s3.downloadMany.mockResolvedValueOnce({ ok: false, error: { code: 'Boom', message: 'x' } });
+    act(() => api.downloadMany(req));
+    await waitFor(() => expect(api.tasks[0].state).toBe('failed'));
+    act(() => api.retry(api.tasks[0].id));
+    expect(s3.downloadMany.mock.calls[1][0]).toMatchObject({ items: req.items, conflict: 'skip' });
+    expect(s3.downloadMany.mock.calls[1][0].retryOf).toBeUndefined();
+  });
+
   it('removes the task silently when the folder dialog is dismissed', async () => {
     mount();
     s3.downloadMany.mockResolvedValue({

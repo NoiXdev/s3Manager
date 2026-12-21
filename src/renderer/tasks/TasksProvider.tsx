@@ -234,15 +234,16 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     [begin, finish, forget],
   );
 
+  /** `retryOf` names an earlier run whose failed files this one fetches again, into that run's folder. */
   const runBulkDownload = useCallback(
-    (req: BulkDownloadRequest) => {
+    (req: BulkDownloadRequest, retryOf?: string) => {
       const id = crypto.randomUUID();
       const task: TaskVM = {
         id, kind: 'download', label: tRef.current('tasks.bulkDownload', { count: req.items.length }),
         state: 'running', loaded: 0, total: null,
       };
-      begin(task, () => runBulkDownload(req), cancelTransfer(id));
-      void settle(() => window.s3.downloadMany({ ...req, taskId: id })).then((result) => {
+      begin(task, () => runBulkDownload(req, retryOf), cancelTransfer(id));
+      void settle(() => window.s3.downloadMany({ ...req, taskId: id, retryOf })).then((result) => {
         if (result.ok && result.data.dir === null) {
           forget(id);
           dispatch({ type: 'remove', id });
@@ -253,6 +254,10 @@ export function TasksProvider({ children }: { children: ReactNode }) {
           const { count, failed, skipped } = result.data;
           const message = tRef.current('tasks.bulkPartlyFailed', { failed: failed.length, total: count + failed.length });
           cancelers.current.delete(id);
+          // A failed file leaves nothing behind, so retrying just those keys under the same policy is safe.
+          const sizes = new Map(req.items.map((item) => [item.key, item.size]));
+          const retryItems = failed.map((key) => ({ key, kind: 'object' as const, size: sizes.get(key) }));
+          requests.current.set(id, () => runBulkDownload({ ...req, items: retryItems }, id));
           dispatch({ type: 'finish', id, outcome: { error: message } });
           if (skipped.length > 0) notify.warning(tRef.current('tasks.conflictsSkipped', { count: skipped.length }));
           notify.error(tRef.current('tasks.failed', { label: task.label }), message);
@@ -278,7 +283,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       clearSyncResult,
       upload,
       download: runDownload,
-      downloadMany: runBulkDownload,
+      downloadMany: (req) => runBulkDownload(req),
       cancel: (id) => cancelers.current.get(id)?.(),
       retry: (id) => {
         const task = tasksRef.current.find((x) => x.id === id);
