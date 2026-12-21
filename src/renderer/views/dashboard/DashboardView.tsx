@@ -1,16 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { Button, Card, EmptyState, PageHeader, StatTile } from '@noix-dev/brix-react';
-import type { AccountVM } from '../types';
-import { ProviderBadge } from '../accounts/providerBadge';
+import type { DashboardAccount } from '../types';
 
-export type DashboardAccount = AccountVM & {
-  /** `null` while the account's buckets are still loading. */
-  bucketCount: number | null;
-  /** The bucket names shown as shortcuts, once loaded. */
-  buckets?: string[];
-  /** Why the buckets could not be listed. */
-  error?: string;
-};
+export type { DashboardAccount } from '../types';
+import { ProviderBadge } from '../accounts/providerBadge';
 
 export interface DashboardViewProps {
   accounts: DashboardAccount[];
@@ -32,14 +25,14 @@ function AccountCard({
   return (
     <Card className="gap-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
+        <Button
+          variant="link"
+          className="h-auto p-0 font-medium"
           aria-label={t('dashboard.openAccountAria', { label: account.label })}
           onClick={() => onOpenAccount(account.id)}
-          className="focus-visible:ring-ring rounded font-medium outline-none hover:underline focus-visible:ring-2"
         >
           {account.label}
-        </button>
+        </Button>
         <ProviderBadge provider={account.provider} />
         {loaded && (
           <span className="text-muted-foreground text-xs">

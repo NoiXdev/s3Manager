@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SyncView, type SyncDirection, type SyncPlan, type SyncResult, type SyncRunState, type SyncTab } from '../src/renderer/views/sync/SyncView';
+import { SyncView, type SyncDirection, type SyncPlanVM, type SyncResultVM, type SyncRunState, type SyncTab } from '../src/renderer/views/sync/SyncView';
 import type { EndpointVM } from '../src/renderer/views/types';
 import { accounts, buckets } from './fixtures';
 import type { SectionProps } from './placeholders';
@@ -12,7 +12,7 @@ const TOTAL = 24;
 const BYTES_PER_OBJECT = 3_400_000;
 
 /** A deterministic sample (at most 10): every third entry differs in size, the rest are new. */
-function sampleFor(toCopy: number): SyncPlan['sample'] {
+function sampleFor(toCopy: number): SyncPlanVM['sample'] {
   return Array.from({ length: Math.min(10, toCopy) }, (_, i) => ({
     relKey: `photos/2026/été & más/IMG_${String(i + 1).padStart(4, '0')}+raw.jpg`,
     reason: i % 3 === 2 ? ('size' as const) : ('missing' as const),
@@ -39,10 +39,10 @@ export function SyncSection({ account }: SectionProps) {
   const [direction, setDirection] = useState<SyncDirection>('upload');
   const [localEndpoint, setLocalEndpoint] = useState<EndpointVM>(EMPTY);
 
-  const [plan, setPlan] = useState<SyncPlan | null>(null);
+  const [plan, setPlan] = useState<SyncPlanVM | null>(null);
   const [planning, setPlanning] = useState(false);
   const [run, setRun] = useState<SyncRunState | null>(null);
-  const [result, setResult] = useState<SyncResult | null>(null);
+  const [result, setResult] = useState<SyncResultVM | null>(null);
 
   const timers = useRef(new Set<ReturnType<typeof setTimeout | typeof setInterval>>());
   const runRef = useRef<{ copied: number; cancel(): void } | null>(null);

@@ -1,16 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Callout, Dialog, FormField, Input, SegmentedChoice, Textarea } from '@noix-dev/brix-react';
-import type { AccountVM } from '../types';
+import type { DuplicateMode, ImportPreviewRow } from '../types';
+
+export type { DuplicateMode, ImportPreviewRow } from '../types';
 import { ProviderBadge } from './providerBadge';
-
-export type DuplicateMode = 'skip' | 'copy' | 'replace';
-
-export interface ImportPreviewRow {
-  label: string;
-  provider: AccountVM['provider'];
-  /** An account with this name is already stored. */
-  exists: boolean;
-}
 
 export interface ImportAccountsDialogViewProps {
   open: boolean;

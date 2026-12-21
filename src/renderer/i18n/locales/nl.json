@@ -446,7 +446,7 @@
   "dashboard": {
     "title": "Dashboard",
     "emptyTitle": "Nog geen accounts",
-    "emptyHelp": "Voeg een account toe in de weergave Bestanden om het dashboard te vullen.",
+    "emptyHelp": "Voeg een account toe om de buckets ervan hier te zien.",
     "accounts": "Accounts",
     "buckets": "Buckets",
     "providers": "Providers",
@@ -497,7 +497,8 @@
     "account": "Account",
     "buckets": "Buckets",
     "tasks": "Overdrachten",
-    "bucketSettings": "Bucketinstellingen"
+    "bucketSettings": "Bucketinstellingen",
+    "taskFiles": "{{done}}/{{total}} bestanden"
   },
   "bucketSettings": {
     "title": "Instellingen van {{bucket}}",

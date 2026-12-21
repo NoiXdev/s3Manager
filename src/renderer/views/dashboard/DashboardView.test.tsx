@@ -62,7 +62,9 @@ describe('DashboardView', () => {
 
   it('opens an account and a bucket', async () => {
     const props = setup();
-    await userEvent.click(screen.getByRole('button', { name: t('dashboard.openAccountAria', { label: 'Production AWS' }) }));
+    const open = screen.getByRole('button', { name: t('dashboard.openAccountAria', { label: 'Production AWS' }) });
+    expect(open).toHaveAttribute('data-slot', 'button'); // a Brix Button, not a raw one
+    await userEvent.click(open);
     expect(props.onOpenAccount).toHaveBeenCalledWith('a1');
     await userEvent.click(screen.getByRole('button', { name: 'prod-logs' }));
     expect(props.onOpenBucket).toHaveBeenCalledWith('a1', 'prod-logs');
@@ -71,7 +73,7 @@ describe('DashboardView', () => {
   it('shows an empty state with Add account when there are no accounts', async () => {
     const props = setup({ accounts: [], totals: { accounts: 0, buckets: 0, providers: 0 } });
     const empty = screen.getByText(t('dashboard.emptyTitle')).closest('div') as HTMLElement;
-    expect(screen.getByText(t('dashboard.emptyHelp'))).toBeInTheDocument();
+    expect(screen.getByText('Add an account to see its buckets here.')).toBeInTheDocument();
     await userEvent.click(within(empty.parentElement as HTMLElement).getByRole('button', { name: t('accounts.add') }));
     expect(props.onAddAccount).toHaveBeenCalledTimes(1);
   });

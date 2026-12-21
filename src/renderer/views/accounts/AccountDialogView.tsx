@@ -13,23 +13,10 @@ import {
   SelectValue,
   SwitchField,
 } from '@noix-dev/brix-react';
-import type { AccountVM } from '../types';
+import type { AccountFormValue, AccountVM, TestState } from '../types';
+
+export type { AccountFormValue, TestState } from '../types';
 import { PROVIDER_OPTIONS } from './providerBadge';
-
-export interface AccountFormValue {
-  label: string;
-  provider: AccountVM['provider'];
-  region: string;
-  /** Custom provider only. */
-  endpoint?: string;
-  accessKeyId: string;
-  /** Empty while editing means "keep the stored secret". */
-  secretAccessKey: string;
-  /** Custom provider only. */
-  pathStyle?: boolean;
-}
-
-export type TestState = 'idle' | 'testing' | 'ok' | { error: string };
 
 export interface AccountDialogViewProps {
   open: boolean;

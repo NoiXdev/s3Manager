@@ -113,6 +113,16 @@ export function entries(prefix: string): EntryVM[] {
 export const tasks: TaskVM[] = [
   { id: 't-queued', kind: 'upload', label: 'backup-2026-01.zip', state: 'queued', loaded: 0, total: 52_428_800 },
   { id: 't-running', kind: 'download', label: 'archive.tar.gz', state: 'running', loaded: 310_000_000, total: 734_003_200 },
+  {
+    id: 't-bulk',
+    kind: 'download',
+    label: 'docs/ (3 files)',
+    state: 'running',
+    loaded: 600_000,
+    total: 1_057_408,
+    filesDone: 1,
+    filesTotal: 3,
+  },
   { id: 't-done', kind: 'sync', label: 'docs/ -> prod-assets', state: 'done', loaded: 1_048_576, total: 1_048_576 },
   {
     id: 't-failed',

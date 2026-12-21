@@ -26,7 +26,8 @@
     "account": "Account",
     "buckets": "Buckets",
     "tasks": "Transfers",
-    "bucketSettings": "Bucket settings"
+    "bucketSettings": "Bucket settings",
+    "taskFiles": "{{done}}/{{total}} files"
   },
   "app": {
     "title": "S3 Manager",
@@ -453,7 +454,7 @@
   "dashboard": {
     "title": "Dashboard",
     "emptyTitle": "No accounts yet",
-    "emptyHelp": "Add an account in the Files view to populate the dashboard.",
+    "emptyHelp": "Add an account to see its buckets here.",
     "accounts": "Accounts",
     "buckets": "Buckets",
     "providers": "Providers",

@@ -23,25 +23,9 @@ import {
 } from '@noix-dev/brix-react';
 import type { ThemePreference } from '@noix-dev/brix-core';
 import { APPEARANCE_KEY } from '../../appearance';
-import type { SupportedLocale } from '../../i18n';
+import type { LanguagePreference, LicenseVM, LinkExpiry, UpdateVM } from '../types';
 
-export type LinkExpiry = 3600 | 86400 | 604800;
-export type LanguagePreference = 'system' | SupportedLocale;
-
-export interface UpdateVM {
-  state: 'idle' | 'checking' | 'upToDate' | 'checkFailed' | 'available' | 'downloading' | 'installerOpened' | 'failed';
-  /** The version on offer (`available`, `downloading`, `installerOpened`, `failed`). */
-  version?: string;
-  /** Whether the release carries an installer this app can download. */
-  hasInstaller?: boolean;
-}
-
-export interface LicenseVM {
-  name: string;
-  version: string;
-  license: string;
-  repository?: string | null;
-}
+export type { LanguagePreference, LicenseVM, LinkExpiry, UpdateVM } from '../types';
 
 export interface SettingsViewProps {
   mode: ThemePreference;
@@ -184,9 +168,8 @@ export function SettingsView(props: SettingsViewProps) {
     <div className="h-full overflow-auto">
       <PageHeader title={t('settings.title')} />
       <div className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-        <SettingsCard title={t('settings.appearance')}>
+        <SettingsCard title={t('settings.appearance')} description={t('settings.appearanceHelp')}>
           <SettingsBlock className="flex flex-col gap-3">
-            <p className="text-muted-foreground text-[12.5px]">{t('settings.appearanceHelp')}</p>
             <AppearancePicker
               themes={['noix']}
               storagePrefix={APPEARANCE_KEY}

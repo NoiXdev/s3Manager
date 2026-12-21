@@ -152,6 +152,15 @@ describe('AppShellView', () => {
     expect(screen.getByText('archive.tar.gz')).toBeInTheDocument();
   });
 
+  it('shows files done of total for a multi-file task', async () => {
+    const tasks: TaskVM[] = [
+      { id: 't2', kind: 'download', label: 'docs/', state: 'running', loaded: 10, total: 100, filesDone: 3, filesTotal: 10 },
+    ];
+    renderShell({ tasks });
+    await userEvent.click(screen.getByRole('button', { name: /1 running/i }));
+    expect(screen.getByText(/3\/10 files/)).toBeInTheDocument();
+  });
+
   it('offers the callers tree row actions in the row menu', async () => {
     const handler = vi.fn();
     renderShell({ treeRowActions: (row) => [{ label: 'Bucket settings', handler: () => handler(row.key) }] });

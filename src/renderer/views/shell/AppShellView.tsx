@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { dragHasFiles } from '@noix-dev/brix-core';
 import {
   Button,
@@ -20,7 +21,7 @@ import {
   type TaskItem,
   type TreeNavRow,
 } from '@noix-dev/brix-react';
-import { AppLogo } from '../../components/AppLogo';
+import { AppLogo } from '../shared/AppLogo';
 import { formatBytes } from '../../lib/format';
 import { canMoveInto, draggedEntryKeys, readDropFiles, splitTreeKey } from '../files/drag';
 import type { AccountVM, DroppedFile, Section, TaskVM } from '../types';
@@ -68,13 +69,18 @@ const NAV_SECTIONS: { section: Section; labelKey: string }[] = [
 /** The account select's value for its trailing "Add account" entry; no account id looks like it. */
 const ADD_ACCOUNT = '\u0000add-account';
 
-function toTaskItem(task: TaskVM): TaskItem {
-  const readout =
+function toTaskItem(task: TaskVM, t: TFunction): TaskItem {
+  const bytes =
     task.total === null
       ? task.loaded > 0
         ? formatBytes(task.loaded)
         : undefined
       : `${formatBytes(task.loaded)} / ${formatBytes(task.total)}`;
+  const files =
+    task.filesDone !== undefined && task.filesTotal !== undefined
+      ? t('shell.taskFiles', { done: task.filesDone, total: task.filesTotal })
+      : undefined;
+  const readout = files !== undefined && bytes !== undefined ? `${files} · ${bytes}` : (files ?? bytes);
   return {
     id: task.id,
     name: task.label,
@@ -203,7 +209,7 @@ export function AppShellView({
         <div className="border-border flex justify-end border-t px-3 py-1">
           <TaskTray
             label={t('shell.tasks')}
-            items={tasks.map(toTaskItem)}
+            items={tasks.map((task) => toTaskItem(task, t))}
             onCancel={taskHandlers.onCancel}
             onRetry={taskHandlers.onRetry}
             onRemove={taskHandlers.onRemove}

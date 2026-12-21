@@ -43,6 +43,12 @@ function setup(over: Partial<SettingsViewProps> = {}) {
 }
 
 describe('SettingsView appearance', () => {
+  it('shows the appearance help as the card description', () => {
+    setup();
+    const heading = screen.getByRole('heading', { name: t('settings.appearance') });
+    expect(heading.nextElementSibling?.textContent).toBe(t('settings.appearanceHelp'));
+  });
+
   it('offers only the colour mode: no theme and no density choice', () => {
     setup();
     expect(screen.getByTestId('appearance-mode')).toBeInTheDocument();

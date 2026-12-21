@@ -14,41 +14,20 @@ import {
   Tabs,
 } from '@noix-dev/brix-react';
 import { formatBytes } from '../../lib/format';
-import type { AccountVM, BucketVM, EndpointVM } from '../types';
+import type {
+  AccountVM,
+  BucketVM,
+  EndpointVM,
+  SyncChange,
+  SyncDirection,
+  SyncPlanVM,
+  SyncResultVM,
+  SyncRunState,
+  SyncTab,
+} from '../types';
 
-export type SyncTab = 'bucket' | 'local';
-export type SyncDirection = 'upload' | 'download';
+export type { SyncChange, SyncDirection, SyncPlanVM, SyncResultVM, SyncRunState, SyncTab } from '../types';
 
-export interface SyncPlan {
-  toCopy: number;
-  upToDate: number;
-  bytes: number;
-  /** The first few planned operations (the shape of `syncDiff` ops: why each object is copied). */
-  sample: { relKey: string; reason: 'missing' | 'size' }[];
-}
-
-export interface SyncRunState {
-  phase: 'listing' | 'copying';
-  copied: number;
-  total: number;
-  bytesCopied: number;
-  bytesTotal: number;
-  currentKey?: string;
-}
-
-export interface SyncResult {
-  copied: number;
-  bytes: number;
-  failed: number;
-  canceled: boolean;
-}
-
-export interface SyncChange {
-  source?: EndpointVM;
-  dest?: EndpointVM;
-  direction?: SyncDirection;
-  localEndpoint?: EndpointVM;
-}
 
 export interface SyncViewProps {
   tab: SyncTab;
@@ -60,10 +39,10 @@ export interface SyncViewProps {
   accounts: AccountVM[];
   bucketsFor(accountId: string): BucketVM[];
   validation: 'identical' | 'overlap' | null;
-  plan: SyncPlan | null;
+  plan: SyncPlanVM | null;
   planning: boolean;
   run: SyncRunState | null;
-  result: SyncResult | null;
+  result: SyncResultVM | null;
   on: {
     change(patch: SyncChange): void;
     chooseDir(): void;

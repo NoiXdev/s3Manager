@@ -26,7 +26,8 @@
     "account": "Konto",
     "buckets": "Buckets",
     "tasks": "Übertragungen",
-    "bucketSettings": "Bucket-Einstellungen"
+    "bucketSettings": "Bucket-Einstellungen",
+    "taskFiles": "{{done}}/{{total}} Dateien"
   },
   "app": {
     "title": "S3 Manager",
@@ -453,7 +454,7 @@
   "dashboard": {
     "title": "Dashboard",
     "emptyTitle": "Noch keine Konten",
-    "emptyHelp": "Fügen Sie in der Dateiansicht ein Konto hinzu, um das Dashboard zu füllen.",
+    "emptyHelp": "Fügen Sie ein Konto hinzu, um seine Buckets hier zu sehen.",
     "accounts": "Konten",
     "buckets": "Buckets",
     "providers": "Anbieter",

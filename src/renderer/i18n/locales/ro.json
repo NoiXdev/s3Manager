@@ -450,7 +450,7 @@
   "dashboard": {
     "title": "Tablou de bord",
     "emptyTitle": "Niciun cont încă",
-    "emptyHelp": "Adaugă un cont în vizualizarea Fișiere pentru a popula tabloul de bord.",
+    "emptyHelp": "Adaugă un cont pentru a vedea aici bucket-urile sale.",
     "accounts": "Conturi",
     "buckets": "Bucket-uri",
     "providers": "Furnizori",
@@ -502,7 +502,8 @@
     "account": "Cont",
     "buckets": "Bucketuri",
     "tasks": "Transferuri",
-    "bucketSettings": "Setări bucket"
+    "bucketSettings": "Setări bucket",
+    "taskFiles": "{{done}}/{{total}} fișiere"
   },
   "bucketSettings": {
     "title": "Setările pentru {{bucket}}",

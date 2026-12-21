@@ -454,7 +454,7 @@
   "dashboard": {
     "title": "Pulpit",
     "emptyTitle": "Brak kont",
-    "emptyHelp": "Dodaj konto w widoku Pliki, aby wypełnić pulpit.",
+    "emptyHelp": "Dodaj konto, aby zobaczyć tutaj jego buckety.",
     "accounts": "Konta",
     "buckets": "Buckety",
     "providers": "Dostawcy",
@@ -507,7 +507,8 @@
     "account": "Konto",
     "buckets": "Buckety",
     "tasks": "Transfery",
-    "bucketSettings": "Ustawienia bucketu"
+    "bucketSettings": "Ustawienia bucketu",
+    "taskFiles": "{{done}}/{{total}} plików"
   },
   "bucketSettings": {
     "title": "Ustawienia {{bucket}}",
