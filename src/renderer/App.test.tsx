@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { writeDragItems } from '@noix-dev/brix-core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from './App';
 import { AppProviders } from './AppProviders';
 import { useTasks, type TasksApi } from './tasks/TasksProvider';
+import { DRAG_SOURCE, ENTRY_KIND } from './views/files/drag';
 
 // jsdom lacks the layout APIs Radix Select calls when its list opens.
 Element.prototype.scrollIntoView ??= () => undefined;
@@ -44,6 +46,7 @@ beforeEach(() => {
     objectVisibility: vi.fn().mockResolvedValue({ ok: true, data: 'private' }),
     presignGet: vi.fn().mockResolvedValue({ ok: true, data: 'https://signed/x' }),
     deleteObject: vi.fn().mockResolvedValue({ ok: true, data: 1 }),
+    moveObject: vi.fn().mockResolvedValue({ ok: true, data: true }),
     getDropPath: vi.fn((f: File) => `/local/${f.name}`),
     uploadObject: vi.fn().mockResolvedValue({ ok: true, data: { key: 'logo.png' } }),
     downloadObject: vi.fn(() => new Promise(() => {})),
@@ -242,6 +245,72 @@ describe('App — shell', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create bucket' }));
     expect(await within(dialog).findByText(/BucketAlreadyExists: taken/)).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+/** A DataTransfer stand-in for dropping on a tree row. */
+function treeTransfer(files: File[] = []) {
+  const data = new Map<string, string>();
+  return {
+    get types() {
+      return files.length > 0 ? ['Files', ...data.keys()] : [...data.keys()];
+    },
+    items: [],
+    files,
+    dropEffect: 'none',
+    effectAllowed: 'all',
+    setData: (type: string, value: string) => void data.set(type, value),
+    getData: (type: string) => data.get(type) ?? '',
+    clearData: () => data.clear(),
+    setDragImage: () => undefined,
+  };
+}
+
+describe('App — tree drops', () => {
+  async function openTreeWithFolder() {
+    s3.listObjects.mockImplementation(async ({ prefix }: { prefix: string }) => ({
+      ok: true,
+      data:
+        prefix === ''
+          ? {
+              folders: [{ name: 'img/', prefix: 'img/' }],
+              files: [{ name: 'a.txt', key: 'a.txt', size: 5, lastModified: null, storageClass: null, etag: null }],
+              nextToken: null,
+            }
+          : { folders: [], files: [], nextToken: null },
+    }));
+    renderApp();
+    await openFiles();
+    await screen.findByText('a.txt');
+    const bucketRow = screen.getByRole('treeitem', { name: /^assets/ });
+    bucketRow.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    return await screen.findByRole('treeitem', { name: 'img' });
+  }
+
+  function dropOnRow(row: HTMLElement, transfer: ReturnType<typeof treeTransfer>) {
+    fireEvent.dragEnter(row, { dataTransfer: transfer });
+    fireEvent.dragOver(row, { dataTransfer: transfer });
+    fireEvent.drop(row, { dataTransfer: transfer });
+  }
+
+  it('moves file-list entries dropped on a folder row into that folder', async () => {
+    const row = await openTreeWithFolder();
+    const transfer = treeTransfer();
+    writeDragItems({ dataTransfer: transfer } as unknown as DragEvent, {
+      source: DRAG_SOURCE,
+      items: [{ id: 'a.txt', kind: ENTRY_KIND, label: 'a.txt' }],
+    });
+    dropOnRow(row, transfer);
+    await waitFor(() =>
+      expect(s3.moveObject).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets', sourceKey: 'a.txt', destKey: 'img/a.txt' }),
+    );
+  });
+
+  it('uploads desktop files dropped on a folder row into that folder', async () => {
+    const row = await openTreeWithFolder();
+    dropOnRow(row, treeTransfer([new File(['x'], 'hello.txt')]));
+    await waitFor(() => expect(s3.uploadObject).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'assets', key: 'img/hello.txt' })));
   });
 });
 

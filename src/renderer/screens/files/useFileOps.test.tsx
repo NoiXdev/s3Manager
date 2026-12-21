@@ -1,0 +1,117 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { notify } from '../../lib/notify';
+import { useFileOps } from './useFileOps';
+
+vi.mock('../../lib/notify', () => ({
+  notify: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), fromError: vi.fn() },
+}));
+
+const ok = { ok: true, data: true };
+const denied = { ok: false, error: { code: 'AccessDenied', message: 'no' } };
+
+let s3: Record<string, ReturnType<typeof vi.fn>>;
+let onKeysGone: ReturnType<typeof vi.fn<(keys: string[]) => void>>;
+let onTreeChanged: ReturnType<typeof vi.fn<(prefix: string) => void>>;
+let client: QueryClient;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  s3 = {
+    moveObject: vi.fn().mockResolvedValue(ok),
+    moveFolder: vi.fn().mockResolvedValue(ok),
+    deleteObject: vi.fn().mockResolvedValue(ok),
+    deleteFolder: vi.fn().mockResolvedValue(ok),
+  };
+  (window as unknown as { s3: unknown }).s3 = s3;
+  onKeysGone = vi.fn<(keys: string[]) => void>();
+  onTreeChanged = vi.fn<(prefix: string) => void>();
+  client = new QueryClient();
+});
+
+function setup() {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  return renderHook(() => useFileOps('a', 'assets', { onKeysGone, onTreeChanged }), { wrapper });
+}
+
+describe('useFileOps', () => {
+  it('moves objects and folders under the target and reports them gone', async () => {
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const { result } = setup();
+    await act(() => result.current.move(['a.txt', 'docs/img/'], 'pics/'));
+    expect(s3.moveObject).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets', sourceKey: 'a.txt', destKey: 'pics/a.txt' });
+    expect(s3.moveFolder).toHaveBeenCalledWith({
+      accountId: 'a',
+      bucket: 'assets',
+      sourcePrefix: 'docs/img/',
+      destPrefix: 'pics/img/',
+    });
+    expect(onKeysGone).toHaveBeenCalledWith(['a.txt', 'docs/img/']);
+    expect(onTreeChanged).toHaveBeenCalledWith('pics/');
+    expect(onTreeChanged).toHaveBeenCalledWith('docs/');
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['objects', 'a', 'assets'] });
+    expect(notify.success).toHaveBeenCalledTimes(1);
+    expect(notify.error).not.toHaveBeenCalled();
+  });
+
+  it('attempts every move when one fails and names the failed count in one toast', async () => {
+    s3.moveObject.mockResolvedValueOnce(denied);
+    const { result } = setup();
+    await act(() => result.current.move(['a.txt', 'b.txt'], 'pics/'));
+    expect(s3.moveObject).toHaveBeenCalledTimes(2);
+    expect(notify.error).toHaveBeenCalledTimes(1);
+    expect(notify.error).toHaveBeenCalledWith('1 of 2 not moved', 'AccessDenied: no');
+    expect(notify.success).not.toHaveBeenCalled();
+    expect(onKeysGone).toHaveBeenCalledWith(['b.txt']);
+  });
+
+  it('treats a rejected call like a failed result', async () => {
+    s3.moveObject.mockRejectedValueOnce(new Error('offline'));
+    const { result } = setup();
+    await act(() => result.current.move(['a.txt', 'b.txt'], 'pics/'));
+    expect(s3.moveObject).toHaveBeenCalledTimes(2);
+    expect(notify.error).toHaveBeenCalledWith('1 of 2 not moved', 'offline');
+  });
+
+  it('skips entries that would not change place or move a folder into itself', async () => {
+    const { result } = setup();
+    await act(() => result.current.move(['docs/a.txt', 'docs/', 'x.txt'], 'docs/'));
+    expect(s3.moveObject).toHaveBeenCalledTimes(1);
+    expect(s3.moveObject).toHaveBeenCalledWith(expect.objectContaining({ sourceKey: 'x.txt', destKey: 'docs/x.txt' }));
+    expect(s3.moveFolder).not.toHaveBeenCalled();
+  });
+
+  it('deletes objects and folders, keeps going after a failure and reports only what went', async () => {
+    s3.deleteObject.mockResolvedValueOnce(denied);
+    const { result } = setup();
+    await act(() => result.current.remove(['a.txt', 'b.txt', 'img/']));
+    expect(s3.deleteObject).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets', key: 'a.txt' });
+    expect(s3.deleteObject).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets', key: 'b.txt' });
+    expect(s3.deleteFolder).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets', prefix: 'img/' });
+    expect(onKeysGone).toHaveBeenCalledWith(['b.txt', 'img/']);
+    expect(onTreeChanged).toHaveBeenCalledWith('');
+    expect(notify.error).toHaveBeenCalledWith('1 of 3 not deleted', 'AccessDenied: no');
+  });
+
+  it('toasts success when every delete worked', async () => {
+    const { result } = setup();
+    await act(() => result.current.remove(['a.txt']));
+    expect(notify.success).toHaveBeenCalledWith('Deleted');
+    expect(onKeysGone).toHaveBeenCalledWith(['a.txt']);
+  });
+
+  it('does nothing without an account or bucket', async () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useFileOps('a', null, { onKeysGone, onTreeChanged }), { wrapper });
+    await act(() => result.current.move(['a.txt'], 'x/'));
+    await act(() => result.current.remove(['a.txt']));
+    expect(s3.moveObject).not.toHaveBeenCalled();
+    expect(s3.deleteObject).not.toHaveBeenCalled();
+  });
+});

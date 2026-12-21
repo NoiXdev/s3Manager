@@ -251,7 +251,8 @@
       "generateLink": "Wygeneruj link",
       "uploadUrlAria": "URL przesyłania",
       "copy": "Kopiuj",
-      "copied": "Link do przesyłania skopiowany"
+      "copied": "Link do przesyłania skopiowany",
+      "copyFailed": "Nie można skopiować linku"
     },
     "uploads": {
       "heading": "Przesyłanie",
@@ -302,7 +303,11 @@
     "deleteManyConfirm_one": "Usunąć {{first}} i {{count}} inny element?",
     "deleteManyConfirm_few": "Usunąć {{first}} i {{count}} inne elementy?",
     "deleteManyConfirm_many": "Usunąć {{first}} i {{count}} innych elementów?",
-    "deleteManyConfirm_other": "Usunąć {{first}} i {{count}} innego elementu?"
+    "deleteManyConfirm_other": "Usunąć {{first}} i {{count}} innego elementu?",
+    "moveSomeFailed": "Nie przeniesiono {{failed}} z {{total}}",
+    "deleteSomeFailed": "Nie usunięto {{failed}} z {{total}}",
+    "deleted": "Usunięto",
+    "pickFailed": "Nie można odczytać wybranych plików"
   },
   "cors": {
     "title": "Konfiguracja CORS",

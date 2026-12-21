@@ -1,9 +1,9 @@
-import { useReducer, useState, type Dispatch } from 'react';
+import { useCallback, useReducer, useState } from 'react';
 import { useSettings } from './hooks/useSettings';
 import { useAppearance } from './screens/useAppearance';
 import { useLanguage } from './hooks/useLanguage';
 import { useAccounts } from './hooks/useAccounts';
-import { navReducer, initialNav, type NavAction, type NavState } from './navigation';
+import { navReducer, initialNav } from './navigation';
 import { useTasks } from './tasks/TasksProvider';
 import { AppShellView } from './views/shell/AppShellView';
 import { splitTreeKey } from './views/files/drag';
@@ -13,6 +13,7 @@ import { QuickAddAccount } from './screens/shell/QuickAddAccount';
 import { CreateBucket } from './screens/shell/CreateBucket';
 import { ConnectionsScreen } from './components/connections/ConnectionsScreen';
 import { FilesScreen } from './screens/files/FilesScreen';
+import { useFileOps } from './screens/files/useFileOps';
 import { MetadataPanel } from './components/files/MetadataPanel';
 import { ToastProvider } from './components/ui/ToastProvider';
 import { Dashboard } from './components/dashboard/Dashboard';
@@ -24,12 +25,6 @@ import { SyncRunProvider } from './components/sync/SyncRunProvider';
 import { SettingsScreen } from './components/settings/SettingsScreen';
 import { StartupUpdateCheck } from './components/StartupUpdateCheck';
 import i18n from './i18n';
-
-/** What the shell hands the screens; Files uses it for tree drops (Task 5). */
-export interface ShellContext {
-  nav: NavState;
-  dispatch: Dispatch<NavAction>;
-}
 
 export function App() {
   const { settings } = useSettings();
@@ -46,6 +41,17 @@ export function App() {
   // sync's progress/result and active sub-tab survive navigating to other sections.
   const [syncVisited, setSyncVisited] = useState(false);
   if (nav.section === 'sync' && !syncVisited) setSyncVisited(true);
+
+  const { accountId, bucket } = nav;
+  const refreshTree = tree.refresh;
+  const onTreeChanged = useCallback(
+    (prefix: string) => {
+      if (bucket !== null) refreshTree(bucket, prefix);
+    },
+    [bucket, refreshTree],
+  );
+  const onKeysGone = useCallback((keys: string[]) => dispatch({ type: 'keysGone', keys }), []);
+  const fileOps = useFileOps(accountId, bucket, { onKeysGone, onTreeChanged });
 
   const selectTreeKey = (key: string) => {
     const target = splitTreeKey(key);
@@ -72,9 +78,10 @@ export function App() {
           currentTreeKey={nav.bucket ? (nav.prefix ? `${nav.bucket}/${nav.prefix}` : nav.bucket) : undefined}
           onTreeSelect={selectTreeKey}
           onTreeLoadChildren={tree.loadChildren}
-          // Moves and file drops onto the tree are wired with the Files screen.
-          onTreeMove={() => undefined}
-          onTreeDropFiles={() => undefined}
+          onTreeMove={(keys, targetPrefix) => void fileOps.move(keys, targetPrefix)}
+          onTreeDropFiles={(files, targetPrefix) => {
+            if (accountId !== null && bucket !== null) tasks.upload({ accountId, bucket, prefix: targetPrefix, files });
+          }}
           treeRowActions={(row) =>
             row.parentKey == null
               ? [
@@ -100,6 +107,7 @@ export function App() {
               <FilesScreen
                 nav={nav}
                 dispatch={dispatch}
+                onTreeChanged={onTreeChanged}
                 detail={
                   nav.openKey !== null ? (
                     <MetadataPanel

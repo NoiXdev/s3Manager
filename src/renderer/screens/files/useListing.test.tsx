@@ -15,8 +15,8 @@ function wrapper() {
   return ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-function file(name: string, size: number) {
-  return { name, key: name, size, lastModified: null, storageClass: null, etag: null };
+function file(name: string, size: number, lastModified: string | null = null) {
+  return { name, key: name, size, lastModified, storageClass: null, etag: null };
 }
 
 const page = (files: ReturnType<typeof file>[], nextToken: string | null, folders: { name: string; prefix: string }[] = []) => ({
@@ -128,6 +128,20 @@ describe('useListing', () => {
     await waitFor(() => expect(notify.fromError).toHaveBeenCalledTimes(1));
     expect(result.current.loadingMore).toBe(false);
     expect(listObjects).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps entries without a date last when sorting by last modified, in both directions', async () => {
+    const dated = (name: string, lastModified: string | null) => file(name, 1, lastModified);
+    listObjects.mockResolvedValue(
+      page([dated('old', '2024-01-01T00:00:00Z'), dated('none', null), dated('new', '2025-01-01T00:00:00Z')], null),
+    );
+    let sort: TableSort = { column: 'lastModified', direction: 'asc' };
+    const { result, rerender } = renderHook(() => useListing('a', 'b', '', sort), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.state).toBe('ready'));
+    expect(names(result.current.entries)).toEqual(['old', 'new', 'none']);
+    sort = { column: 'lastModified', direction: 'desc' };
+    rerender();
+    expect(names(result.current.entries)).toEqual(['new', 'old', 'none']);
   });
 
   it('is empty for an empty prefix', async () => {

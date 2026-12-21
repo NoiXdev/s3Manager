@@ -255,7 +255,8 @@
       "generateLink": "Link erzeugen",
       "uploadUrlAria": "Upload-URL",
       "copy": "Kopieren",
-      "copied": "Upload-Link kopiert"
+      "copied": "Upload-Link kopiert",
+      "copyFailed": "Der Link konnte nicht kopiert werden"
     },
     "uploads": {
       "heading": "Uploads",
@@ -304,7 +305,11 @@
       "continue": "Ordner wählen…"
     },
     "deleteManyConfirm_one": "{{first}} und {{count}} weiteres Element löschen?",
-    "deleteManyConfirm_other": "{{first}} und {{count}} weitere Elemente löschen?"
+    "deleteManyConfirm_other": "{{first}} und {{count}} weitere Elemente löschen?",
+    "moveSomeFailed": "{{failed}} von {{total}} nicht verschoben",
+    "deleteSomeFailed": "{{failed}} von {{total}} nicht gelöscht",
+    "deleted": "Gelöscht",
+    "pickFailed": "Die gewählten Dateien konnten nicht gelesen werden"
   },
   "cors": {
     "title": "CORS-Konfiguration",

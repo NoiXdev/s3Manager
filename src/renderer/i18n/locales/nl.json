@@ -247,7 +247,8 @@
       "generateLink": "Link genereren",
       "uploadUrlAria": "Upload-URL",
       "copy": "Kopiëren",
-      "copied": "Uploadlink gekopieerd"
+      "copied": "Uploadlink gekopieerd",
+      "copyFailed": "De link kon niet worden gekopieerd"
     },
     "uploads": {
       "heading": "Uploads",
@@ -296,7 +297,11 @@
       "continue": "Map kiezen…"
     },
     "deleteManyConfirm_one": "{{first}} en {{count}} ander item verwijderen?",
-    "deleteManyConfirm_other": "{{first}} en {{count}} andere items verwijderen?"
+    "deleteManyConfirm_other": "{{first}} en {{count}} andere items verwijderen?",
+    "moveSomeFailed": "{{failed}} van {{total}} niet verplaatst",
+    "deleteSomeFailed": "{{failed}} van {{total}} niet verwijderd",
+    "deleted": "Verwijderd",
+    "pickFailed": "De gekozen bestanden konden niet worden gelezen"
   },
   "cors": {
     "title": "CORS-configuratie",

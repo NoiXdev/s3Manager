@@ -255,7 +255,8 @@
       "generateLink": "Générer un lien",
       "uploadUrlAria": "URL de téléversement",
       "copy": "Copier",
-      "copied": "Lien de téléversement copié"
+      "copied": "Lien de téléversement copié",
+      "copyFailed": "Impossible de copier le lien"
     },
     "uploads": {
       "heading": "Téléversements",
@@ -304,7 +305,11 @@
       "continue": "Choisir un dossier…"
     },
     "deleteManyConfirm_one": "Supprimer {{first}} et {{count}} autre élément ?",
-    "deleteManyConfirm_other": "Supprimer {{first}} et {{count}} autres éléments ?"
+    "deleteManyConfirm_other": "Supprimer {{first}} et {{count}} autres éléments ?",
+    "moveSomeFailed": "{{failed}} sur {{total}} non déplacé(s)",
+    "deleteSomeFailed": "{{failed}} sur {{total}} non supprimé(s)",
+    "deleted": "Supprimé",
+    "pickFailed": "Impossible de lire les fichiers sélectionnés"
   },
   "cors": {
     "title": "Configuration CORS",

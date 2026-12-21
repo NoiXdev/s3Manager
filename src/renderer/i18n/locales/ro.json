@@ -249,7 +249,8 @@
       "generateLink": "Generează link",
       "uploadUrlAria": "URL de încărcare",
       "copy": "Copiază",
-      "copied": "Link de încărcare copiat"
+      "copied": "Link de încărcare copiat",
+      "copyFailed": "Linkul nu a putut fi copiat"
     },
     "uploads": {
       "heading": "Încărcări",
@@ -299,7 +300,11 @@
     },
     "deleteManyConfirm_one": "Ștergi {{first}} și încă {{count}} element?",
     "deleteManyConfirm_few": "Ștergi {{first}} și încă {{count}} elemente?",
-    "deleteManyConfirm_other": "Ștergi {{first}} și încă {{count}} de elemente?"
+    "deleteManyConfirm_other": "Ștergi {{first}} și încă {{count}} de elemente?",
+    "moveSomeFailed": "{{failed}} din {{total}} nu au fost mutate",
+    "deleteSomeFailed": "{{failed}} din {{total}} nu au fost șterse",
+    "deleted": "Șters",
+    "pickFailed": "Fișierele alese nu au putut fi citite"
   },
   "cors": {
     "title": "Configurare CORS",

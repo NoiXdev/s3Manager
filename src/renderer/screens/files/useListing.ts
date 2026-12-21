@@ -30,7 +30,13 @@ function compareBy(sort: NonNullable<TableSort>): (a: EntryVM, b: EntryVM) => nu
     case 'size':
       return (a, b) => sign * ((a.size ?? 0) - (b.size ?? 0)) || byName(a, b);
     case 'lastModified':
-      return (a, b) => sign * (a.lastModified ?? '').localeCompare(b.lastModified ?? '') || byName(a, b);
+      // Entries without a date stay last in both directions.
+      return (a, b) => {
+        if (a.lastModified === null || b.lastModified === null) {
+          return (a.lastModified === null ? 1 : 0) - (b.lastModified === null ? 1 : 0) || byName(a, b);
+        }
+        return sign * a.lastModified.localeCompare(b.lastModified) || byName(a, b);
+      };
     default:
       return (a, b) => sign * byName(a, b);
   }
