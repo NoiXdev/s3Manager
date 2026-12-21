@@ -147,7 +147,7 @@ export function SyncView(props: SyncViewProps) {
             { value: 'local', label: t('sync.tabLocal') },
           ]}
           value={tab}
-          // Brix Tabs has no per-item `disabled`, so the controlled value simply refuses to move during a run.
+          // Brix Tabs has no per-item `disabled` (NoiXdev/noix-brix#167), so the controlled value refuses to move during a run.
           onValueChange={(next) => {
             if (!running) props.onTabChange(next as SyncTab);
           }}
