@@ -16,6 +16,7 @@ import {
   type TaskItem,
   type TreeNavRow,
 } from '@noix-dev/brix-react';
+import { AppLogo } from '../../components/AppLogo';
 import { formatBytes } from '../../lib/format';
 import type { AccountVM, Section, TaskVM } from '../types';
 
@@ -92,7 +93,11 @@ export function AppShellView({
         <NavSidebar
           aria-label={t('shell.mainNav')}
           top={() => (
-            <div className="px-3 pt-3">
+            <div className="flex flex-col gap-3 px-3 pt-3">
+              <div className="flex items-center gap-2 px-1">
+                <AppLogo className="size-6" />
+                <span className="text-sm font-semibold">{t('app.title')}</span>
+              </div>
               <Select value={accountId ?? undefined} onValueChange={onAccountChange}>
                 <SelectTrigger aria-label={t('shell.account')}>
                   <SelectValue placeholder={t('shell.account')} />
@@ -108,6 +113,16 @@ export function AppShellView({
             </div>
           )}
         >
+          <TreeNavSection title={t('shell.buckets')}>
+            <TreeNav
+              rows={tree}
+              current={currentTreeKey}
+              onSelect={onTreeSelect}
+              onLoadChildren={onTreeLoadChildren}
+              canDrop={() => true}
+              onDrop={({ key, event }) => onTreeDrop(key, event)}
+            />
+          </TreeNavSection>
           <NavSection>
             {NAV_SECTIONS.map(({ section: target, labelKey }) => (
               <NavItem
@@ -123,16 +138,6 @@ export function AppShellView({
               </NavItem>
             ))}
           </NavSection>
-          <TreeNavSection title={t('shell.buckets')}>
-            <TreeNav
-              rows={tree}
-              current={currentTreeKey}
-              onSelect={onTreeSelect}
-              onLoadChildren={onTreeLoadChildren}
-              canDrop={() => true}
-              onDrop={({ key, event }) => onTreeDrop(key, event)}
-            />
-          </TreeNavSection>
         </NavSidebar>
       }
       footer={

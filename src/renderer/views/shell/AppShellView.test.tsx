@@ -45,6 +45,11 @@ function renderShell(overrides: Partial<AppShellViewProps> = {}) {
   return props;
 }
 
+// jsdom lacks the layout APIs Radix Select calls when its list opens.
+Element.prototype.scrollIntoView ??= () => undefined;
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.releasePointerCapture ??= () => undefined;
+
 describe('AppShellView', () => {
   it('renders the section items and no bucket-scoped items', () => {
     renderShell();
@@ -56,6 +61,25 @@ describe('AppShellView', () => {
       expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
     }
     expect(screen.getByText('section content')).toBeInTheDocument();
+  });
+
+  it('renders the logo and app title above the account select', () => {
+    renderShell();
+    expect(screen.getByText('S3 Manager')).toBeInTheDocument();
+  });
+
+  it('calls onAccountChange when another account is chosen', async () => {
+    const props = renderShell();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Account' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Hetzner Storage' }));
+    expect(props.onAccountChange).toHaveBeenCalledWith('a2');
+  });
+
+  it('puts the bucket tree before the section nav', () => {
+    renderShell();
+    const tree = screen.getByRole('tree');
+    const link = screen.getByRole('link', { name: 'Dashboard' });
+    expect(tree.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('marks the current section', () => {

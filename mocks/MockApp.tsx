@@ -52,6 +52,7 @@ export function MockApp() {
 
   const [loadedFolders, setLoadedFolders] = useState<Record<string, TreeNavRow[]>>({});
   const pendingLoads = useRef(new Set<string>());
+  const loadTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const [tasks, setTasks] = useState<TaskVM[]>(fixtureTasks);
 
   const [language, setLanguage] = useState<(typeof LANGUAGES)[number]>('en');
@@ -83,6 +84,8 @@ export function MockApp() {
     setSelection([]);
     setLoadedFolders({});
     pendingLoads.current.clear();
+    loadTimers.current.forEach(clearTimeout);
+    loadTimers.current.clear();
   };
   const changeBucket = (name: string | null) => {
     setBucketName(name);
@@ -104,13 +107,15 @@ export function MockApp() {
     if (key in loadedFolders || pendingLoads.current.has(key)) return;
     pendingLoads.current.add(key);
     const { bucket: loadBucket, prefix: loadPrefix } = splitTreeKey(key);
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      loadTimers.current.delete(timer);
       pendingLoads.current.delete(key);
       const children = entries(loadPrefix)
         .filter((e) => e.kind === 'folder')
         .map((e): TreeNavRow => ({ key: `${loadBucket}/${e.key}`, label: e.name.replace(/\/$/, '') }));
       setLoadedFolders((prev) => ({ ...prev, [key]: children }));
     }, TREE_LOAD_MS);
+    loadTimers.current.add(timer);
   };
   const patchTask = (id: string, patch: Partial<TaskVM>) =>
     setTasks((prev) => prev.map((task) => (task.id === id ? { ...task, ...patch } : task)));
