@@ -512,6 +512,7 @@
     "bulkDone_one": "{{count}} item gedownload",
     "bulkDone_other": "{{count}} items gedownload",
     "conflictsSkipped_one": "{{count}} bestand bestond al en is overgeslagen",
-    "conflictsSkipped_other": "{{count}} bestanden bestonden al en zijn overgeslagen"
+    "conflictsSkipped_other": "{{count}} bestanden bestonden al en zijn overgeslagen",
+    "bulkPartlyFailed": "{{failed}} van {{total}} bestanden konden niet worden gedownload"
   }
 }

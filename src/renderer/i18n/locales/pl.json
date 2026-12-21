@@ -528,6 +528,7 @@
     "conflictsSkipped_one": "Pominięto {{count}} plik, który już istniał",
     "conflictsSkipped_few": "Pominięto {{count}} pliki, które już istniały",
     "conflictsSkipped_many": "Pominięto {{count}} plików, które już istniały",
-    "conflictsSkipped_other": "Pominięto {{count}} pliku, który już istniał"
+    "conflictsSkipped_other": "Pominięto {{count}} pliku, który już istniał",
+    "bulkPartlyFailed": "Nie udało się pobrać plików: {{failed}} z {{total}}"
   }
 }

@@ -150,10 +150,19 @@ export function TasksProvider({ children }: { children: ReactNode }) {
           dispatch({ type: 'remove', id });
           return;
         }
+        if (result.ok && result.data.failed.length > 0) {
+          // Some files could not be downloaded: the task as a whole failed, with one error toast only.
+          const { count, failed, skipped } = result.data;
+          const message = tRef.current('tasks.bulkPartlyFailed', { failed: failed.length, total: count + failed.length });
+          cancelers.current.delete(id);
+          dispatch({ type: 'finish', id, outcome: { error: message } });
+          if (skipped.length > 0) notify.warning(tRef.current('tasks.conflictsSkipped', { count: skipped.length }));
+          notify.error(tRef.current('tasks.failed', { label: task.label }), message);
+          return;
+        }
         if (finish(task, result) !== 'done' || !result.ok) return;
-        const { count, skipped, failed } = result.data;
+        const { count, skipped } = result.data;
         if (skipped.length > 0) notify.warning(tRef.current('tasks.conflictsSkipped', { count: skipped.length }));
-        if (failed.length > 0) notify.error(tRef.current('tasks.failed', { label: task.label }), failed.join(', '));
         if (count > 0) notify.success(tRef.current('tasks.bulkDone', { count }));
       });
     },

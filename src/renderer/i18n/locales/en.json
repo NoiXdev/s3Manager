@@ -512,6 +512,7 @@
     "bulkDone_one": "{{count}} item downloaded",
     "bulkDone_other": "{{count}} items downloaded",
     "conflictsSkipped_one": "{{count}} file already existed and was skipped",
-    "conflictsSkipped_other": "{{count}} files already existed and were skipped"
+    "conflictsSkipped_other": "{{count}} files already existed and were skipped",
+    "bulkPartlyFailed": "{{failed}} of {{total}} files could not be downloaded"
   }
 }

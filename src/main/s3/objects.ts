@@ -276,12 +276,16 @@ export async function downloadObject(
   const { signal } = args;
   if (signal?.aborted) return err('Cancelled', 'Download cancelled');
   let partPath: string | null = null;
+  /** The response body until `pipeline` owns it; destroyed on any failure before that, so the socket is freed. */
+  let unpiped: Readable | null = null;
+  let sink: ReturnType<typeof createWriteStream> | null = null;
   try {
     const out = await client.send(
       new GetObjectCommand({ Bucket: args.bucket, Key: args.key, VersionId: args.versionId }),
       { abortSignal: signal },
     );
     if (!out.Body) return err('EmptyBody', 'Object has no body');
+    unpiped = out.Body as Readable;
     const total = out.ContentLength ?? null;
     let loaded = 0;
     let reported = -1;
@@ -308,11 +312,12 @@ export async function downloadObject(
     });
     await assertReplaceable(args.destPath);
     const candidate = partPathFor(args.destPath);
-    const sink = createWriteStream(candidate, { flags: 'wx' });
+    sink = createWriteStream(candidate, { flags: 'wx' });
     // Only a file this run created may be cleaned up: a failed exclusive open (EEXIST) rejects here
     // and leaves `partPath` null, so the catch below never removes someone else's file.
     await once(sink, 'open');
     partPath = candidate;
+    unpiped = null;
     await pipeline(out.Body as Readable, counter, sink, signal ? { signal } : {});
     if (signal?.aborted) throw Object.assign(new Error('Download cancelled'), { name: 'AbortError' });
     await rename(partPath, args.destPath);
@@ -320,6 +325,8 @@ export async function downloadObject(
     report(true);
     return ok({ path: args.destPath });
   } catch (e) {
+    unpiped?.destroy();
+    if (sink && !sink.destroyed) sink.destroy();
     if (partPath) await rm(partPath, { force: true }).catch(() => undefined);
     if (signal?.aborted || (e as { name?: string })?.name === 'AbortError') {
       return err('Cancelled', 'Download cancelled');

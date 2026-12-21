@@ -512,6 +512,7 @@
     "bulkDone_one": "{{count}} Element heruntergeladen",
     "bulkDone_other": "{{count}} Elemente heruntergeladen",
     "conflictsSkipped_one": "{{count}} Datei existierte bereits und wurde übersprungen",
-    "conflictsSkipped_other": "{{count}} Dateien existierten bereits und wurden übersprungen"
+    "conflictsSkipped_other": "{{count}} Dateien existierten bereits und wurden übersprungen",
+    "bulkPartlyFailed": "{{failed}} von {{total}} Dateien konnten nicht heruntergeladen werden"
   }
 }

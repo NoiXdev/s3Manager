@@ -277,4 +277,17 @@ describe('downloadObject .part collision', () => {
     expect(readFileSync(colliding, 'utf8')).toBe('foreign');
     expect(existsSync(dest)).toBe(false);
   });
+
+  it('destroys the response body when the exclusive open fails', async () => {
+    const body = Readable.from(chunks());
+    s3Mock.on(GetObjectCommand).resolves({ Body: body as never });
+    const dest = tmpDest();
+    writeFileSync(join(dirname(dest), '.out.bin.deadbeef.part'), 'foreign');
+    vi.mocked(randomBytes).mockImplementationOnce((() => Buffer.from([0xde, 0xad, 0xbe, 0xef])) as never);
+
+    const r = await downloadObject(new S3Client({}), { bucket: 'b', key: 'k', destPath: dest });
+
+    expect(r.ok).toBe(false);
+    expect(body.destroyed).toBe(true);
+  });
 });

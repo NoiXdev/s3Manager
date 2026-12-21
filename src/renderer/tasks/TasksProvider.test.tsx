@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -20,7 +20,8 @@ function deferred<T>(): Deferred<T> {
 let api: TasksApi;
 function Probe() {
   api = useTasks();
-  return <ul>{api.tasks.map((t) => <li key={t.id} data-testid="task">{`${t.label}|${t.state}|${t.loaded}`}</li>)}</ul>;
+  const [, setSelected] = useState('a/b');
+  return <ul><button onClick={() => setSelected('c/d')}>switch</button>{api.tasks.map((t) => <li key={t.id} data-testid="task">{`${t.label}|${t.state}|${t.loaded}`}</li>)}</ul>;
 }
 
 let client: QueryClient;
@@ -86,17 +87,20 @@ describe('TasksProvider uploads', () => {
     expect(notify.fromError).not.toHaveBeenCalled();
   });
 
-  it('keeps the account and bucket of its request when the provider re-renders (account switched mid-upload)', async () => {
-    const d = deferred<unknown>();
-    s3.uploadObject.mockReturnValue(d.promise);
-    const view = mount();
+  it('invalidates the objects of the request that finished, not of a later upload or live UI state', async () => {
+    const first = deferred<unknown>();
+    s3.uploadObject.mockReturnValueOnce(first.promise).mockReturnValue(new Promise(() => {}));
+    mount();
     const spy = vi.spyOn(client, 'invalidateQueries');
     act(() => api.upload({ accountId: 'a', bucket: 'b', prefix: '', files: [dropped('one.txt')] }));
-    view.rerender(<Probe />);
-    await act(async () => { d.resolve({ ok: true, data: { key: 'one.txt' } }); });
+    // The user switches account and bucket and starts another upload while the first is pending.
+    act(() => api.upload({ accountId: 'c', bucket: 'd', prefix: '', files: [dropped('two.txt')] }));
+    act(() => screen.getByRole('button', { name: 'switch' }).click());
+    await act(async () => { first.resolve({ ok: true, data: { key: 'one.txt' } }); });
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith({ queryKey: ['objects', 'a', 'b'] });
-    expect(rows()).toEqual(['one.txt|done|0']);
+    expect(spy).not.toHaveBeenCalledWith({ queryKey: ['objects', 'c', 'd'] });
+    expect(rows()).toEqual(['one.txt|done|0', 'two.txt|running|0']);
   });
 
   it('shows a failed upload with the error and a toast', async () => {
@@ -184,6 +188,18 @@ describe('TasksProvider bulk downloads', () => {
     expect(notify.warning).toHaveBeenCalledTimes(1);
     expect(notify.warning).toHaveBeenCalledWith('1 file already existed and was skipped');
     expect(notify.success).toHaveBeenCalledWith('1 item downloaded');
+  });
+
+  it('fails the task with one error toast and no success toast when some files failed', async () => {
+    mount();
+    s3.downloadMany.mockResolvedValue({
+      ok: true, data: { dir: '/dl', count: 3, skipped: [], failed: ['p/x.txt'], conflicts: [] },
+    });
+    act(() => api.downloadMany(req));
+    await waitFor(() => expect(api.tasks[0].state).toBe('failed'));
+    expect(api.tasks[0].error).toBe('1 of 4 files could not be downloaded');
+    expect(notify.error).toHaveBeenCalledTimes(1);
+    expect(notify.success).not.toHaveBeenCalled();
   });
 
   it('removes the task silently when the folder dialog is dismissed', async () => {
