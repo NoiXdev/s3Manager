@@ -186,7 +186,7 @@ export function SettingsView(props: SettingsViewProps) {
           <SettingsRow label={t('settings.language')} hint={t('settings.languageHelp')}>
             {(field) => (
               <Select value={props.language} onValueChange={(v) => props.onLanguageChange(v as LanguagePreference)}>
-                <SelectTrigger {...field.attrs}>
+                <SelectTrigger className="w-full" {...field.attrs}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -205,7 +205,7 @@ export function SettingsView(props: SettingsViewProps) {
                 value={String(props.linkExpiry)}
                 onValueChange={(v) => props.onLinkExpiryChange(Number(v) as LinkExpiry)}
               >
-                <SelectTrigger {...field.attrs}>
+                <SelectTrigger className="w-full" {...field.attrs}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

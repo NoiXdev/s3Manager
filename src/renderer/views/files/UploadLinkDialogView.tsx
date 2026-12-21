@@ -80,7 +80,7 @@ export function UploadLinkDialogView({
         <FormField label={t('files.uploadLink.expiry')}>
           {({ attrs }) => (
             <Select value={String(expiry)} onValueChange={(next) => onExpiryChange(Number(next))}>
-              <SelectTrigger {...attrs}>
+              <SelectTrigger className="w-full" {...attrs}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -151,7 +151,7 @@ export function AppShellView({
                 value={accountId ?? undefined}
                 onValueChange={(value) => (value === ADD_ACCOUNT ? onAddAccount() : onAccountChange(value))}
               >
-                <SelectTrigger aria-label={t('shell.account')}>
+                <SelectTrigger className="w-full" aria-label={t('shell.account')}>
                   <SelectValue placeholder={t('shell.account')} />
                 </SelectTrigger>
                 <SelectContent>

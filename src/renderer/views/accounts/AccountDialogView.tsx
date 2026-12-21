@@ -105,7 +105,7 @@ function AccountDialogBody({ initial, editing, testState, onTest, onSave, onClos
                 if (nextProvider === 'custom' && region.trim() === '') setRegion('us-east-1');
               }}
             >
-              <SelectTrigger {...attrs}>
+              <SelectTrigger className="w-full" {...attrs}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

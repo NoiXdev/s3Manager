@@ -2,6 +2,14 @@
 @import '@noix-dev/brix-tokens/themes/noix.css';
 @import '@noix-dev/brix-react/styles.css';
 
+/* s3Manager draws square corners: the theme's radius token, in both modes. Every Brix radius
+   (fields, buttons, menus, dialogs) is derived from --radius, so this is the one place to set it. */
+[data-brix-theme='noix'],
+.dark [data-brix-theme='noix'],
+[data-brix-theme='noix'].dark {
+  --radius: 0px;
+}
+
 html,
 body,
 #root {

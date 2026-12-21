@@ -79,7 +79,7 @@ function EndpointFields({
           if (accountId !== value.accountId) onChange({ accountId, bucket: null, prefix: '' });
         }}
       >
-        <SelectTrigger aria-label={t('sync.endpoint.accountAria', { label })}>
+        <SelectTrigger className="w-full" aria-label={t('sync.endpoint.accountAria', { label })}>
           <SelectValue placeholder={t('sync.endpoint.selectAccount')} />
         </SelectTrigger>
         <SelectContent>
@@ -98,7 +98,7 @@ function EndpointFields({
           if (bucket !== value.bucket) onChange({ ...value, bucket, prefix: '' });
         }}
       >
-        <SelectTrigger aria-label={t('sync.endpoint.bucketAria', { label })}>
+        <SelectTrigger className="w-full" aria-label={t('sync.endpoint.bucketAria', { label })}>
           <SelectValue placeholder={t('sync.endpoint.selectBucket')} />
         </SelectTrigger>
         <SelectContent>
