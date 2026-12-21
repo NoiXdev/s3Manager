@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from './hooks/useSettings';
-import { useTheme } from './hooks/useTheme';
+import { useAppearance } from './screens/useAppearance';
 import { useLanguage } from './hooks/useLanguage';
 import { SectionNav, type Section } from './components/SectionNav';
 import { AppLogo } from './components/AppLogo';
@@ -27,7 +27,7 @@ const SELECTOR_SECTIONS: Section[] = ['files', 'cors', 'objectLock', 'versioning
 export function App() {
   const { t } = useTranslation();
   const { settings } = useSettings();
-  useTheme(settings.data?.theme);
+  useAppearance();
   useLanguage(settings.data?.language);
 
   const [section, setSection] = useState<Section>('files');

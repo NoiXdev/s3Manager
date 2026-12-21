@@ -3,7 +3,7 @@ import './src/renderer/i18n';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
-// jsdom lacks matchMedia; useTheme calls it for the "system" preference.
+// jsdom lacks matchMedia; applyMode (brix-core) calls it for the "system" preference.
 if (typeof window !== 'undefined' && !window.matchMedia) {
   window.matchMedia = ((query: string) => ({
     matches: false,
