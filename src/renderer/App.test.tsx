@@ -411,6 +411,14 @@ describe('App — sections', () => {
     expect(accountTrigger()).toHaveTextContent('AWS prod');
   });
 
+  it('opens the account dialog from the empty dashboard', async () => {
+    s3.accounts.list = vi.fn().mockResolvedValue({ ok: true, data: [] });
+    renderApp();
+    await userEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add account' }));
+    expect(await screen.findByRole('dialog', { name: 'Add account' })).toBeInTheDocument();
+  });
+
   it('shows the Sync screen when the Sync nav item is clicked', async () => {
     renderApp();
     await userEvent.click(screen.getByRole('link', { name: 'Sync' }));

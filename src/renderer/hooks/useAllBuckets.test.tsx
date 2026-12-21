@@ -34,7 +34,7 @@ describe('useAllBuckets', () => {
     await waitFor(() => expect(result.current[1].isLoading).toBe(false));
 
     expect(result.current[0]).toMatchObject({ accountId: 'acc-1', buckets: ['assets', 'backups'], isError: false });
-    expect(result.current[1]).toMatchObject({ accountId: 'acc-2', buckets: [], isError: true });
+    expect(result.current[1]).toMatchObject({ accountId: 'acc-2', buckets: [], isError: true, error: 'no' });
   });
 
   it('returns an empty array for no accounts', () => {

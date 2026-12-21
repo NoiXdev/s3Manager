@@ -5,7 +5,7 @@ import { init } from 'license-checker-rseidelsohn';
 import { transform } from './licenses-transform.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const outFile = join(root, 'src/renderer/components/settings/licenses.generated.json');
+const outFile = join(root, 'src/renderer/screens/settings/licenses.generated.json');
 
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 

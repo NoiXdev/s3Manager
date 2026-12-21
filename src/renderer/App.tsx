@@ -17,11 +17,10 @@ import { AccountsScreen } from './screens/accounts/AccountsScreen';
 import { FilesScreen } from './screens/files/FilesScreen';
 import { ObjectDetailScreen } from './screens/files/ObjectDetailScreen';
 import { useFileOps } from './screens/files/useFileOps';
-import { ToastProvider } from './components/ui/ToastProvider';
-import { Dashboard } from './components/dashboard/Dashboard';
+import { DashboardScreen } from './screens/dashboard/DashboardScreen';
 import { SyncScreen } from './screens/sync/SyncScreen';
-import { SettingsScreen } from './components/settings/SettingsScreen';
-import { StartupUpdateCheck } from './components/StartupUpdateCheck';
+import { SettingsScreen } from './screens/settings/SettingsScreen';
+import { StartupUpdateCheck } from './screens/settings/StartupUpdateCheck';
 import i18n from './i18n';
 
 export function App() {
@@ -63,7 +62,7 @@ export function App() {
   };
 
   return (
-    <ToastProvider>
+    <>
       <StartupUpdateCheck />
         <AppShellView
           accounts={(accounts.data ?? []).map(toAccountVM)}
@@ -121,9 +120,10 @@ export function App() {
             ) : nav.section === 'accounts' ? (
               <AccountsScreen onAccountRemoved={(accountId) => dispatch({ type: 'accountRemoved', accountId })} />
             ) : nav.section === 'dashboard' ? (
-              <Dashboard
+              <DashboardScreen
                 onOpenAccount={(accountId) => openInFiles(accountId, null)}
                 onOpenBucket={(accountId, bucket) => openInFiles(accountId, bucket)}
+                onAddAccount={() => accountDialog.open()}
               />
             ) : nav.section === 'bucketSettings' ? (
               nav.accountId !== null && nav.bucket !== null ? (
@@ -151,6 +151,6 @@ export function App() {
             onCreated={(bucket) => dispatch({ type: 'bucket', bucket })}
           />
         )}
-    </ToastProvider>
+    </>
   );
 }

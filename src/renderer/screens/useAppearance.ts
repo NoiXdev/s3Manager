@@ -13,7 +13,12 @@ function storedMode(): ThemePreference {
 }
 
 /** Settings DB theme drives the document mode; changing it writes back to settings. */
-export function useAppearance(): { mode: ThemePreference; setMode(mode: ThemePreference): void } {
+export interface SetModeCallbacks {
+  onSuccess?(): void;
+  onError?(error: Error): void;
+}
+
+export function useAppearance(): { mode: ThemePreference; setMode(mode: ThemePreference, callbacks?: SetModeCallbacks): void } {
   const { settings, save } = useSettings();
   const loaded = settings.data?.theme;
 
@@ -25,9 +30,20 @@ export function useAppearance(): { mode: ThemePreference; setMode(mode: ThemePre
 
   return {
     mode: loaded ?? storedMode(),
-    setMode(mode) {
+    /** Applies the mode right away; if the write fails the previous mode is restored before `onError` runs. */
+    setMode(mode, callbacks) {
+      const previous = loaded ?? storedMode();
       applyMode(mode);
-      save.mutate({ theme: mode });
+      save.mutate(
+        { theme: mode },
+        {
+          onSuccess: () => callbacks?.onSuccess?.(),
+          onError: (error) => {
+            applyMode(previous);
+            callbacks?.onError?.(error);
+          },
+        },
+      );
     },
   };
 }

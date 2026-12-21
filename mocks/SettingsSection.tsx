@@ -6,7 +6,7 @@ import {
   type LinkExpiry,
   type UpdateVM,
 } from '../src/renderer/views/settings/SettingsView';
-import licensesData from '../src/renderer/components/settings/licenses.generated.json';
+import licensesData from '../src/renderer/screens/settings/licenses.generated.json';
 import { accounts } from './fixtures';
 import type { SectionProps } from './placeholders';
 
