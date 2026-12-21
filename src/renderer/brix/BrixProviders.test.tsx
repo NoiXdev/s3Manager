@@ -28,6 +28,11 @@ import deCallout from '@noix-dev/brix-core/catalogues/de/callout.json';
 import deStatTile from '@noix-dev/brix-core/catalogues/de/stat-tile.json';
 import frStatTile from '@noix-dev/brix-core/catalogues/fr/stat-tile.json';
 import plStatTile from '@noix-dev/brix-core/catalogues/pl/stat-tile.json';
+import deSearchField from '@noix-dev/brix-core/catalogues/de/search-field.json';
+import frSearchField from '@noix-dev/brix-core/catalogues/fr/search-field.json';
+import plSearchField from '@noix-dev/brix-core/catalogues/pl/search-field.json';
+import frAppearancePicker from '@noix-dev/brix-core/catalogues/fr/appearance-picker.json';
+import dePB from '@noix-dev/brix-core/catalogues/de/progress-bar.json';
 import deTextarea from '@noix-dev/brix-core/catalogues/de/textarea.json';
 import plConfirmDialog from '@noix-dev/brix-core/catalogues/pl/confirm-dialog.json';
 import plNav from '@noix-dev/brix-core/catalogues/pl/nav.json';
@@ -106,6 +111,11 @@ describe('brixLabels', () => {
     expect(brixLabels('de')).toMatchObject({ ...deStatTile, ...deTextarea });
     expect(brixLabels('fr')).toMatchObject(frStatTile);
     expect(brixLabels('pl')).toMatchObject(plStatTile);
+  });
+  it('includes the settings families (search-field, appearance-picker, progress-bar, select, form-field)', () => {
+    expect(brixLabels('de')).toMatchObject({ ...deSearchField, ...dePB });
+    expect(brixLabels('fr')).toMatchObject({ ...frSearchField, ...frAppearancePicker });
+    expect(brixLabels('pl')).toMatchObject(plSearchField);
   });
   it('returns the Polish slices for pl', () => {
     expect(brixLabels('pl')).toMatchObject({ ...plConfirmDialog, ...plNav });

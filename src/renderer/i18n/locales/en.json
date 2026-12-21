@@ -72,7 +72,13 @@
     "updateInstallFailed": "Download failed",
     "updateCheckFailed": "Update check failed",
     "autoCheck": "Check for updates on startup",
-    "autoCheckHelp": "At most once per day."
+    "autoCheckHelp": "At most once per day.",
+    "general": "General",
+    "updates": "Updates",
+    "licenses": "Open source licenses",
+    "licensePackage": "Package",
+    "licenseVersion": "Version",
+    "licenseType": "License"
   },
   "accounts": {
     "label": "Label",

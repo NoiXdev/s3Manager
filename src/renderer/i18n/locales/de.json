@@ -72,7 +72,13 @@
     "updateInstallFailed": "Download fehlgeschlagen",
     "updateCheckFailed": "Update-Prüfung fehlgeschlagen",
     "autoCheck": "Beim Start nach Updates suchen",
-    "autoCheckHelp": "Höchstens einmal pro Tag."
+    "autoCheckHelp": "Höchstens einmal pro Tag.",
+    "general": "Allgemein",
+    "updates": "Updates",
+    "licenses": "Open-Source-Lizenzen",
+    "licensePackage": "Paket",
+    "licenseVersion": "Version",
+    "licenseType": "Lizenz"
   },
   "accounts": {
     "label": "Bezeichnung",

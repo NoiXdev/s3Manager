@@ -67,7 +67,13 @@
     "updateInstallFailed": "Descărcarea a eșuat",
     "updateCheckFailed": "Verificarea actualizărilor a eșuat",
     "autoCheck": "Caută actualizări la pornire",
-    "autoCheckHelp": "Cel mult o dată pe zi."
+    "autoCheckHelp": "Cel mult o dată pe zi.",
+    "general": "General",
+    "updates": "Actualizări",
+    "licenses": "Licențe open source",
+    "licensePackage": "Pachet",
+    "licenseVersion": "Versiune",
+    "licenseType": "Licență"
   },
   "accounts": {
     "label": "Etichetă",

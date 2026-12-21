@@ -69,7 +69,13 @@
     "updateInstallFailed": "Pobieranie nie powiodło się",
     "updateCheckFailed": "Sprawdzanie aktualizacji nie powiodło się",
     "autoCheck": "Sprawdzaj aktualizacje przy starcie",
-    "autoCheckHelp": "Najwyżej raz dziennie."
+    "autoCheckHelp": "Najwyżej raz dziennie.",
+    "general": "Ogólne",
+    "updates": "Aktualizacje",
+    "licenses": "Licencje open source",
+    "licensePackage": "Pakiet",
+    "licenseVersion": "Wersja",
+    "licenseType": "Licencja"
   },
   "accounts": {
     "label": "Etykieta",

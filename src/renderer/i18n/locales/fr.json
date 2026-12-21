@@ -72,7 +72,13 @@
     "updateInstallFailed": "Échec du téléchargement",
     "updateCheckFailed": "Échec de la vérification des mises à jour",
     "autoCheck": "Rechercher les mises à jour au démarrage",
-    "autoCheckHelp": "Au maximum une fois par jour."
+    "autoCheckHelp": "Au maximum une fois par jour.",
+    "general": "Général",
+    "updates": "Mises à jour",
+    "licenses": "Licences open source",
+    "licensePackage": "Paquet",
+    "licenseVersion": "Version",
+    "licenseType": "Licence"
   },
   "accounts": {
     "label": "Libellé",

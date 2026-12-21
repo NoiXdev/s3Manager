@@ -11,7 +11,8 @@ import { FilesSection } from './FilesSection';
 import { SyncSection } from './SyncSection';
 import { AccountsSection } from './AccountsSection';
 import { DashboardSection } from './DashboardSection';
-import { SettingsPlaceholder, type SectionProps } from './placeholders';
+import { SettingsSection } from './SettingsSection';
+import type { SectionProps } from './placeholders';
 
 /**
  * One entry per section. A later task swaps its placeholder for the real view
@@ -23,7 +24,7 @@ const SECTION_VIEWS: Record<Section, ComponentType<SectionProps>> = {
   bucketSettings: BucketSettingsSection,
   sync: SyncSection,
   accounts: AccountsSection,
-  settings: SettingsPlaceholder,
+  settings: SettingsSection,
 };
 
 const SECTIONS = Object.keys(SECTION_VIEWS) as Section[];
@@ -63,6 +64,10 @@ export function MockApp() {
   const account = accounts.find((a) => a.id === accountId) ?? null;
   const bucket = buckets[accountId]?.find((b) => b.name === bucketName) ?? null;
   const View = SECTION_VIEWS[section];
+  const changeMode = (next: AppearanceMode) => {
+    setMode(next);
+    applyMode(next);
+  };
 
   const tree = useMemo(() => {
     const rowsOf = (parentKey: string | null, source: TreeNavRow[]): TreeNavRow[] =>
@@ -163,6 +168,10 @@ export function MockApp() {
           setBucketName={changeBucket}
           setPrefix={changePrefix}
           setSelection={setSelection}
+          mode={mode}
+          setMode={changeMode}
+          language={language}
+          setLanguage={setLanguage}
         />
       </AppShellView>
       <aside
@@ -183,11 +192,7 @@ export function MockApp() {
           Mode{' '}
           <select
             value={mode}
-            onChange={(e) => {
-              const next = e.target.value as AppearanceMode;
-              setMode(next);
-              applyMode(next);
-            }}
+            onChange={(e) => changeMode(e.target.value as AppearanceMode)}
           >
             {MODES.map((m) => (
               <option key={m} value={m}>

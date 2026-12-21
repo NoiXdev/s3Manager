@@ -65,7 +65,13 @@
     "updateInstallFailed": "Downloaden mislukt",
     "updateCheckFailed": "Controle op updates mislukt",
     "autoCheck": "Bij opstarten op updates controleren",
-    "autoCheckHelp": "Hooguit één keer per dag."
+    "autoCheckHelp": "Hooguit één keer per dag.",
+    "general": "Algemeen",
+    "updates": "Updates",
+    "licenses": "Open-sourcelicenties",
+    "licensePackage": "Pakket",
+    "licenseVersion": "Versie",
+    "licenseType": "Licentie"
   },
   "accounts": {
     "label": "Label",

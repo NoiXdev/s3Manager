@@ -1,4 +1,5 @@
-import type { ComponentType } from 'react';
+import type { AppearanceMode } from '../src/renderer/appearance';
+import type { SupportedLocale } from '../src/renderer/i18n';
 import type { AccountVM, BucketVM, MockState, Section } from '../src/renderer/views/types';
 
 /** State the mock app owns and hands to every section. */
@@ -13,31 +14,9 @@ export interface SectionProps {
   setBucketName: (name: string | null) => void;
   setPrefix: (prefix: string) => void;
   setSelection: (keys: string[]) => void;
+  /** The dev bar's colour mode and app language; changing them here moves the whole mock. */
+  mode: AppearanceMode;
+  setMode: (mode: AppearanceMode) => void;
+  language: SupportedLocale;
+  setLanguage: (language: SupportedLocale) => void;
 }
-
-function makePlaceholder(title: string, task: number): ComponentType<SectionProps> {
-  function Placeholder({ mockState, account, bucket, prefix, selection }: SectionProps) {
-    return (
-      <div className="p-6" data-testid={`placeholder-${title}`}>
-        <h1 className="text-xl font-semibold">{title}</h1>
-        <p className="opacity-70">Placeholder - replaced by the view built in Task {task}.</p>
-        <dl className="mt-4 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt>mockState</dt>
-          <dd>{mockState}</dd>
-          <dt>account</dt>
-          <dd>{account?.label ?? '-'}</dd>
-          <dt>bucket</dt>
-          <dd>{bucket?.name ?? '-'}</dd>
-          <dt>prefix</dt>
-          <dd>{JSON.stringify(prefix)}</dd>
-          <dt>selection</dt>
-          <dd>{JSON.stringify(selection)}</dd>
-        </dl>
-      </div>
-    );
-  }
-  Placeholder.displayName = `${title}Placeholder`;
-  return Placeholder;
-}
-
-export const SettingsPlaceholder = makePlaceholder('Settings', 9);
