@@ -94,6 +94,7 @@
     "testConnection": "Test connection",
     "connectionOk": "Connection OK",
     "saveChanges": "Save changes",
+    "saved": "Account saved",
     "add": "Add account",
     "select": "Select account",
     "ariaAccount": "Account",

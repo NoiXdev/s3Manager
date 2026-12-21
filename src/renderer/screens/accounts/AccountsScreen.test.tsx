@@ -57,13 +57,23 @@ beforeEach(() => {
 
 function renderScreen() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(
+  const utils = render(
     <QueryClientProvider client={client}>
       <BrixProviders language="en">
         <AccountsScreen onAccountRemoved={onAccountRemoved} />
       </BrixProviders>
     </QueryClientProvider>,
   );
+  return { ...utils, client };
+}
+
+/** Everything the mutation cache still holds (variables and data of every mutation), as one string. */
+function retained(client: QueryClient): string {
+  return client
+    .getMutationCache()
+    .getAll()
+    .map((m) => JSON.stringify([m.state.variables ?? null, m.state.data ?? null]))
+    .join('\n');
 }
 
 const rowMenu = async (label: string, item: string) => {
@@ -392,5 +402,56 @@ describe('AccountsScreen import', () => {
     renderScreen();
     await loadFile();
     await waitFor(() => expect(notify.fromError).toHaveBeenCalledWith(t('transfer.loadFailed'), { code: 'IO', message: 'denied' }));
+  });
+});
+
+describe('AccountsScreen keeps no secret after a dialog closes', () => {
+  it('account dialog: neither the typed secret nor the test input stays in the mutation cache', async () => {
+    const { client } = renderScreen();
+    await userEvent.click(await screen.findByRole('button', { name: t('accounts.add') }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: t('accounts.label') }), 'x');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: t('accounts.accessKeyId') }), 'AK');
+    await userEvent.type(within(dialog).getByLabelText(t('accounts.secretAccessKey')), 'sk-SECRET');
+    await userEvent.click(within(dialog).getByRole('button', { name: t('accounts.testConnection') }));
+    await within(dialog).findByText(t('accounts.connectionOk'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(retained(client)).not.toContain('sk-SECRET'));
+    // and after a save settles
+    await userEvent.click(await screen.findByRole('button', { name: t('accounts.add') }));
+    const again = await screen.findByRole('dialog');
+    await userEvent.type(within(again).getByRole('textbox', { name: t('accounts.label') }), 'x');
+    await userEvent.type(within(again).getByRole('textbox', { name: t('accounts.accessKeyId') }), 'AK');
+    await userEvent.type(within(again).getByLabelText(t('accounts.secretAccessKey')), 'sk-SECRET2');
+    await userEvent.click(within(again).getByRole('button', { name: t('accounts.add') }));
+    await waitFor(() => expect(s3.accounts.create).toHaveBeenCalled());
+    await waitFor(() => expect(retained(client)).not.toContain('sk-SECRET2'));
+  });
+
+  it('export dialog: neither the password nor the exported string stays', async () => {
+    const { client } = renderScreen();
+    await rowMenu('Local MinIO', t('accounts.export'));
+    const dialog = await screen.findByRole('dialog', { name: t('transfer.exportTitle') });
+    await userEvent.type(within(dialog).getByLabelText(t('transfer.password')), 'pw-SECRET');
+    await userEvent.click(within(dialog).getByRole('button', { name: t('transfer.generate') }));
+    await within(dialog).findByLabelText(t('transfer.resultAria'));
+    await waitFor(() => expect(retained(client)).not.toContain('EXPORT-BLOB'));
+    expect(retained(client)).not.toContain('pw-SECRET');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(retained(client)).not.toContain('pw-SECRET');
+  });
+
+  it('import dialog: neither the pasted blob nor the password stays', async () => {
+    const { client } = renderScreen();
+    await userEvent.click(await screen.findByRole('button', { name: t('transfer.importAccounts') }));
+    const dialog = await screen.findByRole('dialog', { name: t('transfer.importTitle') });
+    await userEvent.click(within(dialog).getByRole('button', { name: t('transfer.loadFile') }));
+    await within(dialog).findByText(t('transfer.previewCount', { count: 2 }), undefined, { timeout: 3000 });
+    await waitFor(() => expect(retained(client)).not.toContain('plain:XYZ'));
+    await userEvent.click(within(dialog).getByRole('button', { name: t('transfer.import') }));
+    await waitFor(() => expect(s3.accounts.import).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(retained(client)).not.toContain('plain:XYZ');
   });
 });

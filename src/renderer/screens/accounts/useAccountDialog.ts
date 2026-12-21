@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { createElement, useCallback, useRef, useState, type ReactNode } from 'react';
 import { AccountDialogView } from '../../views/accounts/AccountDialogView';
 import type { AccountFormValue, TestState } from '../../views/types';
@@ -43,6 +44,7 @@ export function useAccountDialog({ onSaved }: { onSaved?(account: Account): void
   open(id?: string): void;
   dialog: ReactNode;
 } {
+  const { t } = useTranslation();
   const accounts = useAccounts();
   const create = useCreateAccount();
   const update = useUpdateAccount();
@@ -57,13 +59,23 @@ export function useAccountDialog({ onSaved }: { onSaved?(account: Account): void
   const edited = editedId !== undefined ? accounts.data?.find((a) => a.id === editedId) : undefined;
   const isOpen = target !== null && (editedId === undefined || edited !== undefined);
 
+  const { reset: resetCreate } = create;
+  const { reset: resetUpdate } = update;
+  const { reset: resetTest } = test;
+  // Mutation observers keep their last input (the secret); drop it whenever a dialog opens, closes or a call settles.
+  const forget = useCallback(() => {
+    resetCreate();
+    resetUpdate();
+    resetTest();
+  }, [resetCreate, resetUpdate, resetTest]);
+
   const close = useCallback(() => {
     session.current += 1;
     testing.current = false;
-    saving.current = false;
     setTestState('idle');
     setTarget(null);
-  }, []);
+    forget();
+  }, [forget]);
 
   const accountList = accounts.data;
   const open = useCallback(
@@ -72,47 +84,53 @@ export function useAccountDialog({ onSaved }: { onSaved?(account: Account): void
       if (id !== undefined && !accountList?.some((a) => a.id === id)) return;
       session.current += 1;
       testing.current = false;
-      saving.current = false;
       setTestState('idle');
       setTarget({ id });
+      forget();
     },
-    [accountList],
+    [accountList, forget],
   );
 
-  const onTest = (value: AccountFormValue) => {
+  const onTest = async (value: AccountFormValue) => {
     if (testing.current) return;
     testing.current = true;
     const mine = session.current;
     setTestState('testing');
-    test.mutate(toTestInput(editedId, value), {
-      onSuccess: () => {
-        if (mine !== session.current) return;
-        testing.current = false;
-        setTestState('ok');
-      },
-      onError: (error) => {
-        if (mine !== session.current) return;
-        testing.current = false;
-        setTestState({ error: humanErrorMessage(error) });
-      },
-    });
+    try {
+      await test.mutateAsync(toTestInput(editedId, value));
+      if (mine === session.current) setTestState('ok');
+    } catch (error) {
+      if (mine === session.current) setTestState({ error: humanErrorMessage(error) });
+    } finally {
+      if (mine === session.current) testing.current = false;
+      resetTest();
+    }
   };
 
-  const onSave = (value: AccountFormValue) => {
+  // `saving` follows the request, not the dialog: a reopened dialog cannot start a second save while one is in flight.
+  const onSave = async (value: AccountFormValue) => {
     if (saving.current) return;
     saving.current = true;
     const mine = session.current;
-    const done = (account: Account) => {
-      onSaved?.(account);
-      if (mine === session.current) close();
-    };
-    const failed = (error: unknown) => {
-      if (mine !== session.current) return;
+    try {
+      const account =
+        editedId !== undefined
+          ? await update.mutateAsync(toUpdateInput(editedId, value))
+          : await create.mutateAsync(toCreateInput(value));
+      if (mine === session.current) {
+        onSaved?.(account);
+        close();
+      } else {
+        // The user has moved on: tell them the account exists, but change no app state.
+        notify.success(t('accounts.saved'));
+      }
+    } catch (error) {
+      if (mine === session.current) notify.error(humanErrorMessage(error));
+    } finally {
       saving.current = false;
-      notify.error(humanErrorMessage(error));
-    };
-    if (editedId !== undefined) update.mutate(toUpdateInput(editedId, value), { onSuccess: done, onError: failed });
-    else create.mutate(toCreateInput(value), { onSuccess: done, onError: failed });
+      resetCreate();
+      resetUpdate();
+    }
   };
 
   const dialog = createElement(AccountDialogView, {
@@ -120,8 +138,8 @@ export function useAccountDialog({ onSaved }: { onSaved?(account: Account): void
     editing: edited !== undefined,
     initial: edited ? { ...toAccountVM(edited), accessKeyId: edited.accessKeyId, pathStyle: edited.forcePathStyle } : {},
     testState,
-    onTest,
-    onSave,
+    onTest: (value: AccountFormValue) => void onTest(value),
+    onSave: (value: AccountFormValue) => void onSave(value),
     onClose: close,
   });
 

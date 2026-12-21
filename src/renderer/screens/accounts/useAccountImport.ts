@@ -23,7 +23,7 @@ export function useAccountImport(): { open(): void; dialog: ReactNode } {
   const { t } = useTranslation();
   const existing = useAccounts();
   const importAccounts = useImportAccounts();
-  const { mutateAsync: previewAsync } = useImportPreview();
+  const { mutateAsync: previewAsync, reset: forgetPreview } = useImportPreview();
   const [isOpen, setIsOpen] = useState(false);
   const [blob, setBlob] = useState('');
   const [password, setPassword] = useState('');
@@ -33,6 +33,7 @@ export function useAccountImport(): { open(): void; dialog: ReactNode } {
   const [preview, setPreview] = useState<ImportPreview['accounts']>(null);
   const [duplicateMode, setDuplicateMode] = useState<DuplicateMode>('skip');
   const [importing, setImporting] = useState(false);
+  const { reset: forgetImport } = importAccounts;
   const session = useRef(0);
   const busy = useRef(false);
 
@@ -48,7 +49,9 @@ export function useAccountImport(): { open(): void; dialog: ReactNode } {
     setPreview(null);
     setDuplicateMode('skip');
     setImporting(false);
-  }, []);
+    forgetPreview(); // the observers keep the pasted data and password otherwise
+    forgetImport();
+  }, [forgetPreview, forgetImport]);
   const open = useCallback(() => reset(true), [reset]);
   const close = useCallback(() => reset(false), [reset]);
 
@@ -88,6 +91,7 @@ export function useAccountImport(): { open(): void; dialog: ReactNode } {
           setMessage(failureText(error));
         })
         .finally(() => {
+          forgetPreview();
           if (current) setChecking(false);
         });
     }, PREVIEW_DEBOUNCE_MS);
@@ -95,7 +99,7 @@ export function useAccountImport(): { open(): void; dialog: ReactNode } {
       current = false;
       clearTimeout(handle);
     };
-  }, [isOpen, blob, password, previewAsync, failureText]);
+  }, [isOpen, blob, password, previewAsync, forgetPreview, failureText]);
 
   const rows = useMemo<ImportPreviewRow[] | null>(() => {
     if (preview === null) return null;
@@ -137,6 +141,8 @@ export function useAccountImport(): { open(): void; dialog: ReactNode } {
         setImporting(false);
         setMessage(failureText(error));
       }
+    } finally {
+      forgetImport();
     }
   };
 

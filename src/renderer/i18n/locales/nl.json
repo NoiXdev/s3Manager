@@ -86,6 +86,7 @@
     "testConnection": "Verbinding testen",
     "connectionOk": "Verbinding OK",
     "saveChanges": "Wijzigingen opslaan",
+    "saved": "Account opgeslagen",
     "add": "Account toevoegen",
     "select": "Account selecteren",
     "ariaAccount": "Account",

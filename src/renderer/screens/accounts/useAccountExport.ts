@@ -13,6 +13,7 @@ export function useAccountExport(): { open(ids: string[]): void; dialog: ReactNo
   const [password, setPassword] = useState('');
   const [result, setResult] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  const { reset: forget } = exportAccounts;
   const session = useRef(0);
   const busy = useRef(false);
 
@@ -23,7 +24,8 @@ export function useAccountExport(): { open(ids: string[]): void; dialog: ReactNo
     setPassword('');
     setResult(null);
     setGenerating(false);
-  }, []);
+    forget(); // the observer keeps the password and the exported string otherwise
+  }, [forget]);
   const open = useCallback((accountIds: string[]) => reset(accountIds), [reset]);
   const close = useCallback(() => reset(null), [reset]);
 
@@ -35,8 +37,10 @@ export function useAccountExport(): { open(ids: string[]): void; dialog: ReactNo
     try {
       const blob = await exportAccounts.mutateAsync({ accountIds: ids, password: password || undefined });
       if (mine === session.current) setResult(blob);
+      forget();
     } catch (error) {
       if (mine === session.current) notify.error(humanErrorMessage(error));
+      forget();
     } finally {
       if (mine === session.current) {
         busy.current = false;

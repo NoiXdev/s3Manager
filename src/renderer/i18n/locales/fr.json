@@ -94,6 +94,7 @@
     "testConnection": "Tester la connexion",
     "connectionOk": "Connexion OK",
     "saveChanges": "Enregistrer les modifications",
+    "saved": "Compte enregistré",
     "add": "Ajouter un compte",
     "select": "Sélectionner un compte",
     "ariaAccount": "Compte",
