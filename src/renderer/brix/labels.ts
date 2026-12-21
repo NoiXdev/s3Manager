@@ -15,6 +15,9 @@ import deCombobox from '@noix-dev/brix-core/catalogues/de/combobox.json';
 import deCopy from '@noix-dev/brix-core/catalogues/de/copy.json';
 import deEmptyState from '@noix-dev/brix-core/catalogues/de/empty-state.json';
 import dePagination from '@noix-dev/brix-core/catalogues/de/pagination.json';
+import deNav from '@noix-dev/brix-core/catalogues/de/nav.json';
+import deSelect from '@noix-dev/brix-core/catalogues/de/select.json';
+import deFrames from '@noix-dev/brix-core/catalogues/de/frames.json';
 import frDialog from '@noix-dev/brix-core/catalogues/fr/dialog.json';
 import frConfirmDialog from '@noix-dev/brix-core/catalogues/fr/confirm-dialog.json';
 import frDataTable from '@noix-dev/brix-core/catalogues/fr/data-table.json';
@@ -31,11 +34,14 @@ import frCombobox from '@noix-dev/brix-core/catalogues/fr/combobox.json';
 import frCopy from '@noix-dev/brix-core/catalogues/fr/copy.json';
 import frEmptyState from '@noix-dev/brix-core/catalogues/fr/empty-state.json';
 import frPagination from '@noix-dev/brix-core/catalogues/fr/pagination.json';
+import frNav from '@noix-dev/brix-core/catalogues/fr/nav.json';
+import frSelect from '@noix-dev/brix-core/catalogues/fr/select.json';
+import frFrames from '@noix-dev/brix-core/catalogues/fr/frames.json';
 
 /**
  * Brix label slices per family, for the families the views draw plus the families those draw
  * (see "The families a family draws" in Brix docs/usage.md): data-table also needs
- * row-actions and table, pagination needs confirm-dialog. `tabs` has no words of its own.
+ * row-actions and table, pagination needs confirm-dialog, nav needs dialog (already loaded). `tabs` has no words of its own.
  * English is the built-in default and needs no slices.
  */
 const DE: Partial<UiLabels> = {
@@ -55,6 +61,9 @@ const DE: Partial<UiLabels> = {
   ...deCopy,
   ...deEmptyState,
   ...dePagination,
+  ...deNav,
+  ...deSelect,
+  ...deFrames,
 };
 
 const FR: Partial<UiLabels> = {
@@ -74,6 +83,9 @@ const FR: Partial<UiLabels> = {
   ...frCopy,
   ...frEmptyState,
   ...frPagination,
+  ...frNav,
+  ...frSelect,
+  ...frFrames,
 };
 
 export type BrixLanguage = 'en' | 'de' | 'fr';

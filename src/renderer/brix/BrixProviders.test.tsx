@@ -3,6 +3,10 @@ import { render, screen } from '@testing-library/react';
 import { ConfirmDialog } from '@noix-dev/brix-react';
 import fr from '@noix-dev/brix-core/catalogues/fr/confirm-dialog.json';
 import de from '@noix-dev/brix-core/catalogues/de/confirm-dialog.json';
+import deNav from '@noix-dev/brix-core/catalogues/de/nav.json';
+import frSelect from '@noix-dev/brix-core/catalogues/fr/select.json';
+import deTreeNav from '@noix-dev/brix-core/catalogues/de/tree-nav.json';
+import frTaskList from '@noix-dev/brix-core/catalogues/fr/task-list.json';
 import { BrixProviders } from './BrixProviders';
 import { brixLabels } from './labels';
 
@@ -44,5 +48,9 @@ describe('brixLabels', () => {
   it('merges family slices for de and fr', () => {
     expect(brixLabels('fr')).toMatchObject(fr);
     expect(brixLabels('de')).toMatchObject(de);
+  });
+  it('includes the shell families (nav, select, tree-nav, task-list)', () => {
+    expect(brixLabels('de')).toMatchObject({ ...deNav, ...deTreeNav });
+    expect(brixLabels('fr')).toMatchObject({ ...frSelect, ...frTaskList });
   });
 });

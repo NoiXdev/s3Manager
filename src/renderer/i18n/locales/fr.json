@@ -21,6 +21,12 @@
     "settings": "Paramètres",
     "accounts": "Comptes"
   },
+  "shell": {
+    "mainNav": "Navigation principale",
+    "account": "Compte",
+    "buckets": "Buckets",
+    "tasks": "Transferts"
+  },
   "app": {
     "title": "S3 Manager",
     "comingSoon": "Bientôt disponible",

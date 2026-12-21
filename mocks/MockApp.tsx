@@ -1,9 +1,11 @@
-import { useEffect, useState, type ComponentType } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import type { TreeNavRow } from '@noix-dev/brix-react';
 import i18n from '../src/renderer/i18n';
 import { applyMode, type AppearanceMode } from '../src/renderer/appearance';
 import { BrixProviders } from '../src/renderer/brix/BrixProviders';
-import type { MockState, Section } from '../src/renderer/views/types';
-import { accounts, buckets } from './fixtures';
+import { AppShellView } from '../src/renderer/views/shell/AppShellView';
+import type { MockState, Section, TaskVM } from '../src/renderer/views/types';
+import { accounts, buckets, entries, tasks as fixtureTasks } from './fixtures';
 import {
   AccountsPlaceholder,
   BucketSettingsPlaceholder,
@@ -32,12 +34,25 @@ const LANGUAGES = ['en', 'de', 'fr'] as const;
 const MODES: AppearanceMode[] = ['system', 'light', 'dark'];
 const MOCK_STATES: MockState[] = ['ready', 'empty', 'loading', 'error'];
 
+/** Tree keys are `bucket` for a bucket and `bucket/prefix/` for a folder. */
+function splitTreeKey(key: string): { bucket: string; prefix: string } {
+  const slash = key.indexOf('/');
+  return slash === -1 ? { bucket: key, prefix: '' } : { bucket: key.slice(0, slash), prefix: key.slice(slash + 1) };
+}
+
+const FINISHED: TaskVM['state'][] = ['done', 'failed', 'cancelled'];
+const TREE_LOAD_MS = 300;
+
 export function MockApp() {
   const [section, setSection] = useState<Section>('files');
   const [accountId, setAccountId] = useState(accounts[0].id);
   const [bucketName, setBucketName] = useState<string | null>(buckets[accounts[0].id][0]?.name ?? null);
   const [prefix, setPrefix] = useState('');
   const [selection, setSelection] = useState<string[]>([]);
+
+  const [loadedFolders, setLoadedFolders] = useState<Record<string, TreeNavRow[]>>({});
+  const pendingLoads = useRef(new Set<string>());
+  const [tasks, setTasks] = useState<TaskVM[]>(fixtureTasks);
 
   const [language, setLanguage] = useState<(typeof LANGUAGES)[number]>('en');
   const [mode, setMode] = useState<AppearanceMode>('system');
@@ -51,23 +66,93 @@ export function MockApp() {
   const bucket = buckets[accountId]?.find((b) => b.name === bucketName) ?? null;
   const View = SECTION_VIEWS[section];
 
+  const tree = useMemo(() => {
+    const rowsOf = (parentKey: string | null, source: TreeNavRow[]): TreeNavRow[] =>
+      source.flatMap((row) => [
+        { ...row, parentKey, unloaded: !(row.key in loadedFolders) },
+        ...rowsOf(row.key, loadedFolders[row.key] ?? []),
+      ]);
+    const top = (buckets[accountId] ?? []).map((b): TreeNavRow => ({ key: b.name, label: b.name }));
+    return rowsOf(null, top);
+  }, [accountId, loadedFolders]);
+
+  const changeAccount = (id: string) => {
+    setAccountId(id);
+    setBucketName(buckets[id]?.[0]?.name ?? null);
+    setPrefix('');
+    setSelection([]);
+    setLoadedFolders({});
+    pendingLoads.current.clear();
+  };
+  const changeBucket = (name: string | null) => {
+    setBucketName(name);
+    setPrefix('');
+    setSelection([]);
+  };
+  const changePrefix = (next: string) => {
+    setPrefix(next);
+    setSelection([]);
+  };
+  const selectTreeKey = (key: string) => {
+    const target = splitTreeKey(key);
+    setBucketName(target.bucket);
+    setPrefix(target.prefix);
+    setSelection([]);
+    setSection('files');
+  };
+  const loadTreeChildren = (key: string) => {
+    if (key in loadedFolders || pendingLoads.current.has(key)) return;
+    pendingLoads.current.add(key);
+    const { bucket: loadBucket, prefix: loadPrefix } = splitTreeKey(key);
+    setTimeout(() => {
+      pendingLoads.current.delete(key);
+      const children = entries(loadPrefix)
+        .filter((e) => e.kind === 'folder')
+        .map((e): TreeNavRow => ({ key: `${loadBucket}/${e.key}`, label: e.name.replace(/\/$/, '') }));
+      setLoadedFolders((prev) => ({ ...prev, [key]: children }));
+    }, TREE_LOAD_MS);
+  };
+  const patchTask = (id: string, patch: Partial<TaskVM>) =>
+    setTasks((prev) => prev.map((task) => (task.id === id ? { ...task, ...patch } : task)));
+  const taskHandlers = {
+    onCancel: (id: string) => patchTask(id, { state: 'cancelled' }),
+    onRetry: (id: string) => patchTask(id, { state: 'running', loaded: 0, error: undefined }),
+    onRemove: (id: string) => setTasks((prev) => prev.filter((task) => task.id !== id)),
+    onClearFinished: () => setTasks((prev) => prev.filter((task) => !FINISHED.includes(task.state))),
+  };
+
   return (
     <BrixProviders language={language}>
-      <View
-        mockState={mockState}
-        account={account}
-        bucket={bucket}
-        prefix={prefix}
-        selection={selection}
-        setSection={setSection}
-        setAccountId={setAccountId}
-        setBucketName={setBucketName}
-        setPrefix={setPrefix}
-        setSelection={setSelection}
-      />
+      <AppShellView
+        accounts={accounts}
+        accountId={accountId}
+        onAccountChange={changeAccount}
+        tree={tree}
+        currentTreeKey={bucketName ? (prefix ? `${bucketName}/${prefix}` : bucketName) : undefined}
+        onTreeSelect={selectTreeKey}
+        onTreeLoadChildren={loadTreeChildren}
+        onTreeDrop={(key, event) => console.info('[mock] tree drop', key, event)}
+        section={section}
+        onSectionChange={setSection}
+        tasks={tasks}
+        taskHandlers={taskHandlers}
+      >
+        <View
+          mockState={mockState}
+          account={account}
+          bucket={bucket}
+          prefix={prefix}
+          selection={selection}
+          setSection={setSection}
+          setAccountId={changeAccount}
+          setBucketName={changeBucket}
+          setPrefix={changePrefix}
+          setSelection={setSelection}
+        />
+      </AppShellView>
       <aside
         aria-label="Mock controls"
-        className="fixed right-3 bottom-3 z-50 flex flex-wrap items-center gap-3 rounded-lg border bg-[Canvas] p-2 text-xs text-[CanvasText] shadow-lg"
+        className="fixed right-3 top-3 z-50 flex flex-wrap items-center gap-3 rounded-lg border bg-[Canvas] p-2 text-xs text-[CanvasText] shadow-lg"
       >
         <label>
           Section{' '}
