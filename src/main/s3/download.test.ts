@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mockClient } from 'aws-sdk-client-mock';
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import { Readable } from 'node:stream';
-import { readFileSync, mkdtempSync, existsSync, writeFileSync, chmodSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, mkdtempSync, existsSync, writeFileSync, chmodSync, readdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { downloadObject } from './objects';
 
@@ -162,4 +162,68 @@ describe('downloadObject progress and cancel', () => {
       expect(readFileSync(dest, 'utf8')).toBe('old');
     },
   );
+});
+
+describe('downloadObject never destroys an existing file', () => {
+  const partFiles = (dir: string) => readdirSync(dir).filter((n) => n.endsWith('.part'));
+
+  it('keeps the original content and leaves no .part when cancelled mid-stream', async () => {
+    const c = new AbortController();
+    async function* body() {
+      yield chunks()[0];
+      await new Promise((res) => setTimeout(res, 20));
+      yield chunks()[1];
+      await new Promise(() => {});
+    }
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from(body()) as never, ContentLength: 3 * CHUNK });
+    const dest = tmpDest();
+    writeFileSync(dest, 'original');
+    const r = await downloadObject(new S3Client({}), {
+      bucket: 'b', key: 'k', destPath: dest, signal: c.signal, onProgress: () => c.abort(),
+    });
+    expect(r).toMatchObject({ ok: false, error: { code: 'Cancelled' } });
+    expect(readFileSync(dest, 'utf8')).toBe('original');
+    expect(partFiles(dirname(dest))).toEqual([]);
+  });
+
+  it('keeps the original content and leaves no .part on a stream error', async () => {
+    async function* body() {
+      yield chunks()[0];
+      throw new Error('boom');
+    }
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from(body()) as never });
+    const dest = tmpDest();
+    writeFileSync(dest, 'original');
+    const r = await downloadObject(new S3Client({}), { bucket: 'b', key: 'k', destPath: dest });
+    expect(r.ok).toBe(false);
+    expect(readFileSync(dest, 'utf8')).toBe('original');
+    expect(partFiles(dirname(dest))).toEqual([]);
+  });
+
+  it('replaces the existing file on success and leaves no .part', async () => {
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from([Buffer.from('new bytes')]) as never });
+    const dest = tmpDest();
+    writeFileSync(dest, 'original');
+    const r = await downloadObject(new S3Client({}), { bucket: 'b', key: 'k', destPath: dest });
+    expect(r).toEqual({ ok: true, data: { path: dest } });
+    expect(readFileSync(dest, 'utf8')).toBe('new bytes');
+    expect(partFiles(dirname(dest))).toEqual([]);
+  });
+
+  it('writes to a hidden .part sibling while streaming', async () => {
+    const seen: string[] = [];
+    const dest = tmpDest();
+    async function* body() {
+      yield Buffer.from('a');
+      await new Promise((res) => setTimeout(res, 10));
+      seen.push(...readdirSync(dirname(dest)));
+      yield Buffer.from('b');
+    }
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from(body()) as never });
+    const r = await downloadObject(new S3Client({}), { bucket: 'b', key: 'k', destPath: dest });
+    expect(r.ok).toBe(true);
+    expect(seen.some((n) => /^\.out\.bin\.[a-z0-9]+\.part$/.test(n))).toBe(true);
+    expect(seen).not.toContain('out.bin');
+    expect(readFileSync(dest, 'utf8')).toBe('ab');
+  });
 });

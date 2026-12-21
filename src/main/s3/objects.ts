@@ -12,9 +12,11 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Upload } from '@aws-sdk/lib-storage';
 import { ok, err, type Result } from '../shared/result';
 import { transformListing, type Listing } from './listTransform';
-import { createReadStream, createWriteStream } from 'node:fs';
+import { createReadStream, createWriteStream, constants as fsConstants } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
-import { rm } from 'node:fs/promises';
+import { rm, rename, access } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { basename, dirname, join } from 'node:path';
 import { Transform, type Readable } from 'node:stream';
 
 export function toErr(e: unknown): Result<never> {
@@ -233,19 +235,41 @@ export interface DownloadArgs {
   key: string;
   destPath: string;
   versionId?: string;
-  /** Aborts the download and removes the partial file; the result is code 'Cancelled'. */
+  /**
+   * Aborts the download; the result is code 'Cancelled'. Only the temp `.part` file is removed —
+   * an existing file at `destPath` is left untouched.
+   */
   signal?: AbortSignal;
   /** Monotonic byte counts; `total` is null when the response has no ContentLength. */
   onProgress?: (loaded: number, total: number | null) => void;
 }
 
+/** Hidden temp sibling of `destPath` that a download streams into before it is renamed into place. */
+export function partPathFor(destPath: string): string {
+  return join(dirname(destPath), `.${basename(destPath)}.${randomBytes(4).toString('hex')}.part`);
+}
+
+/** A rename would silently replace a read-only file; refuse like an in-place write would. */
+async function assertReplaceable(destPath: string): Promise<void> {
+  try {
+    await access(destPath, fsConstants.W_OK);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+  }
+}
+
+/**
+ * Streams an object to `destPath` via a temp `.part` sibling that is renamed onto `destPath` only once
+ * the whole body is written. A failure or cancel removes only the `.part`, so an existing file at
+ * `destPath` is never truncated or removed.
+ */
 export async function downloadObject(
   client: S3Client,
   args: DownloadArgs,
 ): Promise<Result<{ path: string }>> {
   const { signal } = args;
   if (signal?.aborted) return err('Cancelled', 'Download cancelled');
-  let opened = false;
+  let partPath: string | null = null;
   try {
     const out = await client.send(
       new GetObjectCommand({ Bucket: args.bucket, Key: args.key, VersionId: args.versionId }),
@@ -271,15 +295,17 @@ export async function downloadObject(
         cb(null, chunk);
       },
     });
-    const sink = createWriteStream(args.destPath);
-    sink.once('open', () => {
-      opened = true;
-    });
+    await assertReplaceable(args.destPath);
+    partPath = partPathFor(args.destPath);
+    const sink = createWriteStream(partPath, { flags: 'wx' });
     await pipeline(out.Body as Readable, counter, sink, signal ? { signal } : {});
+    if (signal?.aborted) throw Object.assign(new Error('Download cancelled'), { name: 'AbortError' });
+    await rename(partPath, args.destPath);
+    partPath = null;
     report();
     return ok({ path: args.destPath });
   } catch (e) {
-    if (opened) await rm(args.destPath, { force: true }).catch(() => undefined);
+    if (partPath) await rm(partPath, { force: true }).catch(() => undefined);
     if (signal?.aborted || (e as { name?: string })?.name === 'AbortError') {
       return err('Cancelled', 'Download cancelled');
     }
