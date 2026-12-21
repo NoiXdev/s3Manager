@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useTheme } from './useTheme';
-import { applyMode } from '../appearance';
+import { APPEARANCE_KEY, applyMode } from '../appearance';
 
 type Listener = (e: { matches: boolean }) => void;
 
@@ -62,9 +62,11 @@ describe('useTheme', () => {
     expect(mm.listenerCount()).toBe(0);
   });
 
-  it('treats an undefined preference as "system"', () => {
-    mockMatchMedia(true);
+  it('leaves the booted mode and its stored mirror untouched while preference is undefined', () => {
+    mockMatchMedia(false);
+    applyMode('dark');
     renderHook(() => useTheme(undefined));
     expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(localStorage.getItem(APPEARANCE_KEY)).toBe('dark');
   });
 });
