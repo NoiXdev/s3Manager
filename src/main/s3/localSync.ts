@@ -3,7 +3,7 @@ import { join, relative, resolve, sep, dirname } from 'node:path';
 import type { S3Client } from '@aws-sdk/client-s3';
 import { ok, type Result } from '../shared/result';
 import { diffListings, type SyncObject, type SyncOp } from './syncDiff';
-import { listAll, type Endpoint, type SyncPlan, type SyncResult, type SyncFailure, type SyncProgress } from './sync';
+import { listAll, type Endpoint, type SyncPlan, type SyncResult, type SyncFailure, type SyncProgressUpdate } from './sync';
 import { uploadObject, downloadObject, toErr } from './objects';
 import { runPool } from './pool';
 
@@ -101,7 +101,7 @@ export async function downloadOne(client: S3Client, args: LocalSyncArgs, op: Syn
 }
 
 export interface RunLocalSyncOptions {
-  onProgress?: (p: SyncProgress) => void;
+  onProgress?: (p: SyncProgressUpdate) => void;
   signal?: AbortSignal;
 }
 

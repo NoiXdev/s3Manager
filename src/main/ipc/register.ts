@@ -539,53 +539,61 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
     moveFolder(clientFor(a.accountId), { bucket: a.bucket, sourcePrefix: a.sourcePrefix, destPrefix: a.destPrefix }),
   );
 
-  let activeSync: AbortController | null = null;
+  // One sync run at a time (bucket or local); a new run supersedes the previous one.
+  // Cancel is by run id so a stale cancel can never hit a newer run.
+  let activeSync: { runId: string; controller: AbortController } | null = null;
+  const claimSyncSlot = (runId: string): AbortController => {
+    const controller = new AbortController();
+    activeSync?.controller.abort();
+    activeSync = { runId, controller };
+    return controller;
+  };
+  const releaseSyncSlot = (controller: AbortController): void => {
+    if (activeSync?.controller === controller) activeSync = null;
+  };
 
   h(CH.syncPlan, (a: { source: Endpoint; dest: Endpoint }) =>
     planSync(clientFor(a.source.accountId), clientFor(a.dest.accountId), a.source, a.dest),
   );
 
   ipcMain.handle(CH.syncRun, async (event, ...args) => {
-    const a = args[0] as { source: Endpoint; dest: Endpoint };
+    const a = args[0] as { source: Endpoint; dest: Endpoint; runId: string };
     const sender = (event as { sender: Sender }).sender;
-    const controller = new AbortController();
-    activeSync?.abort(); // a new run supersedes any still-running one (one run at a time)
-    activeSync = controller;
+    const controller = claimSyncSlot(a.runId);
     try {
       return await runSync(clientFor(a.source.accountId), clientFor(a.dest.accountId), a.source, a.dest, {
         sameAccount: a.source.accountId === a.dest.accountId,
         signal: controller.signal,
-        onProgress: (p) => safeSend(sender, SYNC_PROGRESS_CHANNEL, p),
+        onProgress: (p) => safeSend(sender, SYNC_PROGRESS_CHANNEL, { ...p, runId: a.runId }),
       });
     } catch (e) {
       return toErr(e);
     } finally {
-      if (activeSync === controller) activeSync = null;
+      releaseSyncSlot(controller);
     }
   });
 
-  h(CH.syncCancel, () => {
-    activeSync?.abort();
-    return ok(true as const);
+  h(CH.syncCancel, (a: { runId: string }) => {
+    if (activeSync?.runId !== a.runId) return ok({ cancelled: false });
+    activeSync.controller.abort();
+    return ok({ cancelled: true });
   });
 
   h(CH.localSyncPlan, (a: LocalSyncArgs) => planLocalSync(clientFor(a.remote.accountId), a));
 
   ipcMain.handle(CH.localSyncRun, async (event, ...args) => {
-    const a = args[0] as LocalSyncArgs;
+    const a = args[0] as LocalSyncArgs & { runId: string };
     const sender = (event as { sender: Sender }).sender;
-    const controller = new AbortController();
-    activeSync?.abort();
-    activeSync = controller;
+    const controller = claimSyncSlot(a.runId);
     try {
       return await runLocalSync(clientFor(a.remote.accountId), a, {
         signal: controller.signal,
-        onProgress: (p) => safeSend(sender, SYNC_PROGRESS_CHANNEL, p),
+        onProgress: (p) => safeSend(sender, SYNC_PROGRESS_CHANNEL, { ...p, runId: a.runId }),
       });
     } catch (e) {
       return toErr(e);
     } finally {
-      if (activeSync === controller) activeSync = null;
+      releaseSyncSlot(controller);
     }
   });
 

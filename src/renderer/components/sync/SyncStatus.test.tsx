@@ -49,7 +49,8 @@ describe('SyncStatus', () => {
     renderWithRun(onOpen);
     await userEvent.click(screen.getByRole('button', { name: 'start' }));
     expect(await screen.findByRole('button', { name: 'Listing…' })).toBeInTheDocument();
-    act(() => progressCb!({ phase: 'copying', copied: 3, total: 10, bytesCopied: 0, bytesTotal: 0, failed: 0 }));
+    const { runId } = (window.s3.runSync as ReturnType<typeof vi.fn>).mock.calls[0][0] as { runId: string };
+    act(() => progressCb!({ runId, phase: 'copying', copied: 3, total: 10, bytesCopied: 0, bytesTotal: 0, failed: 0 }));
     const status = screen.getByRole('button', { name: 'Syncing… 3/10' });
     await userEvent.click(status);
     expect(onOpen).toHaveBeenCalled();

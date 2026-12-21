@@ -158,10 +158,10 @@ export interface ApiMap {
   [CH.moveObject]: { args: [{ accountId: string; bucket: string; sourceKey: string; destKey: string }]; res: Result<{ key: string }> };
   [CH.moveFolder]: { args: [{ accountId: string; bucket: string; sourcePrefix: string; destPrefix: string }]; res: Result<{ count: number }> };
   [CH.syncPlan]: { args: [{ source: Endpoint; dest: Endpoint }]; res: Result<SyncPlan> };
-  [CH.syncRun]: { args: [{ source: Endpoint; dest: Endpoint }]; res: Result<SyncResult> };
-  [CH.syncCancel]: { args: []; res: Result<true> };
+  [CH.syncRun]: { args: [{ source: Endpoint; dest: Endpoint; runId: string }]; res: Result<SyncResult> };
+  [CH.syncCancel]: { args: [{ runId: string }]; res: Result<{ cancelled: boolean }> };
   [CH.localSyncPlan]: { args: [LocalSyncArgs]; res: Result<SyncPlan> };
-  [CH.localSyncRun]: { args: [LocalSyncArgs]; res: Result<SyncResult> };
+  [CH.localSyncRun]: { args: [LocalSyncArgs & { runId: string }]; res: Result<SyncResult> };
   [CH.selectDirectory]: { args: []; res: Result<string | null> };
   [CH.getSettings]: { args: []; res: Result<AppSettings> };
   [CH.setSettings]: { args: [Partial<AppSettings>]; res: Result<AppSettings> };

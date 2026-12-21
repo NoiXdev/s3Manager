@@ -618,10 +618,10 @@ describe('sync handlers', () => {
     expect(res.data.bytesToCopy).toBe(10);
   });
 
-  it('sync:cancel returns ok even when nothing is running', async () => {
+  it('sync:cancel returns cancelled: false when nothing is running', async () => {
     const { handlers } = buildHarness();
-    const res = (await handlers.get(CH.syncCancel)!()) as { ok: boolean; data: boolean };
-    expect(res).toEqual({ ok: true, data: true });
+    const res = await handlers.get(CH.syncCancel)!({ runId: 'x' });
+    expect(res).toEqual({ ok: true, data: { cancelled: false } });
   });
 });
 
@@ -1039,5 +1039,81 @@ describe('downloadMany handler', () => {
     expect(await pending).toMatchObject({ ok: false, error: { code: 'Cancelled' } });
     expect(existsSync(join(dir, 'c.txt'))).toBe(false);
     expect(await handlers.get(CH.transferCancel)!({ taskId: 'm2' })).toEqual({ ok: true, data: { cancelled: false } });
+  });
+});
+
+describe('sync run ids', () => {
+  async function setup() {
+    const h = buildHarness();
+    const created = (await h.handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    s3Mock.on(ListObjectsV2Command).callsFake(async (input: { Bucket: string }) => {
+      await gate;
+      return input.Bucket === 'src'
+        ? { Contents: [{ Key: 'a.txt', Size: 1, ETag: '"e"', LastModified: new Date() }], IsTruncated: false }
+        : { Contents: [], IsTruncated: false };
+    });
+    s3Mock.on(CopyObjectCommand).resolves({});
+    const ep = (bucket: string) => ({ accountId: created.data.id, bucket, prefix: '' });
+    const run = (runId: string) =>
+      h.handlers.get(CH.syncRun)!({ source: ep('src'), dest: ep('dst'), runId }) as Promise<{ ok: boolean; data: { copied: number; canceled: boolean } }>;
+    const cancel = (runId: string) => h.handlers.get(CH.syncCancel)!({ runId });
+    const tick = () => new Promise((r) => setTimeout(r, 20));
+    return { ...h, accountId: created.data.id, release, run, cancel, tick, ep };
+  }
+
+  it('cancelling a superseded run id does not cancel the newer run', async () => {
+    const { run, cancel, release, tick } = await setup();
+    const r1 = run('r1');
+    await tick();
+    const r2 = run('r2'); // supersedes r1
+    await tick();
+    expect(await cancel('r1')).toEqual({ ok: true, data: { cancelled: false } });
+    release();
+    expect((await r1).data.canceled).toBe(true);
+    const done2 = await r2;
+    expect(done2.data.canceled).toBe(false);
+    expect(done2.data.copied).toBe(1);
+  });
+
+  it('cancelling the current run id aborts it', async () => {
+    const { run, cancel, release, tick } = await setup();
+    const r2 = run('r2');
+    await tick();
+    expect(await cancel('r2')).toEqual({ ok: true, data: { cancelled: true } });
+    release();
+    expect((await r2).data.canceled).toBe(true);
+  });
+
+  it('cancel with an unknown run id reports cancelled: false', async () => {
+    const { cancel } = await setup();
+    expect(await cancel('nope')).toEqual({ ok: true, data: { cancelled: false } });
+  });
+
+  it('forwards progress events stamped with their runId', async () => {
+    const { run, release, progressEvents } = await setup();
+    release();
+    await run('r9');
+    const events = progressEvents.filter((e) => e.channel === SYNC_PROGRESS_CHANNEL);
+    expect(events.length).toBeGreaterThan(0);
+    expect(events.every((e) => (e.payload as { runId: string }).runId === 'r9')).toBe(true);
+  });
+
+  it('a local sync supersedes a running bucket sync', async () => {
+    const { run, release, tick, accountId, handlers } = await setup();
+    const r1 = run('r1');
+    await tick();
+    const dir = mkdtempSync(join(tmpdir(), 's3m-ls-'));
+    const l2 = handlers.get(CH.localSyncRun)!({
+      direction: 'upload', localPath: dir, remote: { accountId, bucket: 'dst', prefix: '' }, runId: 'l2',
+    }) as Promise<{ ok: boolean; data: { canceled: boolean } }>;
+    await tick();
+    expect(await handlers.get(CH.syncCancel)!({ runId: 'r1' })).toEqual({ ok: true, data: { cancelled: false } });
+    release();
+    expect((await r1).data.canceled).toBe(true);
+    expect((await l2).data.canceled).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { unwrap } from '../../lib/result';
 import { useToast } from '../ui/ToastProvider';
@@ -6,7 +6,7 @@ import type { SyncProgress, SyncResult } from '../../../main/s3/sync';
 import type { SyncEndpoints } from '../../hooks/useSync';
 import type { LocalSyncArgs } from '../../../main/s3/localSync';
 
-const LISTING: SyncProgress = { phase: 'listing', copied: 0, total: 0, bytesCopied: 0, bytesTotal: 0, failed: 0 };
+const LISTING = { phase: 'listing', copied: 0, total: 0, bytesCopied: 0, bytesTotal: 0, failed: 0 } as const;
 
 interface SyncRunContextValue {
   running: boolean;
@@ -26,42 +26,55 @@ export function SyncRunProvider({ children }: { children: ReactNode }) {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<SyncProgress | null>(null);
   const [result, setResult] = useState<SyncResult | null>(null);
+  // Id of the run this provider currently owns; events and results of any other run are stale.
+  const currentRunId = useRef<string | null>(null);
 
   useEffect(() => {
-    const unsubscribe = window.s3.onSyncProgress((p) => setProgress(p));
+    const unsubscribe = window.s3.onSyncProgress((p) => {
+      if (p.runId === currentRunId.current) setProgress(p);
+    });
     return () => { unsubscribe(); };
   }, []);
 
   const execute = useCallback(
-    async (runFn: () => Promise<SyncResult>): Promise<SyncResult> => {
+    async (runFn: (runId: string) => Promise<SyncResult>): Promise<SyncResult> => {
+      const runId = crypto.randomUUID();
+      currentRunId.current = runId;
       setRunning(true);
       setResult(null);
-      setProgress(LISTING);
+      setProgress({ ...LISTING, runId });
       try {
-        const r = await runFn();
+        const r = await runFn(runId);
+        if (currentRunId.current !== runId) return r; // superseded by a newer run: not ours to show
         setResult(r);
         show(r.canceled ? t('sync.toast.canceled') : t('sync.toast.synced', { count: r.copied }));
         return r;
       } catch (e) {
-        show((e as Error).message, 'error');
+        if (currentRunId.current === runId) show((e as Error).message, 'error');
         throw e;
       } finally {
-        setRunning(false);
-        setProgress(null);
+        if (currentRunId.current === runId) {
+          currentRunId.current = null;
+          setRunning(false);
+          setProgress(null);
+        }
       }
     },
     [show, t],
   );
 
   const runBucket = useCallback(
-    (args: SyncEndpoints) => execute(async () => unwrap(await window.s3.runSync(args))),
+    (args: SyncEndpoints) => execute(async (runId) => unwrap(await window.s3.runSync({ ...args, runId }))),
     [execute],
   );
   const runLocal = useCallback(
-    (args: LocalSyncArgs) => execute(async () => unwrap(await window.s3.localSyncRun(args))),
+    (args: LocalSyncArgs) => execute(async (runId) => unwrap(await window.s3.localSyncRun({ ...args, runId }))),
     [execute],
   );
-  const cancel = useCallback(() => { void window.s3.cancelSync(); }, []);
+  const cancel = useCallback(() => {
+    const runId = currentRunId.current;
+    if (runId) void window.s3.cancelSync({ runId });
+  }, []);
   const clearResult = useCallback(() => setResult(null), []);
 
   return (
