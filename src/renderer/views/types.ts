@@ -89,3 +89,10 @@ export interface CorsRuleVM {
   exposeHeaders: string[];
   maxAgeSeconds: number | null;
 }
+
+/** One side of a bucket sync: account, bucket and an optional key prefix. */
+export interface EndpointVM {
+  accountId: string | null;
+  bucket: string | null;
+  prefix: string;
+}

@@ -8,11 +8,11 @@ import type { MockState, Section, TaskVM } from '../src/renderer/views/types';
 import { accounts, buckets, entries, tasks as fixtureTasks } from './fixtures';
 import { BucketSettingsSection } from './BucketSettingsSection';
 import { FilesSection } from './FilesSection';
+import { SyncSection } from './SyncSection';
 import {
   AccountsPlaceholder,
   DashboardPlaceholder,
   SettingsPlaceholder,
-  SyncPlaceholder,
   type SectionProps,
 } from './placeholders';
 
@@ -24,7 +24,7 @@ const SECTION_VIEWS: Record<Section, ComponentType<SectionProps>> = {
   dashboard: DashboardPlaceholder,
   files: FilesSection,
   bucketSettings: BucketSettingsSection,
-  sync: SyncPlaceholder,
+  sync: SyncSection,
   accounts: AccountsPlaceholder,
   settings: SettingsPlaceholder,
 };
