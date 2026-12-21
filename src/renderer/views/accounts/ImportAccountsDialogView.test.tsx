@@ -83,6 +83,7 @@ describe('ImportAccountsDialogView', () => {
   it('shows the duplicate mode and warning only when some row exists', async () => {
     const props = setup({ blob: 'x', preview: PREVIEW });
     expect(screen.getByText(t('transfer.duplicateWarning', { count: 1 }))).toBeInTheDocument();
+    expect(i18n.getFixedT('en')('transfer.duplicateWarning', { count: 1 })).toBe('1 name already exists');
     await userEvent.click(screen.getByRole('radio', { name: t('transfer.duplicateReplace') }));
     expect(props.onDuplicateModeChange).toHaveBeenCalledWith('replace');
   });

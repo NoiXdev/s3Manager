@@ -112,3 +112,16 @@ Total: 106 keys.
 | `tasks.bulkPartlyFailed` | {{failed}} of {{total}} files could not be downloaded | Nie udało się pobrać plików: {{failed}} z {{total}} | {{failed}} van {{total}} bestanden konden niet worden gedownload | {{failed}} din {{total}} fișiere nu au putut fi descărcate |
 | `tasks.syncPartlyFailed` | Objects that could not be synced: {{count}} | Obiekty, których nie udało się zsynchronizować: {{count}} | Objecten die niet konden worden gesynchroniseerd: {{count}} | Obiecte care nu au putut fi sincronizate: {{count}} |
 | `tasks.syncBusy` | Another sync is running | Trwa inna synchronizacja | Er loopt al een andere synchronisatie | O altă sincronizare este în curs |
+
+## Changed after the close-out
+
+Existing keys reworded, and `transfer.duplicateWarning` split into plural forms. Empty cells: that plural form does not exist in the language.
+
+| Key | en | pl | nl | ro |
+|-----|----|----|----|----|
+| `settings.linkExpiryHelp` | Applies to "Copy URL" links generated from the object details panel. | Dotyczy linków „Kopiuj URL” generowanych w panelu szczegółów obiektu. | Geldt voor "URL kopiëren"-links die in het detailpaneel van een object worden gegenereerd. | Se aplică linkurilor „Copiază URL” generate din panoul de detalii al unui obiect. |
+| `settings.appearanceHelp` | Choose how S3 Manager looks. "System" follows your OS appearance. | Wybierz wygląd S3 Manager. „System” podąża za wyglądem systemu operacyjnego. | Kies hoe S3 Manager eruitziet. "Systeem" volgt de weergave van je besturingssysteem. | Alege cum arată S3 Manager. „System” urmează aspectul sistemului de operare. |
+| `transfer.duplicateWarning_one` | {{count}} name already exists | {{count}} nazwa już istnieje | {{count}} naam bestaat al | {{count}} nume există deja |
+| `transfer.duplicateWarning_few` |  | {{count}} nazwy już istnieją |  | {{count}} nume există deja |
+| `transfer.duplicateWarning_many` |  | {{count}} nazw już istnieje |  |  |
+| `transfer.duplicateWarning_other` | {{count}} names already exist | {{count}} nazwy już istnieje | {{count}} namen bestaan al | {{count}} de nume există deja |
