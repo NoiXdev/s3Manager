@@ -48,6 +48,13 @@ describe('navReducer', () => {
     const s = navReducer({ ...deep, openKey: 'x/ab' }, { type: 'keysGone', keys: ['x/a'] });
     expect(s.openKey).toBe('x/ab');
   });
+  it('keysGone drops selected keys under a gone folder', () => {
+    const s = navReducer(
+      { ...deep, openKey: null, selectedKeys: ['x/', 'x/a.txt', 'xy/b.txt', 'y.txt'] },
+      { type: 'keysGone', keys: ['x/'] },
+    );
+    expect(s.selectedKeys).toEqual(['xy/b.txt', 'y.txt']);
+  });
   it('openBucketSettings opens the cors tab and keeps the account', () => {
     const s = navReducer({ ...deep, bucketTab: 'versioning' }, { type: 'openBucketSettings', bucket: 'b2' });
     expect(s).toMatchObject({ accountId: 'a', bucket: 'b2', section: 'bucketSettings', bucketTab: 'cors' });

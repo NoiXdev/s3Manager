@@ -83,11 +83,10 @@ export function navReducer(state: NavState, action: NavAction): NavState {
     case 'accountRemoved':
       return state.accountId === action.accountId ? switchAccount(state, null) : state;
     case 'keysGone': {
-      const gone = new Set(action.keys);
-      const selectedKeys = state.selectedKeys.filter((k) => !gone.has(k));
-      const openGone =
-        state.openKey !== null &&
-        action.keys.some((k) => state.openKey === k || (k.endsWith('/') && state.openKey!.startsWith(k)));
+      const isGone = (key: string) =>
+        action.keys.some((k) => key === k || (k.endsWith('/') && key.startsWith(k)));
+      const selectedKeys = state.selectedKeys.filter((k) => !isGone(k));
+      const openGone = state.openKey !== null && isGone(state.openKey);
       if (selectedKeys.length === state.selectedKeys.length && !openGone) return state;
       return { ...state, selectedKeys, openKey: openGone ? null : state.openKey };
     }

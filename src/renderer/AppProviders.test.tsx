@@ -1,18 +1,26 @@
-import { describe, it, expect } from 'vitest';
+import type { ReactNode } from 'react';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import i18n from './i18n';
 import { AppProviders } from './AppProviders';
 
-function Probe() {
-  return <span data-testid="probe">child</span>;
-}
+vi.mock('./brix/BrixProviders', () => ({
+  BrixProviders: ({ language, children }: { language: string; children: ReactNode }) => (
+    <div data-testid="brix" data-lang={language}>{children}</div>
+  ),
+}));
 
 describe('AppProviders', () => {
-  it('renders children and survives a language change', async () => {
-    render(<AppProviders><Probe /></AppProviders>);
-    expect(screen.getByTestId('probe')).toBeInTheDocument();
-    await act(async () => { await i18n.changeLanguage('de'); });
-    expect(screen.getByTestId('probe')).toBeInTheDocument();
+  it('passes the current i18n language to Brix and follows changes', async () => {
     await act(async () => { await i18n.changeLanguage('en'); });
+    render(<AppProviders><span>child</span></AppProviders>);
+    expect(screen.getByTestId('brix')).toHaveAttribute('data-lang', 'en');
+    expect(screen.getByText('child')).toBeInTheDocument();
+    try {
+      await act(async () => { await i18n.changeLanguage('de'); });
+      expect(screen.getByTestId('brix')).toHaveAttribute('data-lang', 'de');
+    } finally {
+      await act(async () => { await i18n.changeLanguage('en'); });
+    }
   });
 });
