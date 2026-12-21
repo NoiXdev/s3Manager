@@ -251,7 +251,8 @@
     "open": "Ouvrir",
     "tableLabel": "Contenu de {{location}}",
     "selectionActions": "Actions sur la sélection",
-    "folderEmptyHint": "Déposez des fichiers ici ou téléversez-les."
+    "folderEmptyHint": "Déposez des fichiers ici ou téléversez-les.",
+    "detailLabel": "Détails"
   },
   "cors": {
     "title": "Configuration CORS",

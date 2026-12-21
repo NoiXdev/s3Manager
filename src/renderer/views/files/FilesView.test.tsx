@@ -85,8 +85,12 @@ function fakeTransfer() {
   };
 }
 
+/** The table row whose name is `text` (a drag also pictures the name in its preview chip). */
 function rowOf(text: string): HTMLElement {
-  const row = screen.getByText(text).closest('tr');
+  const row = screen
+    .getAllByText(text)
+    .map((el) => el.closest('tr'))
+    .find((tr): tr is HTMLTableRowElement => tr !== null);
   if (!row) throw new Error(`no row for ${text}`);
   return row;
 }
@@ -196,5 +200,68 @@ describe('FilesView', () => {
   it('asks to select a bucket when none is chosen', () => {
     renderFiles({ bucket: null, entries: [] });
     expect(screen.getByText('Select a bucket')).toBeInTheDocument();
+  });
+
+  it('lays out the detail beside the table when given', () => {
+    renderFiles({ detail: <div>Detail</div> });
+    const aside = screen.getByRole('complementary', { name: 'Details' });
+    expect(within(aside).getByText('Detail')).toBeInTheDocument();
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(aside.contains(screen.getByRole('table'))).toBe(false);
+  });
+
+  it('draws no detail column without a detail', () => {
+    renderFiles();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+  });
+
+  it('moves rows dropped on an ancestor crumb, and not on the current crumb', () => {
+    const { props } = renderFiles({ prefix: 'docs/', entries: [object('docs/guide.md')] });
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
+
+    const current = within(trail).getByText('docs');
+    const toCurrent = fakeTransfer();
+    fireEvent.dragStart(rowOf('guide.md'), { dataTransfer: toCurrent });
+    fireEvent.dragEnter(current, { dataTransfer: toCurrent });
+    expect(fireEvent.dragOver(current, { dataTransfer: toCurrent })).toBe(true); // not taken
+    fireEvent.drop(current, { dataTransfer: toCurrent });
+    fireEvent.dragEnd(rowOf('guide.md'), { dataTransfer: toCurrent });
+    expect(props.onMove).not.toHaveBeenCalled();
+
+    const parent = within(trail).getByRole('link', { name: 'prod-logs' });
+    const toParent = fakeTransfer();
+    fireEvent.dragStart(rowOf('guide.md'), { dataTransfer: toParent });
+    fireEvent.dragEnter(parent, { dataTransfer: toParent });
+    expect(fireEvent.dragOver(parent, { dataTransfer: toParent })).toBe(false); // taken
+    fireEvent.drop(parent, { dataTransfer: toParent });
+    expect(props.onMove).toHaveBeenCalledWith(['docs/guide.md'], '');
+  });
+
+  it('does not move a folder onto itself', () => {
+    const { props } = renderFiles();
+    const transfer = fakeTransfer();
+    fireEvent.dragStart(rowOf('über/'), { dataTransfer: transfer });
+    const self = rowOf('über/');
+    fireEvent.dragEnter(self, { dataTransfer: transfer });
+    fireEvent.dragOver(self, { dataTransfer: transfer });
+    fireEvent.drop(self, { dataTransfer: transfer });
+    expect(props.onMove).not.toHaveBeenCalled();
+  });
+
+  it('asks for the next page only while there is more', () => {
+    const few = rootEntries;
+    const { props, unmount } = renderFiles({ entries: few, hasMore: true });
+    expect(props.onEndReached).toHaveBeenCalled();
+    unmount();
+    const { props: done } = renderFiles({ entries: few, hasMore: false });
+    expect(done.onEndReached).not.toHaveBeenCalled();
+  });
+
+  it('shows the loading row and no entries for state "loading"', () => {
+    const { props } = renderFiles({ state: 'loading', hasMore: true });
+    expect(screen.getAllByText('Loading data…').length).toBeGreaterThan(0);
+    expect(screen.queryByText('README.md')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'This folder is empty' })).not.toBeInTheDocument();
+    expect(props.onEndReached).not.toHaveBeenCalled();
   });
 });

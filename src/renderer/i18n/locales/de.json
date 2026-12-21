@@ -251,7 +251,8 @@
     "open": "Öffnen",
     "tableLabel": "Inhalt von {{location}}",
     "selectionActions": "Aktionen für die Auswahl",
-    "folderEmptyHint": "Dateien hier ablegen oder hochladen."
+    "folderEmptyHint": "Dateien hier ablegen oder hochladen.",
+    "detailLabel": "Details"
   },
   "cors": {
     "title": "CORS-Konfiguration",

@@ -251,7 +251,8 @@
     "open": "Open",
     "tableLabel": "Contents of {{location}}",
     "selectionActions": "Selection actions",
-    "folderEmptyHint": "Drop files here or upload them."
+    "folderEmptyHint": "Drop files here or upload them.",
+    "detailLabel": "Details"
   },
   "cors": {
     "title": "CORS configuration",

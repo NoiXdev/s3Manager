@@ -7,7 +7,6 @@ import {
   DataTable,
   DropArea,
   EmptyState,
-  FrameListDetail,
   PageHeader,
   SplitButton,
   type BreadcrumbItem,
@@ -109,9 +108,12 @@ export function FilesView({
 
   /** Desktop files dropped on a target: read them now (the transfer empties after the handler), hand them on. */
   const dropFilesFrom = (event: DragEvent, targetPrefix: string) => {
-    void readDroppedFiles(event, { folders: true }).then((dropped) => {
-      if (dropped.files.length > 0) onDropFiles(dropped.files, targetPrefix);
-    });
+    readDroppedFiles(event, { folders: true })
+      .then((dropped) => {
+        if (dropped.files.length > 0) onDropFiles(dropped.files, targetPrefix);
+      })
+      // The view has no error channel; phase 2 decides how a failed read is shown.
+      .catch((error: unknown) => console.error('Reading dropped files failed', error));
   };
 
   const openEntry = (entry: EntryVM) => (entry.kind === 'folder' ? onNavigate(entry.key) : onOpen(entry));
@@ -140,11 +142,17 @@ export function FilesView({
     else dropFilesFrom(event, String(key));
   };
 
+  /** Entries all live in `prefix`, so moving them to the current crumb would change nothing. */
+  const crumbTakes = (index: number, event: DragEvent): boolean => {
+    if (dragHasFiles(event)) return true;
+    return draggedEntryKeys(event) !== null && crumbs[index].prefix !== prefix;
+  };
+
   const onCrumbDrop = ({ index, event }: { index: number; event: DragEvent }) => {
     const target = crumbs[index].prefix;
     const keys = draggedEntryKeys(event);
-    if (keys !== null) onMove(keys, target);
-    else dropFilesFrom(event, target);
+    if (keys === null) dropFilesFrom(event, target);
+    else if (target !== prefix) onMove(keys, target);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -244,7 +252,7 @@ export function FilesView({
               const index = crumbItems.findIndex((item) => item.to === to);
               if (index !== -1) onNavigate(crumbs[index].prefix);
             }}
-            canDrop={(_item, _index, event) => dragHasFiles(event) || draggedEntryKeys(event) !== null}
+            canDrop={(_item, index, event) => crumbTakes(index, event)}
             onCrumbDrop={onCrumbDrop}
           />
         }
@@ -274,15 +282,14 @@ export function FilesView({
       {detail === undefined ? (
         list
       ) : (
-        <FrameListDetail
-          className="min-h-0 flex-1"
-          open
-          resizable
-          listSize="lg"
-          listLabel={t('files.tableLabel', { location })}
-          list={list}
-          detail={detail}
-        />
+        // A plain two-column grid, not Brix FrameListDetail: that frame caps the list at 480px,
+        // the wrong shape for a wide file table (ruling R6; inspector frame: NoiXdev/noix-brix#159).
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="flex min-h-0 min-w-0 flex-col">{list}</div>
+          <aside aria-label={t('files.detailLabel')} className="border-border min-h-0 overflow-y-auto border-s">
+            {detail}
+          </aside>
+        </div>
       )}
     </div>
   );
