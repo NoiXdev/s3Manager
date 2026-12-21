@@ -41,7 +41,6 @@ function makePlaceholder(title: string, task: number): ComponentType<SectionProp
 }
 
 export const DashboardPlaceholder = makePlaceholder('Dashboard', 8);
-export const FilesPlaceholder = makePlaceholder('Files', 6);
 export const BucketSettingsPlaceholder = makePlaceholder('Bucket settings', 7);
 export const SyncPlaceholder = makePlaceholder('Sync', 7);
 export const AccountsPlaceholder = makePlaceholder('Accounts', 8);

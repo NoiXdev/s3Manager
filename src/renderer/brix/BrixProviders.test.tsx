@@ -7,6 +7,14 @@ import deNav from '@noix-dev/brix-core/catalogues/de/nav.json';
 import frSelect from '@noix-dev/brix-core/catalogues/fr/select.json';
 import deTreeNav from '@noix-dev/brix-core/catalogues/de/tree-nav.json';
 import frTaskList from '@noix-dev/brix-core/catalogues/fr/task-list.json';
+import deSplitButton from '@noix-dev/brix-core/catalogues/de/split-button.json';
+import frSplitButton from '@noix-dev/brix-core/catalogues/fr/split-button.json';
+import frDropArea from '@noix-dev/brix-core/catalogues/fr/drop-area.json';
+import frBreadcrumbs from '@noix-dev/brix-core/catalogues/fr/breadcrumbs.json';
+import frEmptyState from '@noix-dev/brix-core/catalogues/fr/empty-state.json';
+import frDataTable from '@noix-dev/brix-core/catalogues/fr/data-table.json';
+import frRowActions from '@noix-dev/brix-core/catalogues/fr/row-actions.json';
+import frTable from '@noix-dev/brix-core/catalogues/fr/table.json';
 import { BrixProviders } from './BrixProviders';
 import { brixLabels } from './labels';
 
@@ -52,5 +60,17 @@ describe('brixLabels', () => {
   it('includes the shell families (nav, select, tree-nav, task-list)', () => {
     expect(brixLabels('de')).toMatchObject({ ...deNav, ...deTreeNav });
     expect(brixLabels('fr')).toMatchObject({ ...frSelect, ...frTaskList });
+  });
+  it('includes the files families (data-table, row-actions, table, drop-area, breadcrumbs, empty-state, split-button)', () => {
+    expect(brixLabels('de')).toMatchObject(deSplitButton);
+    expect(brixLabels('fr')).toMatchObject({
+      ...frDataTable,
+      ...frRowActions,
+      ...frTable,
+      ...frDropArea,
+      ...frBreadcrumbs,
+      ...frEmptyState,
+      ...frSplitButton,
+    });
   });
 });

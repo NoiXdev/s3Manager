@@ -1,0 +1,200 @@
+import { useState } from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { BrixProviders } from '../../brix/BrixProviders';
+import type { EntryVM } from '../types';
+import { FilesView, type FilesViewProps } from './FilesView';
+
+function object(key: string, size = 1_024): EntryVM {
+  return {
+    key,
+    name: key.slice(key.lastIndexOf('/') + 1),
+    kind: 'object',
+    size,
+    lastModified: '2026-01-15T08:30:00.000Z',
+  };
+}
+
+function folder(key: string): EntryVM {
+  const trimmed = key.slice(0, -1);
+  return { key, name: trimmed.slice(trimmed.lastIndexOf('/') + 1) + '/', kind: 'folder', size: null, lastModified: null };
+}
+
+const rootEntries: EntryVM[] = [
+  folder('über/'),
+  folder('docs/'),
+  object('Quartalsbericht Q3 (final).pdf', 2_480_113),
+  object('README.md'),
+  object('notes with spaces.txt'),
+];
+
+function baseProps(overrides: Partial<FilesViewProps> = {}): FilesViewProps {
+  return {
+    bucket: 'prod-logs',
+    prefix: '',
+    entries: rootEntries,
+    state: 'ready',
+    hasMore: false,
+    loadingMore: false,
+    onEndReached: vi.fn(),
+    sort: null,
+    onSortChange: vi.fn(),
+    selectedKeys: [],
+    onSelectedKeysChange: vi.fn(),
+    onOpen: vi.fn(),
+    onNavigate: vi.fn(),
+    onDropFiles: vi.fn(),
+    onMove: vi.fn(),
+    onAction: vi.fn(),
+    ...overrides,
+  };
+}
+
+function renderFiles(overrides: Partial<FilesViewProps> = {}) {
+  const props = baseProps(overrides);
+  const utils = render(
+    <BrixProviders language="en">
+      <FilesView {...props} />
+    </BrixProviders>,
+  );
+  return { props, ...utils };
+}
+
+/** Owns the selection the way the container will, so clicks on the boxes take effect. */
+function SelectingFiles(props: FilesViewProps) {
+  const [selected, setSelected] = useState<string[]>([]);
+  return <FilesView {...props} selectedKeys={selected} onSelectedKeysChange={setSelected} />;
+}
+
+/** A DataTransfer stand-in that keeps what a drag writes, for jsdom. */
+function fakeTransfer() {
+  const data = new Map<string, string>();
+  return {
+    get types() {
+      return [...data.keys()];
+    },
+    items: [],
+    files: [],
+    dropEffect: 'none',
+    effectAllowed: 'all',
+    setData: (type: string, value: string) => void data.set(type, value),
+    getData: (type: string) => data.get(type) ?? '',
+    clearData: () => data.clear(),
+    setDragImage: () => undefined,
+  };
+}
+
+function rowOf(text: string): HTMLElement {
+  const row = screen.getByText(text).closest('tr');
+  if (!row) throw new Error(`no row for ${text}`);
+  return row;
+}
+
+describe('FilesView', () => {
+  it('shows the bucket and each prefix level as crumbs, and a crumb navigates to its prefix', async () => {
+    const { props } = renderFiles({ prefix: 'logs/2026/', entries: [object('logs/2026/a.log')] });
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(trail).getByRole('link', { name: 'prod-logs' })).toBeInTheDocument();
+    expect(within(trail).getByRole('link', { name: 'logs' })).toBeInTheDocument();
+    expect(within(trail).getByText('2026')).toHaveAttribute('aria-current', 'page');
+
+    await userEvent.click(within(trail).getByRole('link', { name: 'logs' }));
+    expect(props.onNavigate).toHaveBeenCalledWith('logs/');
+    await userEvent.click(within(trail).getByRole('link', { name: 'prod-logs' }));
+    expect(props.onNavigate).toHaveBeenLastCalledWith('');
+  });
+
+  it('keeps crumbs with unicode, spaces and + unchanged', async () => {
+    const { props } = renderFiles({ prefix: 'über/a b+c/d/', entries: [] });
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    await userEvent.click(within(trail).getByRole('link', { name: 'a b+c' }));
+    expect(props.onNavigate).toHaveBeenCalledWith('über/a b+c/');
+  });
+
+  it('draws only a window of the rows for 5,000 entries', () => {
+    const many = Array.from({ length: 5000 }, (_, i) => object(`logs/app-${String(i).padStart(5, '0')}.log`));
+    const { container } = renderFiles({ prefix: 'logs/', entries: many, hasMore: false });
+    expect(container.querySelectorAll('tr').length).toBeLessThan(200);
+  });
+
+  it('shows Download, Move and Delete for a selection of two rows', async () => {
+    const props = baseProps();
+    render(
+      <BrixProviders language="en">
+        <SelectingFiles {...props} />
+      </BrixProviders>,
+    );
+    expect(screen.queryByRole('button', { name: 'Download' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select README.md' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select notes with spaces.txt' }));
+
+    const bar = screen.getByRole('group', { name: 'Selection actions' });
+    expect(within(bar).getByRole('button', { name: 'Move…' })).toBeInTheDocument();
+    expect(within(bar).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    await userEvent.click(within(bar).getByRole('button', { name: 'Download' }));
+    expect(props.onAction).toHaveBeenCalledWith('download', ['README.md', 'notes with spaces.txt']);
+  });
+
+  it('navigates into a folder row and opens an object row when activated', async () => {
+    const { props } = renderFiles();
+    await userEvent.click(screen.getByText('über/'));
+    expect(props.onNavigate).toHaveBeenCalledWith('über/');
+    await userEvent.click(screen.getByText('README.md'));
+    expect(props.onOpen).toHaveBeenCalledWith(rootEntries[3]);
+  });
+
+  it('asks for a refresh on F5', () => {
+    const { props } = renderFiles();
+    const event = fireEvent.keyDown(screen.getByText('README.md'), { key: 'F5' });
+    expect(event).toBe(false); // default prevented
+    expect(props.onAction).toHaveBeenCalledWith('refresh', []);
+  });
+
+  it('renders the key "Quartalsbericht Q3 (final).pdf" verbatim', () => {
+    renderFiles();
+    expect(screen.getByText('Quartalsbericht Q3 (final).pdf')).toBeInTheDocument();
+  });
+
+  it('renders an empty state with an upload action for state "empty"', async () => {
+    const { props } = renderFiles({ state: 'empty', entries: [] });
+    expect(screen.getByRole('heading', { name: 'This folder is empty' })).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('files-empty-upload'));
+    expect(props.onAction).toHaveBeenCalledWith('upload', []);
+  });
+
+  it('renders an error state whose retry asks for a refresh', async () => {
+    const { props } = renderFiles({ state: 'error', entries: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(props.onAction).toHaveBeenCalledWith('refresh', []);
+  });
+
+  it('sends the header actions through onAction', async () => {
+    const { props } = renderFiles({ prefix: 'docs/', entries: [object('docs/guide.md')] });
+    await userEvent.click(screen.getByRole('button', { name: 'Upload files' }));
+    expect(props.onAction).toHaveBeenCalledWith('upload', []);
+    await userEvent.click(screen.getByRole('button', { name: 'New folder' }));
+    expect(props.onAction).toHaveBeenCalledWith('newFolder', []);
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(props.onAction).toHaveBeenCalledWith('refresh', []);
+    await userEvent.click(screen.getByRole('button', { name: 'Bucket settings' }));
+    expect(props.onAction).toHaveBeenCalledWith('bucketSettings', []);
+  });
+
+  it('moves a dragged row onto a folder row, keys unchanged', () => {
+    const { props } = renderFiles();
+    const transfer = fakeTransfer();
+    fireEvent.dragStart(rowOf('Quartalsbericht Q3 (final).pdf'), { dataTransfer: transfer });
+    const target = rowOf('über/');
+    fireEvent.dragEnter(target, { dataTransfer: transfer });
+    fireEvent.dragOver(target, { dataTransfer: transfer });
+    fireEvent.drop(target, { dataTransfer: transfer });
+    expect(props.onMove).toHaveBeenCalledWith(['Quartalsbericht Q3 (final).pdf'], 'über/');
+  });
+
+  it('asks to select a bucket when none is chosen', () => {
+    renderFiles({ bucket: null, entries: [] });
+    expect(screen.getByText('Select a bucket')).toBeInTheDocument();
+  });
+});

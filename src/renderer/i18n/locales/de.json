@@ -241,7 +241,17 @@
       "heading": "Uploads",
       "clearFinished": "Abgeschlossene entfernen",
       "error": "Fehler"
-    }
+    },
+    "upload": "Dateien hochladen",
+    "uploadFolder": "Ordner hochladen",
+    "refresh": "Aktualisieren",
+    "bucketSettings": "Bucket-Einstellungen",
+    "download": "Herunterladen",
+    "move": "Verschieben…",
+    "open": "Öffnen",
+    "tableLabel": "Inhalt von {{location}}",
+    "selectionActions": "Aktionen für die Auswahl",
+    "folderEmptyHint": "Dateien hier ablegen oder hochladen."
   },
   "cors": {
     "title": "CORS-Konfiguration",

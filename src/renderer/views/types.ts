@@ -43,3 +43,6 @@ export type Section =
 
 /** Dev-bar toggle for the mock app; views receive it as the `mockState` prop. */
 export type MockState = 'ready' | 'empty' | 'loading' | 'error';
+
+/** A file dropped from the desktop, with its `/`-separated path (the dropped folder's name first). Brix DropArea's type. */
+export type { DroppedFile } from '@noix-dev/brix-core';

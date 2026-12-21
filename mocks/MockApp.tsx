@@ -6,11 +6,11 @@ import { BrixProviders } from '../src/renderer/brix/BrixProviders';
 import { AppShellView } from '../src/renderer/views/shell/AppShellView';
 import type { MockState, Section, TaskVM } from '../src/renderer/views/types';
 import { accounts, buckets, entries, tasks as fixtureTasks } from './fixtures';
+import { FilesSection } from './FilesSection';
 import {
   AccountsPlaceholder,
   BucketSettingsPlaceholder,
   DashboardPlaceholder,
-  FilesPlaceholder,
   SettingsPlaceholder,
   SyncPlaceholder,
   type SectionProps,
@@ -22,7 +22,7 @@ import {
  */
 const SECTION_VIEWS: Record<Section, ComponentType<SectionProps>> = {
   dashboard: DashboardPlaceholder,
-  files: FilesPlaceholder,
+  files: FilesSection,
   bucketSettings: BucketSettingsPlaceholder,
   sync: SyncPlaceholder,
   accounts: AccountsPlaceholder,

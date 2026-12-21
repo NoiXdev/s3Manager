@@ -241,7 +241,17 @@
       "heading": "Uploads",
       "clearFinished": "Clear finished",
       "error": "error"
-    }
+    },
+    "upload": "Upload files",
+    "uploadFolder": "Upload folder",
+    "refresh": "Refresh",
+    "bucketSettings": "Bucket settings",
+    "download": "Download",
+    "move": "Move…",
+    "open": "Open",
+    "tableLabel": "Contents of {{location}}",
+    "selectionActions": "Selection actions",
+    "folderEmptyHint": "Drop files here or upload them."
   },
   "cors": {
     "title": "CORS configuration",

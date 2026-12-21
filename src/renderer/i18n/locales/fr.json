@@ -241,7 +241,17 @@
       "heading": "Téléversements",
       "clearFinished": "Effacer les terminés",
       "error": "erreur"
-    }
+    },
+    "upload": "Téléverser des fichiers",
+    "uploadFolder": "Téléverser un dossier",
+    "refresh": "Actualiser",
+    "bucketSettings": "Paramètres du bucket",
+    "download": "Télécharger",
+    "move": "Déplacer…",
+    "open": "Ouvrir",
+    "tableLabel": "Contenu de {{location}}",
+    "selectionActions": "Actions sur la sélection",
+    "folderEmptyHint": "Déposez des fichiers ici ou téléversez-les."
   },
   "cors": {
     "title": "Configuration CORS",
