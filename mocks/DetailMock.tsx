@@ -29,6 +29,7 @@ export function DetailMock({ entry, bucket, onClose }: { entry: EntryVM; bucket:
         download: () => console.info('[mock] download', entry.key),
         copyUrl: () => console.info('[mock] copy url', entry.key),
         togglePublic: () => setObject((prev) => ({ ...prev, public: prev.public === null ? null : !prev.public })),
+        downloadVersion: (id) => console.info('[mock] download version', id),
         restoreVersion: (id) => console.info('[mock] restore version', id),
         deleteVersion: (id) => setVersions((prev) => prev.filter((v) => v.id !== id)),
         saveGrants: (next) => setGrants(next),

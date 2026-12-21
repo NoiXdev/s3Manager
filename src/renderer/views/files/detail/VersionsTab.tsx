@@ -9,10 +9,11 @@ interface Props {
   name: string;
   versions: VersionVM[];
   onRestore(id: string): void;
+  onDownload(id: string): void;
   onDelete(id: string): void;
 }
 
-export function VersionsTab({ name, versions, onRestore, onDelete }: Props) {
+export function VersionsTab({ name, versions, onRestore, onDownload, onDelete }: Props) {
   const { t } = useTranslation();
   const [deleting, setDeleting] = useState<VersionVM | null>(null);
 
@@ -44,6 +45,7 @@ export function VersionsTab({ name, versions, onRestore, onDelete }: Props) {
       return [{ label: t('versioning.removeMarker'), handler: () => setDeleting(row), danger: true, testid: 'version-delete' }];
     }
     return [
+      { label: t('versioning.download'), handler: () => onDownload(row.id), testid: 'version-download' },
       ...(row.latest ? [] : [{ label: t('versioning.restore'), handler: () => onRestore(row.id), testid: 'version-restore' }]),
       { label: t('versioning.deleteVersion'), handler: () => setDeleting(row), danger: true, testid: 'version-delete' },
     ];

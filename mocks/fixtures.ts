@@ -175,7 +175,7 @@ export function versionsOf(entry: EntryVM): VersionVM[] {
 
 /** The owner always; the public-read grant for objects whose visibility is public. */
 export function grantsOf(entry: EntryVM): GrantVM[] {
-  const grants: GrantVM[] = [{ grantee: `owner-${hashOf(entry.key).toString(16)}`, type: 'canonical', permission: 'FULL_CONTROL' }];
+  const grants: GrantVM[] = [{ grantee: `owner-${hashOf(entry.key).toString(16)}`, type: 'canonical', permission: 'FULL_CONTROL', displayName: 'Bucket owner' }];
   if (objectDetail(entry).public === true) {
     grants.push({ grantee: 'http://acs.amazonaws.com/groups/global/AllUsers', type: 'group', permission: 'READ' });
   }

@@ -39,6 +39,8 @@ export interface GrantVM {
   grantee: string;
   type: 'group' | 'email' | 'canonical';
   permission: string;
+  /** Canonical users only: an optional name shown instead of the id. */
+  displayName?: string;
 }
 
 export interface MetadataVM {

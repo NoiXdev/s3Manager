@@ -25,6 +25,7 @@ export interface ObjectDetailProps {
     togglePublic(): void;
     restoreVersion(id: string): void;
     deleteVersion(id: string): void;
+    downloadVersion(id: string): void;
     saveGrants(grants: GrantVM[]): void;
     saveMetadata(metadata: MetadataVM): void;
     applyRetention(r: { until: string }): void;
@@ -93,7 +94,7 @@ function DetailBody({
         panels={{
           details: <DetailsTab object={object} onTogglePublic={on.togglePublic} />,
           versions: (
-            <VersionsTab name={object.name} versions={versions} onRestore={on.restoreVersion} onDelete={on.deleteVersion} />
+            <VersionsTab name={object.name} versions={versions} onRestore={on.restoreVersion} onDownload={on.downloadVersion} onDelete={on.deleteVersion} />
           ),
           permissions: <PermissionsTab grants={grants} onSave={on.saveGrants} />,
           metadata: <MetadataTab metadata={metadata} onSave={on.saveMetadata} />,

@@ -28,6 +28,7 @@ export function PermissionsTab({ grants, onSave }: Props) {
   const [addType, setAddType] = useState<GrantVM['type']>('group');
   const [addGroup, setAddGroup] = useState<string>(GROUP_URIS.allUsers);
   const [addValue, setAddValue] = useState('');
+  const [addName, setAddName] = useState('');
   const [addPermission, setAddPermission] = useState('READ');
 
   const groups = useMemo(
@@ -40,7 +41,9 @@ export function PermissionsTab({ grants, onSave }: Props) {
   );
   const permissionOptions = PERMISSIONS.map((p) => ({ value: p, label: p }));
   const granteeLabel = (grant: GrantVM): string =>
-    grant.type === 'group' ? (groups.find((g) => g.value === grant.grantee)?.label ?? grant.grantee) : grant.grantee;
+    grant.type === 'group'
+      ? (groups.find((g) => g.value === grant.grantee)?.label ?? grant.grantee)
+      : grant.displayName || grant.grantee;
 
   const columns = useMemo<DataTableColumn[]>(
     () => [
@@ -83,8 +86,13 @@ export function PermissionsTab({ grants, onSave }: Props) {
 
   const add = () => {
     const grantee = addType === 'group' ? addGroup : addValue.trim();
-    setDraft((prev) => [...prev, { grantee, type: addType, permission: addPermission }]);
+    const displayName = addType === 'canonical' ? addName.trim() : '';
+    setDraft((prev) => [
+      ...prev,
+      { grantee, type: addType, permission: addPermission, ...(displayName ? { displayName } : {}) },
+    ]);
     setAddValue('');
+    setAddName('');
   };
 
   return (
@@ -114,6 +122,13 @@ export function PermissionsTab({ grants, onSave }: Props) {
         ) : (
           <FormField label={addType === 'email' ? t('files.detail.columnGrantee') : t('files.permissions.canonicalUserIdAria')}>
             {({ attrs }) => <Input {...attrs} value={addValue} onValueChange={setAddValue} />}
+          </FormField>
+        )}
+        {addType === 'canonical' && (
+          <FormField label={t('files.permissions.displayNameAria')}>
+            {({ attrs }) => (
+              <Input {...attrs} placeholder={t('files.permissions.displayNamePlaceholder')} value={addName} onValueChange={setAddName} />
+            )}
           </FormField>
         )}
         <FormField label={t('files.permissions.newGrantPermissionAria')}>

@@ -70,6 +70,7 @@ function baseData(overrides: Partial<Data> = {}): Data {
       togglePublic: vi.fn(),
       restoreVersion: vi.fn(),
       deleteVersion: vi.fn(),
+      downloadVersion: vi.fn(),
       saveGrants: vi.fn(),
       saveMetadata: vi.fn(),
       applyRetention: vi.fn(),
@@ -245,6 +246,16 @@ describe('ObjectDetailView', () => {
       expect(props.on.deleteVersion).toHaveBeenCalledWith('v-marker');
     });
 
+    it('downloads a version, but offers no download for a delete marker', async () => {
+      const { props } = renderDetail({}, 'versions');
+      await openMenu('v-marker');
+      expect(screen.queryByRole('menuitem', { name: 'Download' })).toBeNull();
+      await userEvent.keyboard('{Escape}');
+      await openMenu('v-old');
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Download' }));
+      expect(props.on.downloadVersion).toHaveBeenCalledWith('v-old');
+    });
+
     it('says so when there are no versions', () => {
       renderDetail({ versions: [] }, 'versions');
       expect(within(panel('versions')).getByText(/no versions found/i)).toBeInTheDocument();
@@ -277,6 +288,22 @@ describe('ObjectDetailView', () => {
 
       await userEvent.click(permissions.getByRole('button', { name: 'Save permissions' }));
       expect(props.on.saveGrants).toHaveBeenCalledWith([OWNER, EVERYONE]);
+    });
+
+    it('adds a canonical grantee with an optional display name', async () => {
+      const { props } = renderDetail({ grants: [OWNER] }, 'permissions');
+      const permissions = within(panel('permissions'));
+      await userEvent.click(permissions.getByRole('combobox', { name: 'Grantee type' }));
+      await userEvent.click(screen.getByRole('option', { name: 'Canonical User' }));
+      await userEvent.type(permissions.getByRole('textbox', { name: 'Canonical user ID' }), 'abc123');
+      await userEvent.type(permissions.getByRole('textbox', { name: 'Display name' }), 'Mara');
+      await userEvent.click(permissions.getByRole('button', { name: 'Add' }));
+      expect(within(permissions.getByRole('table', { name: 'Permissions' })).getByText('Mara')).toBeInTheDocument();
+      await userEvent.click(permissions.getByRole('button', { name: 'Save permissions' }));
+      expect(props.on.saveGrants).toHaveBeenCalledWith([
+        OWNER,
+        { grantee: 'abc123', type: 'canonical', permission: 'READ', displayName: 'Mara' },
+      ]);
     });
 
     it('adds an email grantee only when an address is typed', async () => {
