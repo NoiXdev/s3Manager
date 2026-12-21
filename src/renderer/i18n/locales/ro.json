@@ -345,7 +345,8 @@
       "ruleObject": "Regula {{rule}}: fiecare regulă trebuie să fie un obiect.",
       "ruleField": "Regula {{rule}}: {{field}} trebuie să fie {{expected}}.",
       "stringArray": "o matrice de șiruri",
-      "number": "un număr"
+      "number": "un număr",
+      "string": "un șir de caractere"
     }
   },
   "objectLock": {

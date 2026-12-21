@@ -6,6 +6,8 @@ import type { BucketVM } from '../types';
 interface Props {
   status: BucketVM['versioning'];
   onChange(next: 'enabled' | 'suspended'): void;
+  /** A change is in flight: Enable and Suspend are off until it settled. */
+  busy?: boolean;
 }
 
 const STATUS_KEY = {
@@ -14,7 +16,7 @@ const STATUS_KEY = {
   suspended: 'versioning.statusSuspended',
 } as const;
 
-export function VersioningTab({ status, onChange }: Props) {
+export function VersioningTab({ status, onChange, busy = false }: Props) {
   const { t } = useTranslation();
   const [suspending, setSuspending] = useState(false);
 
@@ -26,11 +28,11 @@ export function VersioningTab({ status, onChange }: Props) {
       </div>
       <p className="text-muted-foreground text-sm">{t('versioning.note')}</p>
       {status === 'enabled' ? (
-        <Button size="sm" variant="outline" className="self-start" onClick={() => setSuspending(true)}>
+        <Button size="sm" variant="outline" className="self-start" disabled={busy} onClick={() => setSuspending(true)}>
           {t('versioning.suspend')}
         </Button>
       ) : (
-        <Button size="sm" className="self-start" onClick={() => onChange('enabled')}>
+        <Button size="sm" className="self-start" disabled={busy} onClick={() => onChange('enabled')}>
           {t('versioning.enable')}
         </Button>
       )}
@@ -42,7 +44,7 @@ export function VersioningTab({ status, onChange }: Props) {
         confirmLabel={t('versioning.suspendConfirmLabel')}
         onConfirm={() => {
           setSuspending(false);
-          onChange('suspended');
+          if (!busy) onChange('suspended');
         }}
       />
     </div>

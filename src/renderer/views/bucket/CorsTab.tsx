@@ -28,7 +28,7 @@ interface Props {
 }
 
 const METHODS = ['GET', 'PUT', 'POST', 'DELETE', 'HEAD'] as const;
-const NEW_RULE: CorsRuleVM = { allowedOrigins: ['*'], allowedMethods: ['GET'], allowedHeaders: [], exposeHeaders: [], maxAgeSeconds: null };
+const NEW_RULE: CorsRuleVM = { allowedOrigins: ['*'], allowedMethods: ['GET'], allowedHeaders: [], exposeHeaders: [], maxAgeSeconds: null, id: null };
 /** Held at module scope: the editor reads its extensions once. */
 const JSON_GRAMMAR = [json()];
 

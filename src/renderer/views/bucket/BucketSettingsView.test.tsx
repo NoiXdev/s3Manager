@@ -140,6 +140,14 @@ describe('BucketSettingsView', () => {
       expect(props.onVersioningChange).toHaveBeenCalledWith('suspended');
     });
 
+    it('offers no Enable or Suspend while a change is in flight', () => {
+      setup({ tab: 'versioning', versioningBusy: true });
+      expect(screen.getByRole('button', { name: t('versioning.enable') })).toBeDisabled();
+      cleanup();
+      setup({ tab: 'versioning', versioningBusy: true }, { ...PLAIN, versioning: 'enabled' });
+      expect(screen.getByRole('button', { name: t('versioning.suspend') })).toBeDisabled();
+    });
+
     it('offers Enable on a suspended bucket', async () => {
       const props = setup({ tab: 'versioning' }, { ...PLAIN, versioning: 'suspended' });
       await userEvent.click(screen.getByRole('button', { name: t('versioning.enable') }));

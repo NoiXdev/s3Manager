@@ -19,6 +19,8 @@ export interface BucketSettingsProps {
   onCorsSave(): void;
   onCorsClear(): void;
   onVersioningChange(next: 'enabled' | 'suspended'): void;
+  /** A versioning change is in flight. */
+  versioningBusy?: boolean;
   objectLock: ObjectLockValue;
   onObjectLockSave: React.ComponentProps<typeof ObjectLockTab>['onSave'];
   onObjectLockRemove(): void;
@@ -73,7 +75,7 @@ export function BucketSettingsView(props: BucketSettingsProps) {
             ),
             versioning: (
               <TabGate status={status.versioning}>
-                <VersioningTab status={bucket.versioning} onChange={props.onVersioningChange} />
+                <VersioningTab status={bucket.versioning} onChange={props.onVersioningChange} busy={props.versioningBusy} />
               </TabGate>
             ),
             objectLock: (

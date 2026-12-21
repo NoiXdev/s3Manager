@@ -350,7 +350,8 @@
       "ruleObject": "Regel {{rule}}: Jede Regel muss ein Objekt sein.",
       "ruleField": "Regel {{rule}}: {{field}} muss {{expected}} sein.",
       "stringArray": "ein Array von Zeichenfolgen",
-      "number": "eine Zahl"
+      "number": "eine Zahl",
+      "string": "ein String"
     }
   },
   "objectLock": {

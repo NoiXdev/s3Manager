@@ -348,7 +348,8 @@
       "ruleObject": "Reguła {{rule}}: każda reguła musi być obiektem.",
       "ruleField": "Reguła {{rule}}: {{field}} musi być {{expected}}.",
       "stringArray": "tablicą ciągów znaków",
-      "number": "liczbą"
+      "number": "liczbą",
+      "string": "ciągiem znaków"
     }
   },
   "objectLock": {

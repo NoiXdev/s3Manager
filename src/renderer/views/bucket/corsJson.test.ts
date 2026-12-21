@@ -15,6 +15,19 @@ describe('corsJson', () => {
   it('round-trips rules', () => {
     expect(parseCorsJson(serializeCorsRules([FULL, MINIMAL]))).toEqual({ ok: true, rules: [FULL, MINIMAL] });
   });
+  it('round-trips a rule ID and leaves it out of the JSON when absent', () => {
+    const withId: CorsRuleVM = { ...FULL, id: 'rule-1' };
+    expect(JSON.parse(serializeCorsRules([withId]))[0].ID).toBe('rule-1');
+    expect(JSON.parse(serializeCorsRules([{ ...FULL, id: null }, MINIMAL]))).toEqual([
+      expect.not.objectContaining({ ID: expect.anything() }),
+      expect.not.objectContaining({ ID: expect.anything() }),
+    ]);
+    expect(parseCorsJson(serializeCorsRules([withId, MINIMAL]))).toEqual({ ok: true, rules: [withId, MINIMAL] });
+  });
+  it('rejects a non-string ID', () => {
+    const r = parseCorsJson('[{"AllowedMethods":["GET"],"AllowedOrigins":["*"],"ID":3}]');
+    expect(r).toEqual({ ok: false, error: { code: 'ruleField', rule: 1, field: 'ID', expected: 'string' } });
+  });
   it('round-trips an empty array', () => {
     expect(serializeCorsRules([])).toBe('[]');
     expect(parseCorsJson('[]')).toEqual({ ok: true, rules: [] });

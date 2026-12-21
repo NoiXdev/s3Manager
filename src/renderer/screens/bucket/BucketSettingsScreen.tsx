@@ -33,8 +33,8 @@ const NO_LOCK: ObjectLockValue = { mode: null, period: null, unit: 'Days' };
 const VERSIONING = { Enabled: 'enabled', Suspended: 'suspended', Unversioned: 'unversioned' } as const;
 
 function toRuleVM(rule: CorsRule): CorsRuleVM {
-  const { allowedOrigins, allowedMethods, allowedHeaders, exposeHeaders, maxAgeSeconds } = rule;
-  return { allowedOrigins, allowedMethods, allowedHeaders, exposeHeaders, maxAgeSeconds };
+  const { allowedOrigins, allowedMethods, allowedHeaders, exposeHeaders, maxAgeSeconds, id } = rule;
+  return { allowedOrigins, allowedMethods, allowedHeaders, exposeHeaders, maxAgeSeconds, id };
 }
 
 function seed(rules: CorsRuleVM[], mode: Draft['mode']): Draft {
@@ -114,7 +114,7 @@ function BucketSettings({ accountId, bucket, tab, onTabChange, onBack }: BucketS
       }}
       onCorsSave={() => {
         if (jsonError !== null) return;
-        void run(() => cors.save.mutateAsync(current.rules.map((rule) => ({ ...rule, id: null }))), t('cors.saved'));
+        void run(() => cors.save.mutateAsync(current.rules.map((rule) => ({ ...rule, id: rule.id ?? null }))), t('cors.saved'));
       }}
       onCorsClear={() => {
         void run(async () => {
@@ -122,6 +122,7 @@ function BucketSettings({ accountId, bucket, tab, onTabChange, onBack }: BucketS
           setDraft(null); // re-seeds from what the bucket now holds
         }, t('cors.cleared'));
       }}
+      versioningBusy={setVersioning.isPending}
       onVersioningChange={(next) =>
         void run(() => setVersioning.mutateAsync(next === 'enabled'), next === 'enabled' ? t('versioning.enabled') : t('versioning.suspended'))
       }

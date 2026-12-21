@@ -98,6 +98,8 @@ export interface CorsRuleVM {
   allowedHeaders: string[];
   exposeHeaders: string[];
   maxAgeSeconds: number | null;
+  /** The rule's ID, kept so a save does not wipe it; absent or null for a new rule. */
+  id?: string | null;
 }
 
 /** One side of a bucket sync: account, bucket and an optional key prefix. */

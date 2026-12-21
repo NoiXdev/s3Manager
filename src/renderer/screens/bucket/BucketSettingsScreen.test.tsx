@@ -106,6 +106,41 @@ describe('BucketSettingsScreen', () => {
       expect(notify.success).toHaveBeenCalledWith(t('cors.saved'));
     });
 
+    it('keeps the IDs of untouched rules when one rule is edited and saved', async () => {
+      const second = { ...RULE, id: 'second', allowedOrigins: ['https://b.example'] };
+      s3.getBucketCors.mockResolvedValue(ok([{ ...RULE, id: 'first' }, second]));
+      renderScreen();
+      const [firstPut] = await screen.findAllByRole('checkbox', { name: 'PUT' });
+      await userEvent.click(firstPut);
+      await userEvent.click(save());
+      await waitFor(() =>
+        expect(s3.putBucketCors).toHaveBeenCalledWith({
+          accountId: 'acc',
+          bucket: 'assets',
+          rules: [{ ...RULE, id: 'first', allowedMethods: ['GET', 'PUT'] }, second],
+        }),
+      );
+    });
+
+    it('sends an ID typed in JSON mode', async () => {
+      renderScreen();
+      await screen.findByRole('checkbox', { name: 'GET' });
+      await userEvent.click(screen.getByRole('radio', { name: t('cors.modeJson') }));
+      const editor = await screen.findByRole('textbox', { name: t('cors.jsonAria') });
+      await userEvent.click(editor);
+      await userEvent.keyboard('{Control>}a{/Control}');
+      await userEvent.paste('[{"ID":"typed","AllowedMethods":["GET"],"AllowedOrigins":["*"]}]');
+      await waitFor(() => expect(save()).toBeEnabled());
+      await userEvent.click(save());
+      await waitFor(() =>
+        expect(s3.putBucketCors).toHaveBeenCalledWith({
+          accountId: 'acc',
+          bucket: 'assets',
+          rules: [{ id: 'typed', allowedMethods: ['GET'], allowedOrigins: ['*'], allowedHeaders: [], exposeHeaders: [], maxAgeSeconds: null }],
+        }),
+      );
+    });
+
     it('clears all rules after the confirmation', async () => {
       s3.deleteBucketCors.mockImplementation(async () => {
         s3.getBucketCors.mockResolvedValue(ok([]));
@@ -188,6 +223,16 @@ describe('BucketSettingsScreen', () => {
         expect(s3.putBucketVersioning).toHaveBeenCalledWith({ accountId: 'acc', bucket: 'assets', enabled: true }),
       );
       expect(notify.success).toHaveBeenCalledWith(t('versioning.enabled'));
+    });
+
+    it('sends one change only while versioning is being changed', async () => {
+      s3.putBucketVersioning.mockReturnValue(new Promise(() => {}));
+      renderScreen('versioning');
+      const enable = await screen.findByRole('button', { name: t('versioning.enable') });
+      await userEvent.click(enable);
+      await waitFor(() => expect(enable).toBeDisabled());
+      await userEvent.click(enable);
+      expect(s3.putBucketVersioning).toHaveBeenCalledTimes(1);
     });
 
     it('suspends versioning after the confirmation', async () => {

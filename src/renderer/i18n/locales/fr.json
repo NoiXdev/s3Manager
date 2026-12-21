@@ -350,7 +350,8 @@
       "ruleObject": "Règle {{rule}} : chaque règle doit être un objet.",
       "ruleField": "Règle {{rule}} : {{field}} doit être {{expected}}.",
       "stringArray": "un tableau de chaînes",
-      "number": "un nombre"
+      "number": "un nombre",
+      "string": "une chaîne"
     }
   },
   "objectLock": {

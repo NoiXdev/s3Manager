@@ -350,7 +350,8 @@
       "ruleObject": "Rule {{rule}}: each rule must be an object.",
       "ruleField": "Rule {{rule}}: {{field}} must be {{expected}}.",
       "stringArray": "an array of strings",
-      "number": "a number"
+      "number": "a number",
+      "string": "a string"
     }
   },
   "objectLock": {

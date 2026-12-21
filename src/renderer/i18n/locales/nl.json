@@ -342,7 +342,8 @@
       "ruleObject": "Regel {{rule}}: elke regel moet een object zijn.",
       "ruleField": "Regel {{rule}}: {{field}} moet {{expected}} zijn.",
       "stringArray": "een array van strings",
-      "number": "een getal"
+      "number": "een getal",
+      "string": "een tekenreeks"
     }
   },
   "objectLock": {
