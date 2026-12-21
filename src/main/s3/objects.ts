@@ -240,9 +240,14 @@ export interface DownloadArgs {
    * an existing file at `destPath` is left untouched.
    */
   signal?: AbortSignal;
-  /** Monotonic byte counts; `total` is null when the response has no ContentLength. */
+  /**
+   * Monotonic byte counts, at most one call per 100 ms plus the final count on success;
+   * `total` is null when the response has no ContentLength.
+   */
   onProgress?: (loaded: number, total: number | null) => void;
 }
+
+const PROGRESS_INTERVAL_MS = 100;
 
 /** Hidden temp sibling of `destPath` that a download streams into before it is renamed into place. */
 export function partPathFor(destPath: string): string {
@@ -279,9 +284,14 @@ export async function downloadObject(
     const total = out.ContentLength ?? null;
     let loaded = 0;
     let reported = -1;
-    const report = () => {
+    let reportedAt: number | null = null;
+    /** At most one callback per PROGRESS_INTERVAL_MS; `final` always goes out. */
+    const report = (final = false) => {
       if (reported === loaded) return;
+      const at = Date.now();
+      if (!final && reportedAt !== null && at - reportedAt < PROGRESS_INTERVAL_MS) return;
       reported = loaded;
+      reportedAt = at;
       try {
         args.onProgress?.(loaded, total);
       } catch {
@@ -302,7 +312,7 @@ export async function downloadObject(
     if (signal?.aborted) throw Object.assign(new Error('Download cancelled'), { name: 'AbortError' });
     await rename(partPath, args.destPath);
     partPath = null;
-    report();
+    report(true);
     return ok({ path: args.destPath });
   } catch (e) {
     if (partPath) await rm(partPath, { force: true }).catch(() => undefined);

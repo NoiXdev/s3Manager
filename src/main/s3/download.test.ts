@@ -227,3 +227,31 @@ describe('downloadObject never destroys an existing file', () => {
     expect(readFileSync(dest, 'utf8')).toBe('ab');
   });
 });
+
+describe('downloadObject progress throttling', () => {
+  const tenChunks = () => Array.from({ length: 10 }, (_, i) => Buffer.alloc(1024, i));
+
+  it('reports at most once per 100 ms and always delivers the final count', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from(tenChunks()) as never, ContentLength: 10 * 1024 });
+    const calls: number[] = [];
+    const r = await downloadObject(new S3Client({}), {
+      bucket: 'b', key: 'k', destPath: tmpDest(), onProgress: (l) => calls.push(l),
+    });
+    now.mockRestore();
+    expect(r.ok).toBe(true);
+    expect(calls).toEqual([1024, 10 * 1024]);
+  });
+
+  it('reports every chunk when they arrive more than 100 ms apart', async () => {
+    let clock = 1_000_000;
+    const now = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 150));
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from(tenChunks()) as never, ContentLength: 10 * 1024 });
+    const calls: number[] = [];
+    await downloadObject(new S3Client({}), {
+      bucket: 'b', key: 'k', destPath: tmpDest(), onProgress: (l) => calls.push(l),
+    });
+    now.mockRestore();
+    expect(calls).toEqual(Array.from({ length: 10 }, (_, i) => (i + 1) * 1024));
+  });
+});
