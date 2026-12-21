@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { mockClient } from 'aws-sdk-client-mock';
 import { S3Client, GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { Readable } from 'node:stream';
-import { mkdtempSync, existsSync, readFileSync, statSync, readdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, existsSync, readFileSync, statSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { bulkDownload, safeLocalPath, type BulkProgress } from './bulkDownload';
@@ -206,5 +206,53 @@ describe('bulkDownload', () => {
       bucket: 'b', basePrefix: 'a/', destDir: tmp(), items: [{ key: 'a/', kind: 'folder' }],
     });
     expect(r.ok).toBe(false);
+  });
+
+  it('records a folder marker whose mkdir fails in failed and still downloads the rest', async () => {
+    s3Mock.on(ListObjectsV2Command).resolves({
+      Contents: [{ Key: 'a/blocked/', Size: 0 }, { Key: 'a/ok.txt', Size: 2 }],
+    });
+    bodyFor({ 'a/ok.txt': 'ok' });
+    const dest = tmp();
+    writeFileSync(join(dest, 'blocked'), 'i am a file');
+    const r = await bulkDownload(new S3Client({}), {
+      bucket: 'b', basePrefix: 'a/', destDir: dest, items: [{ key: 'a/', kind: 'folder' }],
+    });
+    expect(r).toEqual({ ok: true, data: { count: 1, skipped: [], failed: ['a/blocked/'] } });
+    expect(readFileSync(join(dest, 'ok.txt'), 'utf8')).toBe('ok');
+    expect(readFileSync(join(dest, 'blocked'), 'utf8')).toBe('i am a file');
+  });
+
+  it('reports total null when an item size is unknown, numeric when all are known', async () => {
+    bodyFor({});
+    const unknown: BulkProgress[] = [];
+    await bulkDownload(new S3Client({}), {
+      bucket: 'b', basePrefix: '', destDir: tmp(),
+      items: [{ key: 'x.txt', kind: 'object', size: 3 }, { key: 'y.txt', kind: 'object' }],
+      onProgress: (p) => unknown.push(p),
+    });
+    expect(unknown.length).toBeGreaterThan(0);
+    expect(unknown.every((p) => p.total === null)).toBe(true);
+    const known: BulkProgress[] = [];
+    await bulkDownload(new S3Client({}), {
+      bucket: 'b', basePrefix: '', destDir: tmp(),
+      items: [{ key: 'x.txt', kind: 'object', size: 3 }, { key: 'y.txt', kind: 'object', size: 4 }],
+      onProgress: (p) => known.push(p),
+    });
+    expect(known.every((p) => p.total === 7)).toBe(true);
+  });
+
+  it('returns Cancelled with no GetObject call when aborted while listing', async () => {
+    const c = new AbortController();
+    s3Mock.on(ListObjectsV2Command).callsFake(() => {
+      c.abort();
+      return { Contents: [{ Key: 'a/1.txt', Size: 1 }], IsTruncated: true, NextContinuationToken: 't2' };
+    });
+    const r = await bulkDownload(new S3Client({}), {
+      bucket: 'b', basePrefix: 'a/', destDir: tmp(), signal: c.signal, items: [{ key: 'a/', kind: 'folder' }],
+    });
+    expect(r).toMatchObject({ ok: false, error: { code: 'Cancelled' } });
+    expect(s3Mock.commandCalls(GetObjectCommand)).toHaveLength(0);
+    expect(s3Mock.commandCalls(ListObjectsV2Command)).toHaveLength(1);
   });
 });

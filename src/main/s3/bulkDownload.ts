@@ -15,7 +15,8 @@ export interface BulkProgress {
   filesDone: number;
   filesTotal: number;
   loaded: number;
-  total: number;
+  /** Sum of all file sizes, or null when any size is unknown. */
+  total: number | null;
 }
 
 export interface BulkDownloadArgs {
@@ -67,6 +68,7 @@ async function expandFolder(
   const out: Entry[] = [];
   let token: string | undefined;
   do {
+    if (signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
     const page = await client.send(
       new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }),
       { abortSignal: signal },
@@ -99,7 +101,7 @@ export async function bulkDownload(
 
     const skipped: string[] = [];
     const failed: string[] = [];
-    const dirs: string[] = [];
+    const dirs: { key: string; path: string }[] = [];
     const files: { key: string; path: string; size?: number }[] = [];
     const seen = new Set<string>();
     for (const e of entries) {
@@ -110,16 +112,24 @@ export async function bulkDownload(
       if (path === null) {
         skipped.push(e.key);
       } else if (e.key.endsWith('/')) {
-        dirs.push(path);
+        dirs.push({ key: e.key, path });
       } else {
         files.push({ key: e.key, path, size: e.size });
       }
     }
 
-    for (const d of dirs) await mkdir(d, { recursive: true });
+    for (const d of dirs) {
+      try {
+        await mkdir(d.path, { recursive: true });
+      } catch {
+        failed.push(d.key);
+      }
+    }
 
     const filesTotal = files.length;
-    const total = files.reduce((sum, f) => sum + (f.size ?? 0), 0);
+    const total = files.every((f) => f.size !== undefined)
+      ? files.reduce((sum, f) => sum + (f.size ?? 0), 0)
+      : null;
     let filesDone = 0;
     let doneBytes = 0;
     const report = (current: number) => {
