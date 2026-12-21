@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import type { TreeNavRow } from '@noix-dev/brix-react';
 import { useBuckets } from '../../hooks/useBuckets';
@@ -27,6 +27,10 @@ export function useBucketTree(accountId: string | null) {
   // Tagged with the account; a switch drops every requested level (reset during render, no effect).
   const [requested, setRequested] = useState<{ accountId: string | null; keys: string[] }>({ accountId, keys: [] });
   if (requested.accountId !== accountId) setRequested({ accountId, keys: [] });
+  // Levels cached for this account while it was last selected may be stale: list them again.
+  useEffect(() => {
+    void qc.invalidateQueries({ queryKey: ['tree', accountId] });
+  }, [qc, accountId]);
   const keys = requested.accountId === accountId ? requested.keys : [];
 
   const levels = useQueries({
@@ -76,7 +80,9 @@ export function useBucketTree(accountId: string | null) {
         }
         return;
       }
-      setRequested({ accountId, keys: [...keys, key] });
+      setRequested((prev) =>
+        prev.accountId !== accountId || prev.keys.includes(key) ? prev : { accountId, keys: [...prev.keys, key] },
+      );
     },
     [accountId, keys, qc],
   );

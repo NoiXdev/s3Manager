@@ -142,6 +142,59 @@ describe('App — shell', () => {
     expect(s3.listBuckets).toHaveBeenCalledWith('n');
   });
 
+  it('keeps the account dialog open, shows the error and selects nothing when creating fails', async () => {
+    s3.accounts.create.mockResolvedValue({ ok: false, error: { code: 'X', message: 'boom' } });
+    renderApp();
+    await chooseAccount('AWS prod');
+    await userEvent.click(accountTrigger());
+    await userEvent.click(await screen.findByRole('option', { name: '+ Add account' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add account' });
+    await userEvent.type(within(dialog).getByLabelText('Label'), 'New acc');
+    await userEvent.type(within(dialog).getByLabelText('Region'), 'eu-central-1');
+    await userEvent.type(within(dialog).getByLabelText('Access key ID'), 'AK2');
+    await userEvent.type(within(dialog).getByLabelText('Secret access key'), 'secret');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add account' }));
+    expect(await screen.findByText('boom')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Add account' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Account', hidden: true })).toHaveTextContent('AWS prod');
+  });
+
+  it('creates nothing when the account dialog is closed without saving', async () => {
+    renderApp();
+    await userEvent.click(accountTrigger());
+    await userEvent.click(await screen.findByRole('option', { name: '+ Add account' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add account' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(s3.accounts.create).not.toHaveBeenCalled();
+    expect(accountTrigger()).not.toHaveTextContent('AWS prod');
+  });
+
+  it('lists a folder row with its prefix and returns to the bucket root on the bucket row', async () => {
+    s3.listObjects.mockImplementation(async ({ prefix }: { prefix: string }) => ({
+      ok: true,
+      data: {
+        folders: prefix === '' ? [{ name: 'img/', prefix: 'img/' }] : [],
+        files: [],
+        nextToken: null,
+      },
+    }));
+    renderApp();
+    await chooseAccount('AWS prod');
+    const bucketRow = await screen.findByRole('treeitem', { name: 'assets' });
+    bucketRow.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await userEvent.click(await screen.findByRole('treeitem', { name: 'img' }));
+    await waitFor(() =>
+      expect(s3.listObjects).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'assets', prefix: 'img/' })),
+    );
+    s3.listObjects.mockClear();
+    await userEvent.click(screen.getByRole('treeitem', { name: /^assets/ }));
+    await waitFor(() =>
+      expect(s3.listObjects).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'assets', prefix: '' })),
+    );
+  });
+
   it('tests the connection from the account dialog with the form values', async () => {
     renderApp();
     await userEvent.click(accountTrigger());
@@ -173,6 +226,7 @@ describe('App — shell', () => {
       expect(s3.createBucket).toHaveBeenCalledWith({ accountId: 'a', bucket: 'new-bucket', objectLock: false, versioning: false }),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('Bucket created')).toBeInTheDocument();
     await waitFor(() =>
       expect(s3.listObjects).toHaveBeenCalledWith(expect.objectContaining({ accountId: 'a', bucket: 'new-bucket' })),
     );
@@ -213,7 +267,8 @@ describe('App — task tray', () => {
     act(() => downloadProgress({ taskId, loaded: 2048, total: null }));
     expect(await screen.findByText('big.iso')).toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('progressbar', { hidden: true, name: /big/ })?.getAttribute('aria-valuenow') ?? null).toBeNull();
+    const bar = screen.getByRole('progressbar', { hidden: true });
+    expect(bar).not.toHaveAttribute('aria-valuenow');
   });
 
   it('cancels a running transfer through the tray', async () => {

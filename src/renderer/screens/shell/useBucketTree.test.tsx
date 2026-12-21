@@ -58,6 +58,33 @@ describe('useBucketTree', () => {
     expect(listObjects).toHaveBeenCalledTimes(1);
   });
 
+  it('loads two levels requested in the same tick', async () => {
+    const { result } = renderHook(() => useBucketTree('a'), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.rows).toHaveLength(2));
+    act(() => {
+      result.current.loadChildren('assets');
+      result.current.loadChildren('logs');
+    });
+    await waitFor(() => expect(result.current.rows).toHaveLength(4));
+    expect(listObjects).toHaveBeenCalledTimes(2);
+  });
+
+  it('lists a level again after switching away from the account and back', async () => {
+    const { result, rerender } = renderHook(({ id }) => useBucketTree(id), {
+      wrapper: wrapper(),
+      initialProps: { id: 'a' as string | null },
+    });
+    await waitFor(() => expect(result.current.rows).toHaveLength(2));
+    act(() => result.current.loadChildren('assets'));
+    await waitFor(() => expect(result.current.rows).toHaveLength(3));
+    rerender({ id: 'b' });
+    await waitFor(() => expect(result.current.rows).toHaveLength(1));
+    rerender({ id: 'a' });
+    await waitFor(() => expect(result.current.rows).toHaveLength(2));
+    act(() => result.current.loadChildren('assets'));
+    await waitFor(() => expect(listObjects).toHaveBeenCalledTimes(2));
+  });
+
   it('loads nested folders with the folder prefix', async () => {
     const { result } = renderHook(() => useBucketTree('a'), { wrapper: wrapper() });
     await waitFor(() => expect(result.current.rows).toHaveLength(2));
