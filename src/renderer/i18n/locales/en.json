@@ -293,13 +293,15 @@
       "allowedOrigins": "Allowed origins",
       "allowedHeaders": "Allowed headers",
       "exposeHeaders": "Expose headers",
-      "maxAge": "Max age (seconds)"
+      "maxAge": "Max age (seconds)",
+      "allowedMethods": "Allowed methods"
     },
     "list": {
       "add": "Add",
       "addToAria": "Add to {{label}}",
       "removeAria": "Remove {{value}}"
-    }
+    },
+    "empty": "No CORS rules. Add one to allow browsers to access this bucket from other origins."
   },
   "objectLock": {
     "title": "Object Lock",
@@ -452,5 +454,10 @@
   },
   "updates": {
     "available": "Update available: {{version}}"
+  },
+  "bucketSettings": {
+    "title": "{{bucket}} settings",
+    "back": "Back to files",
+    "tabsLabel": "Bucket settings sections"
   }
 }

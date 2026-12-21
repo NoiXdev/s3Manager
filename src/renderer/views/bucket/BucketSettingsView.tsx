@@ -1,0 +1,75 @@
+import { useTranslation } from 'react-i18next';
+import { FiArrowLeft } from 'react-icons/fi';
+import { Button, PageHeader, Tabs } from '@noix-dev/brix-react';
+import type { BucketVM } from '../types';
+import { CorsTab, type CorsDraft } from './CorsTab';
+import { ObjectLockTab, type ObjectLockValue } from './ObjectLockTab';
+import { VersioningTab } from './VersioningTab';
+
+export type BucketSettingsTab = 'cors' | 'versioning' | 'objectLock';
+
+export interface BucketSettingsProps {
+  bucket: BucketVM;
+  tab: BucketSettingsTab;
+  onTabChange(tab: BucketSettingsTab): void;
+  onBack(): void;
+  cors: CorsDraft;
+  onCorsChange: React.ComponentProps<typeof CorsTab>['onChange'];
+  onCorsSave(): void;
+  onCorsClear(): void;
+  onVersioningChange(next: 'enabled' | 'suspended'): void;
+  objectLock: ObjectLockValue;
+  onObjectLockSave: React.ComponentProps<typeof ObjectLockTab>['onSave'];
+  onObjectLockRemove(): void;
+}
+
+const TABS: BucketSettingsTab[] = ['cors', 'versioning', 'objectLock'];
+
+/**
+ * A bucket's CORS rules, versioning and Object Lock default. The CORS draft is the parent's;
+ * the Object Lock form keeps its own draft, seeded from `objectLock` (keyed by bucket).
+ */
+export function BucketSettingsView(props: BucketSettingsProps) {
+  const { t } = useTranslation();
+  const { bucket } = props;
+  const labels: Record<BucketSettingsTab, string> = {
+    cors: t('cors.title'),
+    versioning: t('versioning.title'),
+    objectLock: t('objectLock.title'),
+  };
+
+  return (
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+      <PageHeader
+        title={t('bucketSettings.title', { bucket: bucket.name })}
+        back={
+          <Button size="sm" variant="ghost" className="mb-1.5" onClick={props.onBack}>
+            <FiArrowLeft aria-hidden />
+            {t('bucketSettings.back')}
+          </Button>
+        }
+      />
+      <div className="px-4 pb-6">
+        <Tabs
+          listLabel={t('bucketSettings.tabsLabel')}
+          items={TABS.map((value) => ({ value, label: labels[value] }))}
+          value={props.tab}
+          onValueChange={(next) => props.onTabChange(next as BucketSettingsTab)}
+          panels={{
+            cors: <CorsTab cors={props.cors} onChange={props.onCorsChange} onSave={props.onCorsSave} onClear={props.onCorsClear} />,
+            versioning: <VersioningTab status={bucket.versioning} onChange={props.onVersioningChange} />,
+            objectLock: (
+              <ObjectLockTab
+                key={bucket.name}
+                enabled={bucket.objectLock}
+                value={props.objectLock}
+                onSave={props.onObjectLockSave}
+                onRemove={props.onObjectLockRemove}
+              />
+            ),
+          }}
+        />
+      </div>
+    </div>
+  );
+}

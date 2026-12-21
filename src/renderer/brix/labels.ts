@@ -24,6 +24,10 @@ import deRepeatableRows from '@noix-dev/brix-core/catalogues/de/repeatable-rows.
 import deDateTimePicker from '@noix-dev/brix-core/catalogues/de/date-time-picker.json';
 import deDatePicker from '@noix-dev/brix-core/catalogues/de/date-picker.json';
 import deFormField from '@noix-dev/brix-core/catalogues/de/form-field.json';
+import deCodeEditor from '@noix-dev/brix-core/catalogues/de/code-editor.json';
+import deTagInput from '@noix-dev/brix-core/catalogues/de/tag-input.json';
+import deChip from '@noix-dev/brix-core/catalogues/de/chip.json';
+import deCallout from '@noix-dev/brix-core/catalogues/de/callout.json';
 import frDialog from '@noix-dev/brix-core/catalogues/fr/dialog.json';
 import frConfirmDialog from '@noix-dev/brix-core/catalogues/fr/confirm-dialog.json';
 import frDataTable from '@noix-dev/brix-core/catalogues/fr/data-table.json';
@@ -49,12 +53,16 @@ import frRepeatableRows from '@noix-dev/brix-core/catalogues/fr/repeatable-rows.
 import frDateTimePicker from '@noix-dev/brix-core/catalogues/fr/date-time-picker.json';
 import frDatePicker from '@noix-dev/brix-core/catalogues/fr/date-picker.json';
 import frFormField from '@noix-dev/brix-core/catalogues/fr/form-field.json';
+import frCodeEditor from '@noix-dev/brix-core/catalogues/fr/code-editor.json';
+import frTagInput from '@noix-dev/brix-core/catalogues/fr/tag-input.json';
+import frChip from '@noix-dev/brix-core/catalogues/fr/chip.json';
+import frCallout from '@noix-dev/brix-core/catalogues/fr/callout.json';
 
 /**
  * Brix label slices per family, for the families the views draw plus the families those draw
  * (see "The families a family draws" in Brix docs/usage.md): data-table also needs
  * row-actions and table, pagination needs confirm-dialog, nav needs dialog (already loaded), description-list needs copy,
- * date-time-picker needs date-picker. `tabs`, `button`, `page-header`, `segmented-choice`, `switch` and `input` have
+ * date-time-picker needs date-picker, tag-input needs chip. `code-editor` and `callout` draw nothing further. `tabs`, `button`, `page-header`, `card`, `checkbox`, `segmented-choice`, `switch` and `input` have
  * no words of their own.
  * English is the built-in default and needs no slices.
  */
@@ -84,6 +92,10 @@ const DE: Partial<UiLabels> = {
   ...deDateTimePicker,
   ...deDatePicker,
   ...deFormField,
+  ...deCodeEditor,
+  ...deTagInput,
+  ...deChip,
+  ...deCallout,
 };
 
 const FR: Partial<UiLabels> = {
@@ -112,6 +124,10 @@ const FR: Partial<UiLabels> = {
   ...frDateTimePicker,
   ...frDatePicker,
   ...frFormField,
+  ...frCodeEditor,
+  ...frTagInput,
+  ...frChip,
+  ...frCallout,
 };
 
 export type BrixLanguage = 'en' | 'de' | 'fr';

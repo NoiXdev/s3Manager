@@ -21,6 +21,10 @@ import frRepeatableRows from '@noix-dev/brix-core/catalogues/fr/repeatable-rows.
 import deDateTimePicker from '@noix-dev/brix-core/catalogues/de/date-time-picker.json';
 import deDatePicker from '@noix-dev/brix-core/catalogues/de/date-picker.json';
 import frFormField from '@noix-dev/brix-core/catalogues/fr/form-field.json';
+import deCodeEditor from '@noix-dev/brix-core/catalogues/de/code-editor.json';
+import frTagInput from '@noix-dev/brix-core/catalogues/fr/tag-input.json';
+import frChip from '@noix-dev/brix-core/catalogues/fr/chip.json';
+import deCallout from '@noix-dev/brix-core/catalogues/de/callout.json';
 import { BrixProviders } from './BrixProviders';
 import { brixLabels } from './labels';
 
@@ -82,5 +86,9 @@ describe('brixLabels', () => {
   it('includes the detail families (description-list + copy, repeatable-rows, date-time-picker + date-picker, form-field)', () => {
     expect(brixLabels('de')).toMatchObject({ ...deDescriptionList, ...deDateTimePicker, ...deDatePicker });
     expect(brixLabels('fr')).toMatchObject({ ...frCopy, ...frRepeatableRows, ...frFormField });
+  });
+  it('includes the bucket settings families (code-editor, tag-input + chip, callout)', () => {
+    expect(brixLabels('de')).toMatchObject({ ...deCodeEditor, ...deCallout });
+    expect(brixLabels('fr')).toMatchObject({ ...frTagInput, ...frChip });
   });
 });

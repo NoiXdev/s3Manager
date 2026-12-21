@@ -80,3 +80,12 @@ export type MockState = 'ready' | 'empty' | 'loading' | 'error';
 
 /** A file dropped from the desktop, with its `/`-separated path (the dropped folder's name first). Brix DropArea's type. */
 export type { DroppedFile } from '@noix-dev/brix-core';
+
+export interface CorsRuleVM {
+  allowedOrigins: string[];
+  /** A subset of GET, PUT, POST, DELETE, HEAD. */
+  allowedMethods: string[];
+  allowedHeaders: string[];
+  exposeHeaders: string[];
+  maxAgeSeconds: number | null;
+}

@@ -1,6 +1,7 @@
 import type {
   AccountVM,
   BucketVM,
+  CorsRuleVM,
   EntryVM,
   GrantVM,
   MetadataVM,
@@ -204,4 +205,32 @@ export function retentionOf(entry: EntryVM): RetentionVM {
     until: mode === null ? null : new Date(Date.UTC(2099, h % 12, 1 + (h % 27))).toISOString(),
     legalHold: [false, true, null][(h >>> 3) % 3],
   };
+}
+
+/** CORS rules per bucket: none, one or two, fixed by name. */
+export function corsRulesOf(bucketName: string): CorsRuleVM[] {
+  const assets: CorsRuleVM = {
+    allowedOrigins: ['https://app.example.com', 'https://staging.example.com'],
+    allowedMethods: ['GET', 'HEAD'],
+    allowedHeaders: ['*'],
+    exposeHeaders: ['ETag', 'x-amz-request-id'],
+    maxAgeSeconds: 3600,
+  };
+  const upload: CorsRuleVM = {
+    allowedOrigins: ['https://app.example.com'],
+    allowedMethods: ['PUT', 'POST', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    exposeHeaders: [],
+    maxAgeSeconds: null,
+  };
+  if (bucketName === 'prod-assets') return [assets, upload];
+  if (bucketName === 'prod-backups') return [upload];
+  if (bucketName === 'media-archive') return [{ ...assets, allowedOrigins: ['*'] }];
+  return [];
+}
+
+/** Default Object Lock retention; only the lock bucket has one. */
+export function objectLockOf(bucketName: string): { mode: 'GOVERNANCE' | 'COMPLIANCE' | null; period: number | null; unit: 'Days' | 'Years' } {
+  if (bucketName === 'prod-backups') return { mode: 'COMPLIANCE', period: 1, unit: 'Years' };
+  return { mode: null, period: null, unit: 'Days' };
 }
