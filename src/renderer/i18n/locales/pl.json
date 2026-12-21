@@ -267,6 +267,8 @@
     "open": "Otwórz",
     "tableLabel": "Zawartość {{location}}",
     "selectionActions": "Akcje dla zaznaczenia",
+    "selectionLoadedOnly": "Zaznaczono {{count}} załadowanych wpisów — kolejne doładują się podczas przewijania",
+    "loadMoreFailed": "Nie udało się wczytać kolejnych wpisów",
     "folderEmptyHint": "Upuść tutaj pliki lub je prześlij.",
     "detailLabel": "Szczegóły",
     "detail": {

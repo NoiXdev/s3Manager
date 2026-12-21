@@ -263,6 +263,8 @@
     "open": "Openen",
     "tableLabel": "Inhoud van {{location}}",
     "selectionActions": "Acties voor selectie",
+    "selectionLoadedOnly": "{{count}} geladen items geselecteerd — meer items laden tijdens het scrollen",
+    "loadMoreFailed": "Meer items laden is mislukt",
     "folderEmptyHint": "Sleep hier bestanden naartoe of upload ze.",
     "detailLabel": "Details",
     "detail": {

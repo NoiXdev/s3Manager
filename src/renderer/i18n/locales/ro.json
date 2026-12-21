@@ -265,6 +265,8 @@
     "open": "Deschide",
     "tableLabel": "Conținutul din {{location}}",
     "selectionActions": "Acțiuni pentru selecție",
+    "selectionLoadedOnly": "{{count}} intrări încărcate selectate — mai multe se încarcă la derulare",
+    "loadMoreFailed": "Nu s-au putut încărca mai multe intrări",
     "folderEmptyHint": "Trage fișierele aici sau încarcă-le.",
     "detailLabel": "Detalii",
     "detail": {

@@ -224,6 +224,11 @@ export function FilesView({
                 <Button size="sm" variant="destructive" onClick={() => setDeleting(selectedKeys)}>
                   {t('files.delete')}
                 </Button>
+                {hasMore && selectedKeys.length === entries.length && (
+                  <span className="text-muted-foreground text-sm">
+                    {t('files.selectionLoadedOnly', { count: selectedKeys.length })}
+                  </span>
+                )}
               </div>
             )}
             <div className="ms-auto">{columnMenu}</div>

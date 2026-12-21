@@ -141,6 +141,22 @@ describe('FilesView', () => {
     expect(props.onAction).toHaveBeenCalledWith('download', ['README.md', 'notes with spaces.txt']);
   });
 
+  it('says that only the loaded entries are selected while more pages remain', () => {
+    const selectedKeys = rootEntries.map((entry) => entry.key);
+    const { unmount } = renderFiles({ hasMore: true, selectedKeys });
+    const bar = screen.getByRole('group', { name: 'Selection actions' });
+    expect(within(bar).getByText('5 loaded entries selected — more load as you scroll')).toBeInTheDocument();
+    unmount();
+
+    renderFiles({ hasMore: false, selectedKeys });
+    expect(screen.queryByText(/loaded entries selected/)).not.toBeInTheDocument();
+  });
+
+  it('does not claim a partial select-all when only some loaded rows are selected', () => {
+    renderFiles({ hasMore: true, selectedKeys: ['README.md'] });
+    expect(screen.queryByText(/loaded entries selected/)).not.toBeInTheDocument();
+  });
+
   it('deletes a selection only after the confirm dialog, naming the count and the first key', async () => {
     const props = baseProps();
     render(

@@ -12,7 +12,7 @@ import { useBucketTree } from './screens/shell/useBucketTree';
 import { QuickAddAccount } from './screens/shell/QuickAddAccount';
 import { CreateBucket } from './screens/shell/CreateBucket';
 import { ConnectionsScreen } from './components/connections/ConnectionsScreen';
-import { FileBrowser } from './components/files/FileBrowser';
+import { FilesScreen } from './screens/files/FilesScreen';
 import { MetadataPanel } from './components/files/MetadataPanel';
 import { ToastProvider } from './components/ui/ToastProvider';
 import { Dashboard } from './components/dashboard/Dashboard';
@@ -97,26 +97,20 @@ export function App() {
         >
           <main className="h-full overflow-hidden">
             {nav.section === 'files' ? (
-              <div className="flex h-full">
-                <div className="flex-1 overflow-hidden">
-                  <FileBrowser
-                    accountId={nav.accountId}
-                    bucket={nav.bucket}
-                    prefix={nav.prefix}
-                    selectedKey={nav.openKey}
-                    onNavigate={(prefix) => dispatch({ type: 'prefix', prefix })}
-                    onSelectFile={(key) => dispatch({ type: 'open', key })}
-                  />
-                </div>
-                {nav.openKey !== null && (
-                  <MetadataPanel
-                    accountId={nav.accountId}
-                    bucket={nav.bucket}
-                    objectKey={nav.openKey}
-                    onClose={() => dispatch({ type: 'open', key: null })}
-                  />
-                )}
-              </div>
+              <FilesScreen
+                nav={nav}
+                dispatch={dispatch}
+                detail={
+                  nav.openKey !== null ? (
+                    <MetadataPanel
+                      accountId={nav.accountId}
+                      bucket={nav.bucket}
+                      objectKey={nav.openKey}
+                      onClose={() => dispatch({ type: 'open', key: null })}
+                    />
+                  ) : undefined
+                }
+              />
             ) : nav.section === 'accounts' ? (
               <ConnectionsScreen onAccountRemoved={(accountId) => dispatch({ type: 'accountRemoved', accountId })} />
             ) : nav.section === 'dashboard' ? (

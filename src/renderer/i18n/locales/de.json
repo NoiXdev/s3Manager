@@ -271,6 +271,8 @@
     "open": "Öffnen",
     "tableLabel": "Inhalt von {{location}}",
     "selectionActions": "Aktionen für die Auswahl",
+    "selectionLoadedOnly": "{{count}} geladene Einträge ausgewählt – beim Scrollen werden weitere geladen",
+    "loadMoreFailed": "Weitere Einträge konnten nicht geladen werden",
     "folderEmptyHint": "Dateien hier ablegen oder hochladen.",
     "detailLabel": "Details",
     "detail": {
