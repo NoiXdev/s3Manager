@@ -9,23 +9,20 @@ import { accounts, buckets, entries, tasks as fixtureTasks } from './fixtures';
 import { BucketSettingsSection } from './BucketSettingsSection';
 import { FilesSection } from './FilesSection';
 import { SyncSection } from './SyncSection';
-import {
-  AccountsPlaceholder,
-  DashboardPlaceholder,
-  SettingsPlaceholder,
-  type SectionProps,
-} from './placeholders';
+import { AccountsSection } from './AccountsSection';
+import { DashboardSection } from './DashboardSection';
+import { SettingsPlaceholder, type SectionProps } from './placeholders';
 
 /**
  * One entry per section. A later task swaps its placeholder for the real view
  * by changing the single line for its section.
  */
 const SECTION_VIEWS: Record<Section, ComponentType<SectionProps>> = {
-  dashboard: DashboardPlaceholder,
+  dashboard: DashboardSection,
   files: FilesSection,
   bucketSettings: BucketSettingsSection,
   sync: SyncSection,
-  accounts: AccountsPlaceholder,
+  accounts: AccountsSection,
   settings: SettingsPlaceholder,
 };
 

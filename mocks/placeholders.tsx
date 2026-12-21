@@ -40,6 +40,4 @@ function makePlaceholder(title: string, task: number): ComponentType<SectionProp
   return Placeholder;
 }
 
-export const DashboardPlaceholder = makePlaceholder('Dashboard', 8);
-export const AccountsPlaceholder = makePlaceholder('Accounts', 8);
 export const SettingsPlaceholder = makePlaceholder('Settings', 9);

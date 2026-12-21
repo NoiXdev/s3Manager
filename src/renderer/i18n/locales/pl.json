@@ -89,7 +89,19 @@
     "ariaAccount": "Konto",
     "optionLabel": "{{label}} ({{provider}})",
     "quickAdd": "+ Dodaj konto",
-    "quickAddTitle": "Dodaj konto"
+    "quickAddTitle": "Dodaj konto",
+    "edit": "Edytuj",
+    "export": "Eksportuj",
+    "remove": "Usuń",
+    "exportSelected": "Eksportuj zaznaczone",
+    "emptyTitle": "Brak kont",
+    "emptyHelp": "Dodaj konto, aby przeglądać swoje buckety.",
+    "editTitle": "Edytuj konto",
+    "removeConfirm": "Usunąć konto „{{label}}”? Zapisane klucze zostaną usunięte z tego urządzenia.",
+    "removeConfirmLabel": "Usuń konto",
+    "testing": "Testowanie…",
+    "tableLabel": "Konta",
+    "selectionActions": "Akcje dla zaznaczonych kont"
   },
   "connections": {
     "title": "Konta",

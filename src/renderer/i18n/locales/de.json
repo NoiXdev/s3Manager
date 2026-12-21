@@ -92,7 +92,19 @@
     "ariaAccount": "Konto",
     "optionLabel": "{{label}} ({{provider}})",
     "quickAdd": "+ Konto hinzufügen",
-    "quickAddTitle": "Konto hinzufügen"
+    "quickAddTitle": "Konto hinzufügen",
+    "edit": "Bearbeiten",
+    "export": "Exportieren",
+    "remove": "Entfernen",
+    "exportSelected": "Auswahl exportieren",
+    "emptyTitle": "Noch keine Konten",
+    "emptyHelp": "Füge ein Konto hinzu, um deine Buckets zu durchsuchen.",
+    "editTitle": "Konto bearbeiten",
+    "removeConfirm": "Konto „{{label}}“ entfernen? Die gespeicherten Schlüssel werden von diesem Gerät gelöscht.",
+    "removeConfirmLabel": "Konto entfernen",
+    "testing": "Wird getestet…",
+    "tableLabel": "Konten",
+    "selectionActions": "Aktionen für ausgewählte Konten"
   },
   "connections": {
     "title": "Konten",

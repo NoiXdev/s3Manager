@@ -85,7 +85,19 @@
     "ariaAccount": "Account",
     "optionLabel": "{{label}} ({{provider}})",
     "quickAdd": "+ Account toevoegen",
-    "quickAddTitle": "Account toevoegen"
+    "quickAddTitle": "Account toevoegen",
+    "edit": "Bewerken",
+    "export": "Exporteren",
+    "remove": "Verwijderen",
+    "exportSelected": "Selectie exporteren",
+    "emptyTitle": "Nog geen accounts",
+    "emptyHelp": "Voeg een account toe om je buckets te bekijken.",
+    "editTitle": "Account bewerken",
+    "removeConfirm": "Account “{{label}}” verwijderen? De opgeslagen sleutels worden van dit apparaat gewist.",
+    "removeConfirmLabel": "Account verwijderen",
+    "testing": "Testen…",
+    "tableLabel": "Accounts",
+    "selectionActions": "Acties voor geselecteerde accounts"
   },
   "connections": {
     "title": "Accounts",

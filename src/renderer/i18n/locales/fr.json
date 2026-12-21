@@ -92,7 +92,19 @@
     "ariaAccount": "Compte",
     "optionLabel": "{{label}} ({{provider}})",
     "quickAdd": "+ Ajouter un compte",
-    "quickAddTitle": "Ajouter un compte"
+    "quickAddTitle": "Ajouter un compte",
+    "edit": "Modifier",
+    "export": "Exporter",
+    "remove": "Supprimer",
+    "exportSelected": "Exporter la sélection",
+    "emptyTitle": "Aucun compte pour le moment",
+    "emptyHelp": "Ajoutez un compte pour parcourir vos buckets.",
+    "editTitle": "Modifier le compte",
+    "removeConfirm": "Supprimer le compte « {{label}} » ? Ses clés enregistrées sont effacées de cet appareil.",
+    "removeConfirmLabel": "Supprimer le compte",
+    "testing": "Test en cours…",
+    "tableLabel": "Comptes",
+    "selectionActions": "Actions pour les comptes sélectionnés"
   },
   "connections": {
     "title": "Comptes",

@@ -25,6 +25,10 @@ import deCodeEditor from '@noix-dev/brix-core/catalogues/de/code-editor.json';
 import frTagInput from '@noix-dev/brix-core/catalogues/fr/tag-input.json';
 import frChip from '@noix-dev/brix-core/catalogues/fr/chip.json';
 import deCallout from '@noix-dev/brix-core/catalogues/de/callout.json';
+import deStatTile from '@noix-dev/brix-core/catalogues/de/stat-tile.json';
+import frStatTile from '@noix-dev/brix-core/catalogues/fr/stat-tile.json';
+import plStatTile from '@noix-dev/brix-core/catalogues/pl/stat-tile.json';
+import deTextarea from '@noix-dev/brix-core/catalogues/de/textarea.json';
 import plConfirmDialog from '@noix-dev/brix-core/catalogues/pl/confirm-dialog.json';
 import plNav from '@noix-dev/brix-core/catalogues/pl/nav.json';
 import { BrixProviders } from './BrixProviders';
@@ -97,6 +101,11 @@ describe('brixLabels', () => {
   it('includes the bucket settings families (code-editor, tag-input + chip, callout)', () => {
     expect(brixLabels('de')).toMatchObject({ ...deCodeEditor, ...deCallout });
     expect(brixLabels('fr')).toMatchObject({ ...frTagInput, ...frChip });
+  });
+  it('includes the accounts and dashboard families (stat-tile, textarea; dialog, callout and empty-state are covered above)', () => {
+    expect(brixLabels('de')).toMatchObject({ ...deStatTile, ...deTextarea });
+    expect(brixLabels('fr')).toMatchObject(frStatTile);
+    expect(brixLabels('pl')).toMatchObject(plStatTile);
   });
   it('returns the Polish slices for pl', () => {
     expect(brixLabels('pl')).toMatchObject({ ...plConfirmDialog, ...plNav });

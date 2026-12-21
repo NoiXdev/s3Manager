@@ -92,7 +92,19 @@
     "ariaAccount": "Account",
     "optionLabel": "{{label}} ({{provider}})",
     "quickAdd": "+ Add account",
-    "quickAddTitle": "Add account"
+    "quickAddTitle": "Add account",
+    "edit": "Edit",
+    "export": "Export",
+    "remove": "Remove",
+    "exportSelected": "Export selected",
+    "emptyTitle": "No accounts yet",
+    "emptyHelp": "Add an account to start browsing your buckets.",
+    "editTitle": "Edit account",
+    "removeConfirm": "Remove account “{{label}}”? Its saved keys are deleted from this device.",
+    "removeConfirmLabel": "Remove account",
+    "testing": "Testing…",
+    "tableLabel": "Accounts",
+    "selectionActions": "Actions for selected accounts"
   },
   "connections": {
     "title": "Accounts",

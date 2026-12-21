@@ -87,7 +87,19 @@
     "ariaAccount": "Cont",
     "optionLabel": "{{label}} ({{provider}})",
     "quickAdd": "+ Adaugă cont",
-    "quickAddTitle": "Adaugă cont"
+    "quickAddTitle": "Adaugă cont",
+    "edit": "Editează",
+    "export": "Exportă",
+    "remove": "Elimină",
+    "exportSelected": "Exportă selecția",
+    "emptyTitle": "Încă nu există conturi",
+    "emptyHelp": "Adaugă un cont pentru a răsfoi bucket-urile.",
+    "editTitle": "Editează contul",
+    "removeConfirm": "Elimini contul „{{label}}”? Cheile salvate sunt șterse de pe acest dispozitiv.",
+    "removeConfirmLabel": "Elimină contul",
+    "testing": "Se testează…",
+    "tableLabel": "Conturi",
+    "selectionActions": "Acțiuni pentru conturile selectate"
   },
   "connections": {
     "title": "Conturi",
