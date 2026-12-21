@@ -2,11 +2,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrap } from '../lib/result';
 import type { ObjectRetention, LegalHoldStatus } from '../../main/s3/objectRetention';
 
+export function objectRetentionKey(accountId: string | null, bucket: string | null, key: string | null) {
+  return ['objectRetention', accountId, bucket, key] as const;
+}
+
+export function objectLegalHoldKey(accountId: string | null, bucket: string | null, key: string | null) {
+  return ['objectLegalHold', accountId, bucket, key] as const;
+}
+
 export function useObjectRetention(accountId: string | null, bucket: string | null, key: string | null) {
   const qc = useQueryClient();
   const enabled = accountId !== null && bucket !== null && key !== null;
-  const retentionKey = ['objectRetention', accountId, bucket, key] as const;
-  const legalHoldKey = ['objectLegalHold', accountId, bucket, key] as const;
+  const retentionKey = objectRetentionKey(accountId, bucket, key);
+  const legalHoldKey = objectLegalHoldKey(accountId, bucket, key);
 
   const retention = useQuery({
     queryKey: retentionKey,

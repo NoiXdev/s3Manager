@@ -2,10 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrap } from '../lib/result';
 import type { EditableMetadata } from '../../main/s3/objectMetadata';
 
+export function editableMetadataKey(accountId: string | null, bucket: string | null, key: string | null) {
+  return ['editableMetadata', accountId, bucket, key] as const;
+}
+
 export function useObjectMetadataEditor(accountId: string | null, bucket: string | null, key: string | null) {
   const qc = useQueryClient();
   const enabled = accountId !== null && bucket !== null && key !== null;
-  const editableKey = ['editableMetadata', accountId, bucket, key] as const;
+  const editableKey = editableMetadataKey(accountId, bucket, key);
 
   const editable = useQuery({
     queryKey: editableKey,

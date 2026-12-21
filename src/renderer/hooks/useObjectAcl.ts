@@ -2,10 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrap } from '../lib/result';
 import type { ObjectAcl } from '../../main/s3/objectAcl';
 
+export function objectAclKey(accountId: string | null, bucket: string | null, key: string | null) {
+  return ['objectAcl', accountId, bucket, key] as const;
+}
+
 export function useObjectAcl(accountId: string | null, bucket: string | null, key: string | null) {
   const qc = useQueryClient();
   const enabled = accountId !== null && bucket !== null && key !== null;
-  const aclKey = ['objectAcl', accountId, bucket, key] as const;
+  const aclKey = objectAclKey(accountId, bucket, key);
 
   const acl = useQuery({
     queryKey: aclKey,

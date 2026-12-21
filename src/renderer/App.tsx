@@ -4,6 +4,7 @@ import { useAppearance } from './screens/useAppearance';
 import { useLanguage } from './hooks/useLanguage';
 import { useAccounts } from './hooks/useAccounts';
 import { navReducer, initialNav } from './navigation';
+import { useF5Refresh } from './screens/useF5Refresh';
 import { useTasks } from './tasks/TasksProvider';
 import { AppShellView } from './views/shell/AppShellView';
 import { splitTreeKey } from './views/files/drag';
@@ -32,6 +33,7 @@ export function App() {
   useLanguage(settings.data?.language);
 
   const [nav, dispatch] = useReducer(navReducer, initialNav);
+  useF5Refresh(nav);
   const accounts = useAccounts();
   const tree = useBucketTree(nav.accountId);
   const tasks = useTasks();

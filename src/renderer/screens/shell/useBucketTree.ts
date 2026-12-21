@@ -6,7 +6,7 @@ import { splitTreeKey } from '../../views/files/drag';
 import { unwrap } from '../../lib/result';
 
 /** Tree query key of one level: the folders directly under `prefix`. */
-const treeKey = (accountId: string | null, bucket: string, prefix: string) =>
+export const treeKey = (accountId: string | null, bucket: string, prefix: string) =>
   ['tree', accountId, bucket, prefix] as const;
 
 /** `img/2024/` → `2024`. */
