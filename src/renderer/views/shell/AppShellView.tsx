@@ -13,6 +13,7 @@ import {
   TaskTray,
   TreeNav,
   TreeNavSection,
+  type RowMenuAction,
   type TaskItem,
   type TreeNavRow,
 } from '@noix-dev/brix-react';
@@ -30,6 +31,8 @@ export interface AppShellViewProps {
   onTreeSelect(key: string): void;
   onTreeLoadChildren(key: string): void;
   onTreeDrop(key: string, event: DragEvent): void;
+  /** Extra row menu entries for a tree row (the tree adds its own "Move"). */
+  treeRowActions?: (row: TreeNavRow) => RowMenuAction[];
   section: Section;
   onSectionChange(section: Section): void;
   tasks: TaskVM[];
@@ -78,6 +81,7 @@ export function AppShellView({
   onTreeSelect,
   onTreeLoadChildren,
   onTreeDrop,
+  treeRowActions,
   section,
   onSectionChange,
   tasks,
@@ -119,6 +123,7 @@ export function AppShellView({
               current={currentTreeKey}
               onSelect={onTreeSelect}
               onLoadChildren={onTreeLoadChildren}
+              actions={treeRowActions}
               canDrop={() => true}
               onDrop={({ key, event }) => onTreeDrop(key, event)}
             />

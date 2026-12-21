@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n from '../../i18n';
 import { BrixProviders } from '../../brix/BrixProviders';
@@ -87,8 +87,8 @@ describe('BucketSettingsView', () => {
     });
 
     it('shows a JSON error and disables Save', () => {
-      setup({ cors: { rules: RULES, mode: 'json', json: '[', jsonError: 'Invalid JSON: nope' } });
-      expect(screen.getByText('Invalid JSON: nope')).toBeInTheDocument();
+      setup({ cors: { rules: RULES, mode: 'json', json: '[', jsonError: { code: 'invalidJson', detail: 'nope' } } });
+      expect(screen.getByText(t('cors.jsonError.invalidJson').replace('{{detail}}', 'nope'))).toBeInTheDocument();
       expect(screen.getByRole('button', { name: t('cors.save') })).toBeDisabled();
       expect(screen.getByRole('radio', { name: t('cors.modeForm') })).toBeDisabled();
     });
@@ -165,6 +165,24 @@ describe('BucketSettingsView', () => {
       await userEvent.type(period, '2');
       await userEvent.click(screen.getByRole('button', { name: t('common.save') }));
       expect(props.onObjectLockSave).toHaveBeenCalledWith({ mode: 'COMPLIANCE', period: 2, unit: 'Years' });
+    });
+
+    it('re-seeds the form when the stored value changes', () => {
+      const lockBucket = { ...PLAIN, objectLock: true };
+      const base = setup({ tab: 'objectLock' }, lockBucket);
+      expect(screen.getByRole('spinbutton', { name: t('objectLock.period') })).toHaveValue(30);
+      cleanup();
+      const { rerender } = render(
+        <BrixProviders language="en">
+          <BucketSettingsView {...base} tab="objectLock" bucket={lockBucket} />
+        </BrixProviders>,
+      );
+      rerender(
+        <BrixProviders language="en">
+          <BucketSettingsView {...base} tab="objectLock" bucket={lockBucket} objectLock={{ mode: null, period: null, unit: 'Days' }} />
+        </BrixProviders>,
+      );
+      expect(screen.getByRole('spinbutton', { name: t('objectLock.period') })).toHaveValue(null);
     });
 
     it('asks before removing the default', async () => {

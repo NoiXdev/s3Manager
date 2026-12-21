@@ -114,4 +114,13 @@ describe('AppShellView', () => {
     await userEvent.click(screen.getByRole('button', { name: /1 running/i }));
     expect(screen.getByText('archive.tar.gz')).toBeInTheDocument();
   });
+
+  it('offers the callers tree row actions in the row menu', async () => {
+    const handler = vi.fn();
+    renderShell({ treeRowActions: (row) => [{ label: 'Bucket settings', handler: () => handler(row.key) }] });
+    const row = screen.getByText('media');
+    await userEvent.pointer({ keys: '[MouseRight]', target: row });
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Bucket settings' }));
+    expect(handler).toHaveBeenCalledWith('media');
+  });
 });

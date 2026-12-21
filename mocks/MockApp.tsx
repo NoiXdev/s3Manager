@@ -137,6 +137,19 @@ export function MockApp() {
         onTreeSelect={selectTreeKey}
         onTreeLoadChildren={loadTreeChildren}
         onTreeDrop={(key, event) => console.info('[mock] tree drop', key, event)}
+        treeRowActions={(row) =>
+          row.parentKey == null
+            ? [
+                {
+                  label: i18n.t('shell.bucketSettings'),
+                  handler: () => {
+                    changeBucket(row.key);
+                    setSection('bucketSettings');
+                  },
+                },
+              ]
+            : []
+        }
         section={section}
         onSectionChange={setSection}
         tasks={tasks}

@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { FiTrash2 } from 'react-icons/fi';
 import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, ConfirmDialog, FormField, Input, SegmentedChoice, TagInput } from '@noix-dev/brix-react';
 import { CodeEditor } from '@noix-dev/brix-react/code-editor';
 import { json } from '@codemirror/lang-json';
 import type { CorsRuleVM } from '../types';
-import { serializeCorsRules } from './corsJson';
+import { serializeCorsRules, type CorsJsonError } from './corsJson';
 
 export interface CorsDraft {
   rules: CorsRuleVM[];
   mode: 'form' | 'json';
   json: string;
-  /** Computed by the parent; the view parses nothing. */
-  jsonError: string | null;
+  /** Computed by the parent; the view parses nothing and only translates it. */
+  jsonError: CorsJsonError | null;
 }
 
 interface Props {
@@ -30,6 +31,13 @@ const METHODS = ['GET', 'PUT', 'POST', 'DELETE', 'HEAD'] as const;
 const NEW_RULE: CorsRuleVM = { allowedOrigins: ['*'], allowedMethods: ['GET'], allowedHeaders: [], exposeHeaders: [], maxAgeSeconds: null };
 /** Held at module scope: the editor reads its extensions once. */
 const JSON_GRAMMAR = [json()];
+
+function describeError(t: TFunction, e: CorsJsonError): string {
+  if (e.code === 'invalidJson') return t('cors.jsonError.invalidJson', { detail: e.detail });
+  if (e.code === 'notArray') return t('cors.jsonError.notArray');
+  if (e.code === 'ruleObject') return t('cors.jsonError.ruleObject', { rule: e.rule });
+  return t('cors.jsonError.ruleField', { rule: e.rule, field: e.field, expected: t(`cors.jsonError.${e.expected}`) });
+}
 
 export function CorsTab({ cors, onChange, onSave, onClear }: Props) {
   const { t } = useTranslation();
@@ -127,7 +135,7 @@ export function CorsTab({ cors, onChange, onSave, onClear }: Props) {
           </Button>
         </>
       ) : (
-        <FormField label={t('cors.jsonAria')} labelHidden error={cors.jsonError ?? undefined}>
+        <FormField label={t('cors.jsonAria')} labelHidden error={cors.jsonError ? describeError(t, cors.jsonError) : undefined}>
           {({ attrs }) => (
             <CodeEditor
               value={cors.json}

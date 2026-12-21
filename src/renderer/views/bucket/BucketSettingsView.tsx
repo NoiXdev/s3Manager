@@ -27,7 +27,7 @@ const TABS: BucketSettingsTab[] = ['cors', 'versioning', 'objectLock'];
 
 /**
  * A bucket's CORS rules, versioning and Object Lock default. The CORS draft is the parent's;
- * the Object Lock form keeps its own draft, seeded from `objectLock` (keyed by bucket).
+ * the Object Lock form keeps its own draft, re-seeded whenever the bucket or `objectLock` changes.
  */
 export function BucketSettingsView(props: BucketSettingsProps) {
   const { t } = useTranslation();
@@ -60,7 +60,7 @@ export function BucketSettingsView(props: BucketSettingsProps) {
             versioning: <VersioningTab status={bucket.versioning} onChange={props.onVersioningChange} />,
             objectLock: (
               <ObjectLockTab
-                key={bucket.name}
+                key={`${bucket.name}:${props.objectLock.mode}:${props.objectLock.period}:${props.objectLock.unit}`}
                 enabled={bucket.objectLock}
                 value={props.objectLock}
                 onSave={props.onObjectLockSave}

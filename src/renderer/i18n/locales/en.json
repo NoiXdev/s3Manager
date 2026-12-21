@@ -25,7 +25,8 @@
     "mainNav": "Main navigation",
     "account": "Account",
     "buckets": "Buckets",
-    "tasks": "Transfers"
+    "tasks": "Transfers",
+    "bucketSettings": "Bucket settings"
   },
   "app": {
     "title": "S3 Manager",
@@ -301,7 +302,15 @@
       "addToAria": "Add to {{label}}",
       "removeAria": "Remove {{value}}"
     },
-    "empty": "No CORS rules. Add one to allow browsers to access this bucket from other origins."
+    "empty": "No CORS rules. Add one to allow browsers to access this bucket from other origins.",
+    "jsonError": {
+      "invalidJson": "Invalid JSON: {{detail}}",
+      "notArray": "CORS config must be a JSON array of rules.",
+      "ruleObject": "Rule {{rule}}: each rule must be an object.",
+      "ruleField": "Rule {{rule}}: {{field}} must be {{expected}}.",
+      "stringArray": "an array of strings",
+      "number": "a number"
+    }
   },
   "objectLock": {
     "title": "Object Lock",

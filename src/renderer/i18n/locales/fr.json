@@ -25,7 +25,8 @@
     "mainNav": "Navigation principale",
     "account": "Compte",
     "buckets": "Buckets",
-    "tasks": "Transferts"
+    "tasks": "Transferts",
+    "bucketSettings": "Paramètres du bucket"
   },
   "app": {
     "title": "S3 Manager",
@@ -301,7 +302,15 @@
       "addToAria": "Ajouter à {{label}}",
       "removeAria": "Supprimer {{value}}"
     },
-    "empty": "Aucune règle CORS. Ajoutez-en une pour autoriser les navigateurs à accéder à ce bucket depuis d’autres origines."
+    "empty": "Aucune règle CORS. Ajoutez-en une pour autoriser les navigateurs à accéder à ce bucket depuis d’autres origines.",
+    "jsonError": {
+      "invalidJson": "JSON invalide : {{detail}}",
+      "notArray": "La configuration CORS doit être un tableau JSON de règles.",
+      "ruleObject": "Règle {{rule}} : chaque règle doit être un objet.",
+      "ruleField": "Règle {{rule}} : {{field}} doit être {{expected}}.",
+      "stringArray": "un tableau de chaînes",
+      "number": "un nombre"
+    }
   },
   "objectLock": {
     "title": "Object Lock",
