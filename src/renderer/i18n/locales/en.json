@@ -290,6 +290,15 @@
       "legalHold": "Legal hold",
       "retainUntil": "Retain until",
       "removeGrant": "Remove grant"
+    },
+    "downloadConflict": {
+      "title": "Download to a folder",
+      "label": "If a file already exists",
+      "skip": "Skip",
+      "overwrite": "Overwrite",
+      "keepBoth": "Keep both",
+      "help": "Keep both saves the download as “name (1).ext”.",
+      "continue": "Choose folder…"
     }
   },
   "cors": {
@@ -435,7 +444,9 @@
     "duplicateSkip": "Skip",
     "duplicateCopy": "Import as copies",
     "duplicateReplace": "Replace existing",
-    "nameExists": "name exists"
+    "nameExists": "name exists",
+    "moveManyTitle_one": "Move {{count}} item to…",
+    "moveManyTitle_other": "Move {{count}} items to…"
   },
   "dashboard": {
     "title": "Dashboard",

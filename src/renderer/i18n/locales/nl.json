@@ -283,6 +283,15 @@
       "legalHold": "Legal hold",
       "retainUntil": "Bewaren tot",
       "removeGrant": "Toekenning verwijderen"
+    },
+    "downloadConflict": {
+      "title": "Downloaden naar een map",
+      "label": "Als een bestand al bestaat",
+      "skip": "Overslaan",
+      "overwrite": "Overschrijven",
+      "keepBoth": "Beide behouden",
+      "help": "“Beide behouden” slaat de download op als “naam (1).ext”.",
+      "continue": "Map kiezen…"
     }
   },
   "cors": {
@@ -428,7 +437,9 @@
     "duplicateSkip": "Overslaan",
     "duplicateCopy": "Als kopie importeren",
     "duplicateReplace": "Bestaande vervangen",
-    "nameExists": "naam bestaat"
+    "nameExists": "naam bestaat",
+    "moveManyTitle_one": "{{count}} item verplaatsen naar…",
+    "moveManyTitle_other": "{{count}} items verplaatsen naar…"
   },
   "dashboard": {
     "title": "Dashboard",

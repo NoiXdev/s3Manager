@@ -290,6 +290,15 @@
       "legalHold": "Verrouillage légal",
       "retainUntil": "Conserver jusqu'au",
       "removeGrant": "Retirer l'autorisation"
+    },
+    "downloadConflict": {
+      "title": "Télécharger dans un dossier",
+      "label": "Si un fichier existe déjà",
+      "skip": "Ignorer",
+      "overwrite": "Remplacer",
+      "keepBoth": "Conserver les deux",
+      "help": "« Conserver les deux » enregistre le téléchargement sous « nom (1).ext ».",
+      "continue": "Choisir un dossier…"
     }
   },
   "cors": {
@@ -435,7 +444,9 @@
     "duplicateSkip": "Ignorer",
     "duplicateCopy": "Importer comme copies",
     "duplicateReplace": "Remplacer l'existant",
-    "nameExists": "nom existant"
+    "nameExists": "nom existant",
+    "moveManyTitle_one": "Déplacer {{count}} élément vers…",
+    "moveManyTitle_other": "Déplacer {{count}} éléments vers…"
   },
   "dashboard": {
     "title": "Tableau de bord",

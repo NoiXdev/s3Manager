@@ -290,6 +290,15 @@
       "legalHold": "Legal Hold",
       "retainUntil": "Aufbewahren bis",
       "removeGrant": "Berechtigung entfernen"
+    },
+    "downloadConflict": {
+      "title": "In einen Ordner herunterladen",
+      "label": "Wenn eine Datei bereits existiert",
+      "skip": "Überspringen",
+      "overwrite": "Überschreiben",
+      "keepBoth": "Beide behalten",
+      "help": "„Beide behalten“ speichert den Download als „Name (1).ext“.",
+      "continue": "Ordner wählen…"
     }
   },
   "cors": {
@@ -435,7 +444,9 @@
     "duplicateSkip": "Überspringen",
     "duplicateCopy": "Als Kopie importieren",
     "duplicateReplace": "Vorhandene ersetzen",
-    "nameExists": "Name existiert"
+    "nameExists": "Name existiert",
+    "moveManyTitle_one": "{{count}} Element verschieben nach…",
+    "moveManyTitle_other": "{{count}} Elemente verschieben nach…"
   },
   "dashboard": {
     "title": "Dashboard",

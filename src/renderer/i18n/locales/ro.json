@@ -285,6 +285,15 @@
       "legalHold": "Legal hold",
       "retainUntil": "Reține până la",
       "removeGrant": "Elimină acordarea"
+    },
+    "downloadConflict": {
+      "title": "Descarcă într-un folder",
+      "label": "Dacă un fișier există deja",
+      "skip": "Omite",
+      "overwrite": "Suprascrie",
+      "keepBoth": "Păstrează ambele",
+      "help": "„Păstrează ambele” salvează descărcarea ca „nume (1).ext”.",
+      "continue": "Alege folderul…"
     }
   },
   "cors": {
@@ -430,7 +439,10 @@
     "duplicateSkip": "Omite",
     "duplicateCopy": "Importă drept copii",
     "duplicateReplace": "Înlocuiește existentele",
-    "nameExists": "numele există"
+    "nameExists": "numele există",
+    "moveManyTitle_one": "Mută {{count}} element în…",
+    "moveManyTitle_few": "Mută {{count}} elemente în…",
+    "moveManyTitle_other": "Mută {{count}} de elemente în…"
   },
   "dashboard": {
     "title": "Tablou de bord",

@@ -287,6 +287,15 @@
       "legalHold": "Legal hold",
       "retainUntil": "Zachowaj do",
       "removeGrant": "Usuń uprawnienie"
+    },
+    "downloadConflict": {
+      "title": "Pobierz do folderu",
+      "label": "Jeśli plik już istnieje",
+      "skip": "Pomiń",
+      "overwrite": "Zastąp",
+      "keepBoth": "Zachowaj oba",
+      "help": "„Zachowaj oba” zapisuje pobrany plik jako „nazwa (1).ext”.",
+      "continue": "Wybierz folder…"
     }
   },
   "cors": {
@@ -432,7 +441,11 @@
     "duplicateSkip": "Pomiń",
     "duplicateCopy": "Importuj jako kopie",
     "duplicateReplace": "Zastąp istniejące",
-    "nameExists": "nazwa istnieje"
+    "nameExists": "nazwa istnieje",
+    "moveManyTitle_one": "Przenieś {{count}} element do…",
+    "moveManyTitle_few": "Przenieś {{count}} elementy do…",
+    "moveManyTitle_many": "Przenieś {{count}} elementów do…",
+    "moveManyTitle_other": "Przenieś {{count}} elementu do…"
   },
   "dashboard": {
     "title": "Pulpit",

@@ -1,6 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TableSort } from '@noix-dev/brix-core';
-import { FilesView } from '../src/renderer/views/files/FilesView';
+import { FilesView, type FilesAction } from '../src/renderer/views/files/FilesView';
+import { NameDialogView } from '../src/renderer/views/files/NameDialogView';
+import { MoveDialogView, type FolderChild } from '../src/renderer/views/files/MoveDialogView';
+import { UploadLinkDialogView } from '../src/renderer/views/files/UploadLinkDialogView';
+import {
+  DownloadConflictDialogView,
+  type DownloadConflictPolicy,
+} from '../src/renderer/views/files/DownloadConflictDialogView';
 import type { EntryVM } from '../src/renderer/views/types';
 import { DetailMock } from './DetailMock';
 import { entries } from './fixtures';
@@ -8,6 +15,32 @@ import type { SectionProps } from './placeholders';
 
 const PAGE = 1000;
 const PAGE_DELAY_MS = 300;
+/** Simulated round trip of a dialog's request; a name containing "fail" fails. */
+const ACTION_MS = 700;
+const TREE_MS = 350;
+
+type OpenDialog =
+  | { kind: 'newFolder' }
+  | { kind: 'rename'; key: string }
+  | { kind: 'move'; keys: string[] }
+  | { kind: 'uploadLink' }
+  | { kind: 'downloadConflict'; keys: string[] }
+  | null;
+
+const nameOf = (key: string) => {
+  const trimmed = key.endsWith('/') ? key.slice(0, -1) : key;
+  return trimmed.slice(trimmed.lastIndexOf('/') + 1);
+};
+
+/** The fixture subfolders of a prefix, as the move dialog's tree asks for them. */
+const folderChildren = (prefix: string): FolderChild[] =>
+  entries(prefix)
+    .filter((entry) => entry.kind === 'folder')
+    .map((entry) => ({
+      key: entry.key,
+      label: nameOf(entry.key),
+      hasChildren: entries(entry.key).some((child) => child.kind === 'folder'),
+    }));
 
 /** Folders first, then by the sort's column; the fixture order (by name) without a sort. */
 function sortEntries(list: EntryVM[], sort: TableSort): EntryVM[] {
@@ -30,12 +63,79 @@ function FilesMock({ mockState, bucket, prefix, selection, setPrefix, setSelecti
   const [loadingMore, setLoadingMore] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(
-    () => () => {
+  const [dialog, setDialog] = useState<OpenDialog>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [linkName, setLinkName] = useState('');
+  const [linkExpiry, setLinkExpiry] = useState(3600);
+  const [linkUrl, setLinkUrl] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<DownloadConflictPolicy>('skip');
+
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const later = useCallback((ms: number, fn: () => void) => {
+    const id = setTimeout(() => {
+      timers.current.delete(id);
+      fn();
+    }, ms);
+    timers.current.add(id);
+  }, []);
+
+  useEffect(() => {
+    const live = timers.current;
+    return () => {
       if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+      live.forEach(clearTimeout);
+    };
+  }, []);
+
+  const open = (next: OpenDialog) => {
+    setBusy(false);
+    setError(null);
+    setDialog(next);
+  };
+  const close = () => setDialog(null);
+  /** Runs a dialog's request: busy, then either an error (for a "fail" name) or done. */
+  const request = (label: string, name: string, done: () => void) => {
+    setBusy(true);
+    setError(null);
+    later(ACTION_MS, () => {
+      setBusy(false);
+      if (name.includes('fail')) {
+        setError(`AccessDenied: ${label} refused for "${name}"`);
+        return;
+      }
+      done();
+    });
+  };
+
+  const onAction = (action: FilesAction, keys: string[]) => {
+    console.info('[mock] action', action, keys);
+    switch (action) {
+      case 'bucketSettings':
+        setSection('bucketSettings');
+        break;
+      case 'newFolder':
+        open({ kind: 'newFolder' });
+        break;
+      case 'rename':
+        if (keys.length === 1) open({ kind: 'rename', key: keys[0] });
+        break;
+      case 'move':
+        if (keys.length > 0) open({ kind: 'move', keys });
+        break;
+      case 'uploadLink':
+        setLinkName('');
+        setLinkUrl(null);
+        open({ kind: 'uploadLink' });
+        break;
+      case 'download':
+        // A selection or a folder downloads into a folder: ask what to do with existing files first (R14).
+        if (keys.length > 1 || keys.some((key) => key.endsWith('/'))) open({ kind: 'downloadConflict', keys });
+        break;
+      default:
+        break;
+    }
+  };
 
   // Sorting by size or last modified sorts the whole prefix; phase 2's data hook loads it all first.
   const all = useMemo(() => sortEntries(entries(prefix), sort), [prefix, sort]);
@@ -59,7 +159,7 @@ function FilesMock({ mockState, bucket, prefix, selection, setPrefix, setSelecti
       <DetailMock key={selected.key} entry={selected} bucket={bucket} onClose={() => setSelection([])} />
     ) : undefined;
 
-  return (
+  const view = (
     <FilesView
       bucket={bucket?.name ?? null}
       prefix={prefix}
@@ -82,12 +182,87 @@ function FilesMock({ mockState, bucket, prefix, selection, setPrefix, setSelecti
         )
       }
       onMove={(keys, target) => console.info('[mock] move', keys, '->', target)}
-      onAction={(action, keys) => {
-        if (action === 'bucketSettings') setSection('bucketSettings');
-        console.info('[mock] action', action, keys);
-      }}
+      onAction={onAction}
       detail={detail}
     />
+  );
+
+  return (
+    <>
+      {view}
+      <NameDialogView
+        open={dialog?.kind === 'newFolder' || dialog?.kind === 'rename'}
+        mode={dialog?.kind === 'rename' ? 'rename' : 'newFolder'}
+        initial={dialog?.kind === 'rename' ? nameOf(dialog.key) : ''}
+        busy={busy}
+        error={error}
+        onSubmit={(name) =>
+          request(dialog?.kind === 'rename' ? 'rename' : 'create folder', name, () => {
+            console.info('[mock]', dialog?.kind, name);
+            close();
+          })
+        }
+        onClose={close}
+      />
+      <MoveDialogView
+        open={dialog?.kind === 'move'}
+        count={dialog?.kind === 'move' ? dialog.keys.length : 0}
+        bucket={bucket?.name ?? ''}
+        currentPrefix={prefix}
+        movedKeys={dialog?.kind === 'move' ? dialog.keys : []}
+        loadChildren={(parent) =>
+          new Promise((resolve) => later(TREE_MS, () => resolve(folderChildren(parent))))
+        }
+        busy={busy}
+        error={error}
+        onMove={(target) =>
+          request('move', target, () => {
+            console.info('[mock] move', dialog?.kind === 'move' ? dialog.keys : [], '->', target);
+            close();
+          })
+        }
+        onClose={close}
+      />
+      <UploadLinkDialogView
+        open={dialog?.kind === 'uploadLink'}
+        prefix={prefix}
+        fileName={linkName}
+        onFileNameChange={(name) => {
+          setLinkName(name);
+          setLinkUrl(null);
+        }}
+        expiry={linkExpiry}
+        onExpiryChange={(seconds) => {
+          setLinkExpiry(seconds);
+          setLinkUrl(null);
+        }}
+        generating={busy}
+        url={linkUrl}
+        error={error}
+        onGenerate={() =>
+          request('presign', linkName, () =>
+            setLinkUrl(
+              `https://${bucket?.name ?? 'bucket'}.s3.example.test/${encodeURIComponent(prefix + linkName.trim())}?X-Amz-Expires=${linkExpiry}&X-Amz-Signature=mock`,
+            ),
+          )
+        }
+        onCopy={() => console.info('[mock] copy upload link', linkUrl)}
+        onClose={close}
+      />
+      <DownloadConflictDialogView
+        open={dialog?.kind === 'downloadConflict'}
+        value={conflict}
+        onValueChange={setConflict}
+        onContinue={() => {
+          console.info('[mock] choose a folder, then downloadMany', {
+            keys: dialog?.kind === 'downloadConflict' ? dialog.keys : [],
+            conflict,
+          });
+          close();
+        }}
+        onClose={close}
+      />
+    </>
   );
 }
 
