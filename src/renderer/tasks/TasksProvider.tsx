@@ -3,7 +3,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { notify } from '../lib/notify';
 import type { DroppedFile, TaskVM } from '../views/types';
+import { settle, type Settled } from './settle';
 import { outcomeOf, taskReducer } from './taskState';
+import { useSyncTask, type SyncRequest, type SyncRunInfo } from './useSyncTask';
+import type { SyncResult } from '../../main/s3/sync';
+
+export type { SyncRequest, SyncRunInfo } from './useSyncTask';
 
 export interface UploadRequest { accountId: string; bucket: string; prefix: string; files: DroppedFile[] }
 export interface DownloadRequest { accountId: string; bucket: string; key: string; versionId?: string }
@@ -21,22 +26,19 @@ export interface TasksApi {
   download(req: DownloadRequest): void;
   /** One task for the whole selection. */
   downloadMany(req: BulkDownloadRequest): void;
+  /** A sync run (bucket or local) as a tray task; resolves with the result, or null when it failed or was refused. */
+  runSync(req: SyncRequest, label: string): Promise<SyncResult | null>;
+  /** The active run, for the Sync screen's progress; null when none runs. One sync at a time (main's sync slot). */
+  syncRun: SyncRunInfo | null;
+  /** The result of the last finished run; cleared when a new run starts. */
+  lastSyncResult: SyncResult | null;
+  clearSyncResult(): void;
+  /** Sync tasks are cancelled through `cancelSync`, the others through `transferCancel`. */
   cancel(id: string): void;
   /** Re-runs the original request as a new task and removes the old one. */
   retry(id: string): void;
   remove(id: string): void;
   clearFinished(): void;
-}
-
-type Settled<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
-
-/** A rejected IPC call is reported like a failed `Result`. */
-async function settle<T>(call: () => Promise<Settled<T>>): Promise<Settled<T>> {
-  try {
-    return await call();
-  } catch (e) {
-    return { ok: false, error: { code: 'Error', message: e instanceof Error ? e.message : String(e) } };
-  }
 }
 
 const TasksContext = createContext<TasksApi | null>(null);
@@ -169,9 +171,15 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     [begin, finish, forget],
   );
 
+  const { runSync, syncRun, lastSyncResult, clearSyncResult } = useSyncTask({ dispatch, begin, finish, cancelers });
+
   const api = useMemo<TasksApi>(
     () => ({
       tasks,
+      runSync,
+      syncRun,
+      lastSyncResult,
+      clearSyncResult,
       upload: (req) => req.files.forEach((f) => runUpload(req, f)),
       download: runDownload,
       downloadMany: runBulkDownload,
@@ -195,7 +203,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'clearFinished' });
       },
     }),
-    [tasks, runUpload, runDownload, runBulkDownload, forget],
+    [tasks, runSync, syncRun, lastSyncResult, clearSyncResult, runUpload, runDownload, runBulkDownload, forget],
   );
 
   return <TasksContext.Provider value={api}>{children}</TasksContext.Provider>;

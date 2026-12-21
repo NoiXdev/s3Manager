@@ -409,7 +409,7 @@ describe('App — sections', () => {
   it('shows the Sync screen when the Sync nav item is clicked', async () => {
     renderApp();
     await userEvent.click(screen.getByRole('link', { name: 'Sync' }));
-    expect(await screen.findByText('Sync (bucket → bucket)')).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Bucket → Bucket' })).toBeInTheDocument();
   });
 
   it('keeps a running sync visible (and uncancelled) after navigating away and back', async () => {
@@ -420,21 +420,22 @@ describe('App — sections', () => {
 
     renderApp();
     await userEvent.click(screen.getByRole('link', { name: 'Sync' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Local ↔ Bucket' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Local ↔ Bucket' }));
     await userEvent.click(screen.getByRole('button', { name: 'Choose folder…' }));
     await screen.findByText('/data');
-    await userEvent.click(screen.getByLabelText('Bucket account'));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Bucket account' }));
     await userEvent.click(await screen.findByRole('option', { name: 'AWS prod' }));
-    await userEvent.click(screen.getByLabelText('Bucket bucket'));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Bucket bucket' }));
     await userEvent.click(await screen.findByRole('option', { name: 'assets' }));
     await userEvent.click(screen.getByRole('button', { name: 'Preview' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Run sync' }));
-    expect(await screen.findByText('Listing both sides…')).toBeInTheDocument();
+    expect(await screen.findByText('Listing…')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
     await userEvent.click(screen.getByRole('link', { name: 'Sync' }));
 
-    expect(screen.getByText('Listing both sides…')).toBeInTheDocument();
+    expect(await screen.findByText('Listing…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
     expect(s3.cancelSync).not.toHaveBeenCalled();
   });
 });

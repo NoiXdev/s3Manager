@@ -399,6 +399,7 @@
     "resultCopied": "{{count}} objet(s) copié(s), {{bytes}}",
     "resultCanceledPrefix": "Annulé — ",
     "resultFailedSuffix": " · {{count}} en échec",
+    "bucketsFailed": "Impossible de lister les buckets",
     "endpoint": {
       "accountAria": "Compte {{label}}",
       "bucketAria": "Bucket {{label}}",
@@ -526,6 +527,7 @@
     "bulkDone_other": "{{count}} éléments téléchargés",
     "conflictsSkipped_one": "{{count}} fichier existait déjà et a été ignoré",
     "conflictsSkipped_other": "{{count}} fichiers existaient déjà et ont été ignorés",
-    "bulkPartlyFailed": "{{failed}} fichiers sur {{total}} n’ont pas pu être téléchargés"
+    "bulkPartlyFailed": "{{failed}} fichiers sur {{total}} n’ont pas pu être téléchargés",
+    "syncPartlyFailed": "Objets qui n’ont pas pu être synchronisés : {{count}}"
   }
 }

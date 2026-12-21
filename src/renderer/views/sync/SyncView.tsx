@@ -147,7 +147,10 @@ export function SyncView(props: SyncViewProps) {
             { value: 'local', label: t('sync.tabLocal') },
           ]}
           value={tab}
-          onValueChange={(next) => props.onTabChange(next as SyncTab)}
+          // Brix Tabs has no per-item `disabled`, so the controlled value simply refuses to move during a run.
+          onValueChange={(next) => {
+            if (!running) props.onTabChange(next as SyncTab);
+          }}
           panels={{
             bucket: (
               <div className="grid grid-cols-1 gap-6 pt-3 sm:grid-cols-2">
@@ -276,6 +279,18 @@ export function SyncView(props: SyncViewProps) {
             {result.canceled ? t('sync.resultCanceledPrefix') : ''}
             {t('sync.resultCopied', { count: result.copied, bytes: formatBytes(result.bytes) })}
             {result.failed > 0 ? t('sync.resultFailedSuffix', { count: result.failed }) : ''}
+            {result.failures && result.failures.length > 0 && (
+              <ul className="mt-2 max-h-40 overflow-auto text-xs">
+                {result.failures.map((f) => (
+                  <li key={f.key} className="flex gap-2">
+                    <span className="min-w-0 truncate font-mono" title={f.key}>
+                      {f.key}
+                    </span>
+                    <span className="text-muted-foreground shrink-0">{`${f.code}: ${f.message}`}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Callout>
         )}
       </div>

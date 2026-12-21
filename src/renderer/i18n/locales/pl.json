@@ -397,6 +397,7 @@
     "resultCopied": "Skopiowano {{count}} obiekt(ów), {{bytes}}",
     "resultCanceledPrefix": "Anulowano — ",
     "resultFailedSuffix": " · {{count}} nieudanych",
+    "bucketsFailed": "Nie udało się wyświetlić listy bucketów",
     "endpoint": {
       "accountAria": "Konto {{label}}",
       "bucketAria": "Bucket {{label}}",
@@ -542,6 +543,7 @@
     "conflictsSkipped_few": "Pominięto {{count}} pliki, które już istniały",
     "conflictsSkipped_many": "Pominięto {{count}} plików, które już istniały",
     "conflictsSkipped_other": "Pominięto {{count}} pliku, który już istniał",
-    "bulkPartlyFailed": "Nie udało się pobrać plików: {{failed}} z {{total}}"
+    "bulkPartlyFailed": "Nie udało się pobrać plików: {{failed}} z {{total}}",
+    "syncPartlyFailed": "Obiekty, których nie udało się zsynchronizować: {{count}}"
   }
 }

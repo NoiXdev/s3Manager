@@ -173,6 +173,8 @@ export interface SyncResultVM {
   bytes: number;
   failed: number;
   canceled: boolean;
+  /** The objects that could not be copied, shown as a list under the summary. */
+  failures?: { key: string; code: string; message: string }[];
 }
 
 export interface SyncChange {

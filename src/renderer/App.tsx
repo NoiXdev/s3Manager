@@ -19,8 +19,7 @@ import { ObjectDetailScreen } from './screens/files/ObjectDetailScreen';
 import { useFileOps } from './screens/files/useFileOps';
 import { ToastProvider } from './components/ui/ToastProvider';
 import { Dashboard } from './components/dashboard/Dashboard';
-import { SyncSection } from './components/sync/SyncSection';
-import { SyncRunProvider } from './components/sync/SyncRunProvider';
+import { SyncScreen } from './screens/sync/SyncScreen';
 import { SettingsScreen } from './components/settings/SettingsScreen';
 import { StartupUpdateCheck } from './components/StartupUpdateCheck';
 import i18n from './i18n';
@@ -37,10 +36,6 @@ export function App() {
   const tasks = useTasks();
   const [addAccountOpen, setAddAccountOpen] = useState(false);
   const [createBucketOpen, setCreateBucketOpen] = useState(false);
-  // Once Sync is opened, keep it mounted (hidden when inactive) so an in-flight
-  // sync's progress/result and active sub-tab survive navigating to other sections.
-  const [syncVisited, setSyncVisited] = useState(false);
-  if (nav.section === 'sync' && !syncVisited) setSyncVisited(true);
 
   const { accountId, bucket } = nav;
   const refreshTree = tree.refresh;
@@ -68,7 +63,6 @@ export function App() {
   return (
     <ToastProvider>
       <StartupUpdateCheck />
-      <SyncRunProvider>
         <AppShellView
           accounts={(accounts.data ?? []).map(toAccountVM)}
           accountId={nav.accountId}
@@ -139,17 +133,11 @@ export function App() {
                   onBack={() => dispatch({ type: 'section', section: 'files' })}
                 />
               ) : null
+            ) : nav.section === 'sync' ? (
+              <SyncScreen accountId={nav.accountId} bucket={nav.bucket} />
             ) : nav.section === 'settings' ? (
               <SettingsScreen />
             ) : null}
-
-            {/* Sync stays mounted once opened (hidden when inactive) so a running
-                sync keeps its progress, result, and active sub-tab across navigation. */}
-            {syncVisited && (
-              <div className={nav.section === 'sync' ? 'h-full' : 'hidden'}>
-                <SyncSection initialAccountId={nav.accountId} initialBucket={nav.bucket} />
-              </div>
-            )}
           </main>
         </AppShellView>
         <QuickAddAccount
@@ -165,7 +153,6 @@ export function App() {
             onCreated={(bucket) => dispatch({ type: 'bucket', bucket })}
           />
         )}
-      </SyncRunProvider>
     </ToastProvider>
   );
 }

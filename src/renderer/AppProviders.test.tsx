@@ -17,6 +17,7 @@ beforeEach(() => {
   (window as unknown as { s3: unknown }).s3 = {
     onUploadProgress: vi.fn(() => () => {}),
     onDownloadProgress: vi.fn(() => () => {}),
+    onSyncProgress: vi.fn(() => () => {}),
   };
 });
 

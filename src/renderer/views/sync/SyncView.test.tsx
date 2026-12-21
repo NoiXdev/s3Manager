@@ -204,6 +204,33 @@ describe('SyncView', () => {
     expect(btn('sync.preview')).toBeEnabled();
   });
 
+  it('does not switch tabs while a run is active', async () => {
+    const props = setup({ plan: PLAN, run: RUN });
+    const local = screen.getByRole('tab', { name: t('sync.tabLocal') });
+    await userEvent.click(local);
+    expect(props.onTabChange).not.toHaveBeenCalled();
+  });
+
+  it('lists the failed objects with key, code and message', () => {
+    setup({
+      result: {
+        copied: 1,
+        bytes: 10,
+        failed: 2,
+        canceled: false,
+        failures: [
+          { key: 'a b/ü+1.txt', code: 'AccessDenied', message: 'no' },
+          { key: 'c.bin', code: 'Timeout', message: 'slow' },
+        ],
+      },
+    });
+    const items = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('a b/ü+1.txt');
+    expect(items[0]).toHaveTextContent('AccessDenied: no');
+    expect(items[1]).toHaveTextContent('c.bin');
+  });
+
   it('reports tab changes', async () => {
     const props = setup();
     await userEvent.click(screen.getByRole('tab', { name: t('sync.tabLocal') }));

@@ -27,6 +27,7 @@ function Probe() {
 let client: QueryClient;
 let uploadProgress: (p: { uploadId: string; loaded: number; total: number | null }) => void;
 let downloadProgress: (p: { taskId: string; loaded: number; total: number | null; filesDone?: number; filesTotal?: number }) => void;
+let syncProgress: (p: Record<string, unknown>) => void;
 let s3: Record<string, ReturnType<typeof vi.fn>>;
 
 function mount() {
@@ -50,6 +51,10 @@ beforeEach(() => {
     getDropPath: vi.fn((f: File) => `/local/${f.name}`),
     onUploadProgress: vi.fn((cb) => { uploadProgress = cb; return () => {}; }),
     onDownloadProgress: vi.fn((cb) => { downloadProgress = cb; return () => {}; }),
+    runSync: vi.fn(() => new Promise(() => {})),
+    localSyncRun: vi.fn(() => new Promise(() => {})),
+    cancelSync: vi.fn().mockResolvedValue({ ok: true, data: { cancelled: true } }),
+    onSyncProgress: vi.fn((cb) => { syncProgress = cb; return () => {}; }),
   };
   (window as unknown as { s3: unknown }).s3 = s3;
 });
@@ -211,5 +216,164 @@ describe('TasksProvider bulk downloads', () => {
     await waitFor(() => expect(rows()).toEqual([]));
     expect(notify.success).not.toHaveBeenCalled();
     expect(notify.warning).not.toHaveBeenCalled();
+  });
+});
+
+describe('TasksProvider sync runs', () => {
+  const src = { accountId: 'a', bucket: 'src', prefix: 'in/' };
+  const dst = { accountId: 'c', bucket: 'dst', prefix: '' };
+  const bucketReq = { kind: 'bucket' as const, source: src, dest: dst };
+  const localReq = { kind: 'local' as const, args: { direction: 'upload' as const, localPath: '/data', remote: dst } };
+  const result = (over: Record<string, unknown> = {}) => ({ ok: true, data: { copied: 3, bytesCopied: 30, failed: [], canceled: false, ...over } });
+  const start = (req: typeof bucketReq | typeof localReq = bucketReq) => {
+    let promise!: Promise<unknown>;
+    act(() => { promise = api.runSync(req, 'a/src → c/dst'); });
+    return promise;
+  };
+
+  it('starts a running sync task whose id is the run id and publishes syncRun', () => {
+    mount();
+    void start();
+    const call = s3.runSync.mock.calls[0][0];
+    expect(call).toMatchObject({ source: src, dest: dst });
+    expect(api.tasks).toHaveLength(1);
+    expect(api.tasks[0]).toMatchObject({ id: call.runId, kind: 'sync', label: 'a/src → c/dst', state: 'running', loaded: 0, total: null });
+    expect(api.syncRun).toMatchObject({ runId: call.runId, progress: { phase: 'listing', copied: 0 } });
+    expect(api.lastSyncResult).toBeNull();
+  });
+
+  it('runs a local sync through localSyncRun with the run id', () => {
+    mount();
+    void start(localReq);
+    expect(s3.runSync).not.toHaveBeenCalled();
+    expect(s3.localSyncRun.mock.calls[0][0]).toMatchObject({ direction: 'upload', localPath: '/data', remote: dst });
+    expect(api.tasks[0].id).toBe(s3.localSyncRun.mock.calls[0][0].runId);
+  });
+
+  it('maps progress onto the task and syncRun', () => {
+    mount();
+    void start();
+    const runId = s3.runSync.mock.calls[0][0].runId;
+    act(() => syncProgress({ runId, phase: 'listing', copied: 0, total: 0, bytesCopied: 0, bytesTotal: 0, failed: 0 }));
+    expect(api.tasks[0]).toMatchObject({ loaded: 0, total: null });
+    act(() => syncProgress({ runId, phase: 'copying', copied: 2, total: 5, bytesCopied: 100, bytesTotal: 400, failed: 0, currentKey: 'k' }));
+    expect(api.tasks[0]).toMatchObject({ loaded: 100, total: 400, filesDone: 2, filesTotal: 5 });
+    expect(api.syncRun?.progress).toMatchObject({ copied: 2, currentKey: 'k' });
+  });
+
+  it('ignores progress of another run', () => {
+    mount();
+    void start();
+    act(() => syncProgress({ runId: 'other', phase: 'copying', copied: 9, total: 9, bytesCopied: 9, bytesTotal: 9, failed: 0 }));
+    expect(api.tasks[0]).toMatchObject({ loaded: 0, total: null });
+    expect(api.syncRun?.progress.copied).toBe(0);
+  });
+
+  it('cancel goes through cancelSync, not transferCancel', () => {
+    mount();
+    void start();
+    const id = api.tasks[0].id;
+    act(() => api.cancel(id));
+    expect(s3.cancelSync).toHaveBeenCalledWith({ runId: id });
+    expect(s3.transferCancel).not.toHaveBeenCalled();
+  });
+
+  it('resolves with the result, finishes the task and invalidates the destination objects', async () => {
+    mount();
+    const spy = vi.spyOn(client, 'invalidateQueries');
+    const d = deferred<unknown>();
+    s3.runSync.mockReturnValueOnce(d.promise);
+    const p = start();
+    await act(async () => { d.resolve(result()); });
+    await expect(p).resolves.toMatchObject({ copied: 3 });
+    expect(rows()).toEqual(['a/src → c/dst|done|0']);
+    expect(api.syncRun).toBeNull();
+    expect(api.lastSyncResult).toMatchObject({ copied: 3 });
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['objects', 'c', 'dst'] });
+    expect(notify.success).toHaveBeenCalledWith('Synced 3 object(s)');
+  });
+
+  it('a result with canceled: true is a cancelled task and a canceled toast', async () => {
+    mount();
+    const d = deferred<unknown>();
+    s3.runSync.mockReturnValueOnce(d.promise);
+    const p = start();
+    await act(async () => { d.resolve(result({ canceled: true, copied: 1 })); });
+    await expect(p).resolves.toMatchObject({ canceled: true });
+    expect(rows()).toEqual(['a/src → c/dst|cancelled|0']);
+    expect(api.lastSyncResult).toMatchObject({ canceled: true });
+    expect(notify.warning).toHaveBeenCalledWith('Sync canceled');
+    expect(notify.success).not.toHaveBeenCalled();
+  });
+
+  it('a result with failed objects fails the task with one error toast and still exposes the result', async () => {
+    mount();
+    const d = deferred<unknown>();
+    s3.runSync.mockReturnValueOnce(d.promise);
+    const p = start();
+    await act(async () => { d.resolve(result({ failed: [{ key: 'x', code: 'AccessDenied', message: 'no' }] })); });
+    await p;
+    expect(api.tasks[0].state).toBe('failed');
+    expect(notify.error).toHaveBeenCalledTimes(1);
+    expect(notify.success).not.toHaveBeenCalled();
+    expect(api.lastSyncResult?.failed).toHaveLength(1);
+  });
+
+  it('a failed run resolves null, shows the error and clears syncRun', async () => {
+    mount();
+    s3.runSync.mockResolvedValueOnce({ ok: false, error: { code: 'SyncBusy', message: 'busy' } });
+    let r: unknown = 'unset';
+    await act(async () => { r = await api.runSync(bucketReq, 'x'); });
+    expect(r).toBeNull();
+    expect(api.tasks[0]).toMatchObject({ state: 'failed', error: 'SyncBusy: busy' });
+    expect(notify.fromError).toHaveBeenCalledWith('x failed', { code: 'SyncBusy', message: 'busy' });
+    expect(api.syncRun).toBeNull();
+    expect(api.lastSyncResult).toBeNull();
+  });
+
+  it('a Cancelled error is a cancelled task without an error toast', async () => {
+    mount();
+    s3.runSync.mockResolvedValueOnce({ ok: false, error: { code: 'Cancelled', message: 'x' } });
+    let r: unknown = 'unset';
+    await act(async () => { r = await api.runSync(bucketReq, 'x'); });
+    expect(r).toBeNull();
+    expect(rows()).toEqual(['x|cancelled|0']);
+    expect(notify.fromError).not.toHaveBeenCalled();
+  });
+
+  it('refuses a second run while one is active', async () => {
+    mount();
+    void start();
+    let second!: Promise<unknown>;
+    act(() => { second = api.runSync(bucketReq, 'again'); });
+    await expect(second).resolves.toBeNull();
+    expect(s3.runSync).toHaveBeenCalledTimes(1);
+    expect(api.tasks).toHaveLength(1);
+  });
+
+  it('clears the previous result when a new run starts and on clearSyncResult', async () => {
+    mount();
+    s3.runSync.mockResolvedValueOnce(result());
+    await act(async () => { await api.runSync(bucketReq, 'one'); });
+    expect(api.lastSyncResult).not.toBeNull();
+    act(() => api.clearSyncResult());
+    expect(api.lastSyncResult).toBeNull();
+    s3.runSync.mockResolvedValueOnce(result());
+    await act(async () => { await api.runSync(bucketReq, 'two'); });
+    expect(api.lastSyncResult).not.toBeNull();
+    void start();
+    expect(api.lastSyncResult).toBeNull();
+  });
+
+  it('retry re-runs the stored request of a failed sync', async () => {
+    mount();
+    s3.runSync.mockResolvedValueOnce({ ok: false, error: { code: 'Boom', message: 'x' } });
+    await act(async () => { await api.runSync(bucketReq, 'x'); });
+    const failedId = api.tasks[0].id;
+    act(() => api.retry(failedId));
+    expect(s3.runSync).toHaveBeenCalledTimes(2);
+    expect(s3.runSync.mock.calls[1][0]).toMatchObject({ source: src, dest: dst });
+    expect(api.tasks).toHaveLength(1);
+    expect(api.tasks[0].id).not.toBe(failedId);
   });
 });

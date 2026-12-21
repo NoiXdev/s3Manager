@@ -399,6 +399,7 @@
     "resultCopied": "{{count}} Objekt(e) kopiert, {{bytes}}",
     "resultCanceledPrefix": "Abgebrochen — ",
     "resultFailedSuffix": " · {{count}} fehlgeschlagen",
+    "bucketsFailed": "Buckets konnten nicht aufgelistet werden",
     "endpoint": {
       "accountAria": "{{label}} Konto",
       "bucketAria": "{{label}} Bucket",
@@ -526,6 +527,7 @@
     "bulkDone_other": "{{count}} Elemente heruntergeladen",
     "conflictsSkipped_one": "{{count}} Datei existierte bereits und wurde übersprungen",
     "conflictsSkipped_other": "{{count}} Dateien existierten bereits und wurden übersprungen",
-    "bulkPartlyFailed": "{{failed}} von {{total}} Dateien konnten nicht heruntergeladen werden"
+    "bulkPartlyFailed": "{{failed}} von {{total}} Dateien konnten nicht heruntergeladen werden",
+    "syncPartlyFailed": "Objekte, die nicht synchronisiert werden konnten: {{count}}"
   }
 }

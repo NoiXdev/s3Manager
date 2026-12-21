@@ -391,6 +391,7 @@
     "resultCopied": "{{count}} object(en) gekopieerd, {{bytes}}",
     "resultCanceledPrefix": "Geannuleerd — ",
     "resultFailedSuffix": " · {{count}} mislukt",
+    "bucketsFailed": "De buckets konden niet worden opgehaald",
     "endpoint": {
       "accountAria": "{{label}} account",
       "bucketAria": "{{label}} bucket",
@@ -526,6 +527,7 @@
     "bulkDone_other": "{{count}} items gedownload",
     "conflictsSkipped_one": "{{count}} bestand bestond al en is overgeslagen",
     "conflictsSkipped_other": "{{count}} bestanden bestonden al en zijn overgeslagen",
-    "bulkPartlyFailed": "{{failed}} van {{total}} bestanden konden niet worden gedownload"
+    "bulkPartlyFailed": "{{failed}} van {{total}} bestanden konden niet worden gedownload",
+    "syncPartlyFailed": "Objecten die niet konden worden gesynchroniseerd: {{count}}"
   }
 }
