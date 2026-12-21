@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useTheme } from './useTheme';
+import { applyMode } from '../appearance';
 
 type Listener = (e: { matches: boolean }) => void;
 
@@ -20,6 +21,8 @@ function mockMatchMedia(initialDark: boolean) {
 }
 
 beforeEach(() => {
+  // brix-core keeps its OS-follow subscription as module state; a forced mode resets it.
+  applyMode('light');
   document.documentElement.classList.remove('dark');
 });
 afterEach(() => {

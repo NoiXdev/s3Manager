@@ -1,0 +1,85 @@
+import type { UiLabels } from '@noix-dev/brix-core';
+import deDialog from '@noix-dev/brix-core/catalogues/de/dialog.json';
+import deConfirmDialog from '@noix-dev/brix-core/catalogues/de/confirm-dialog.json';
+import deDataTable from '@noix-dev/brix-core/catalogues/de/data-table.json';
+import deRowActions from '@noix-dev/brix-core/catalogues/de/row-actions.json';
+import deTable from '@noix-dev/brix-core/catalogues/de/table.json';
+import deBreadcrumbs from '@noix-dev/brix-core/catalogues/de/breadcrumbs.json';
+import deTreeNav from '@noix-dev/brix-core/catalogues/de/tree-nav.json';
+import deDropArea from '@noix-dev/brix-core/catalogues/de/drop-area.json';
+import deProgressBar from '@noix-dev/brix-core/catalogues/de/progress-bar.json';
+import deTaskList from '@noix-dev/brix-core/catalogues/de/task-list.json';
+import deToast from '@noix-dev/brix-core/catalogues/de/toast.json';
+import deAppearancePicker from '@noix-dev/brix-core/catalogues/de/appearance-picker.json';
+import deCombobox from '@noix-dev/brix-core/catalogues/de/combobox.json';
+import deCopy from '@noix-dev/brix-core/catalogues/de/copy.json';
+import deEmptyState from '@noix-dev/brix-core/catalogues/de/empty-state.json';
+import dePagination from '@noix-dev/brix-core/catalogues/de/pagination.json';
+import frDialog from '@noix-dev/brix-core/catalogues/fr/dialog.json';
+import frConfirmDialog from '@noix-dev/brix-core/catalogues/fr/confirm-dialog.json';
+import frDataTable from '@noix-dev/brix-core/catalogues/fr/data-table.json';
+import frRowActions from '@noix-dev/brix-core/catalogues/fr/row-actions.json';
+import frTable from '@noix-dev/brix-core/catalogues/fr/table.json';
+import frBreadcrumbs from '@noix-dev/brix-core/catalogues/fr/breadcrumbs.json';
+import frTreeNav from '@noix-dev/brix-core/catalogues/fr/tree-nav.json';
+import frDropArea from '@noix-dev/brix-core/catalogues/fr/drop-area.json';
+import frProgressBar from '@noix-dev/brix-core/catalogues/fr/progress-bar.json';
+import frTaskList from '@noix-dev/brix-core/catalogues/fr/task-list.json';
+import frToast from '@noix-dev/brix-core/catalogues/fr/toast.json';
+import frAppearancePicker from '@noix-dev/brix-core/catalogues/fr/appearance-picker.json';
+import frCombobox from '@noix-dev/brix-core/catalogues/fr/combobox.json';
+import frCopy from '@noix-dev/brix-core/catalogues/fr/copy.json';
+import frEmptyState from '@noix-dev/brix-core/catalogues/fr/empty-state.json';
+import frPagination from '@noix-dev/brix-core/catalogues/fr/pagination.json';
+
+/**
+ * Brix label slices per family, for the families the views draw plus the families those draw
+ * (see "The families a family draws" in Brix docs/usage.md): data-table also needs
+ * row-actions and table, pagination needs confirm-dialog. `tabs` has no words of its own.
+ * English is the built-in default and needs no slices.
+ */
+const DE: Partial<UiLabels> = {
+  ...deDialog,
+  ...deConfirmDialog,
+  ...deDataTable,
+  ...deRowActions,
+  ...deTable,
+  ...deBreadcrumbs,
+  ...deTreeNav,
+  ...deDropArea,
+  ...deProgressBar,
+  ...deTaskList,
+  ...deToast,
+  ...deAppearancePicker,
+  ...deCombobox,
+  ...deCopy,
+  ...deEmptyState,
+  ...dePagination,
+};
+
+const FR: Partial<UiLabels> = {
+  ...frDialog,
+  ...frConfirmDialog,
+  ...frDataTable,
+  ...frRowActions,
+  ...frTable,
+  ...frBreadcrumbs,
+  ...frTreeNav,
+  ...frDropArea,
+  ...frProgressBar,
+  ...frTaskList,
+  ...frToast,
+  ...frAppearancePicker,
+  ...frCombobox,
+  ...frCopy,
+  ...frEmptyState,
+  ...frPagination,
+};
+
+export type BrixLanguage = 'en' | 'de' | 'fr';
+
+export function brixLabels(language: BrixLanguage): Partial<UiLabels> {
+  if (language === 'de') return DE;
+  if (language === 'fr') return FR;
+  return {};
+}

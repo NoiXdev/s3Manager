@@ -1,8 +1,6 @@
-@import 'tailwindcss';
-
-/* Drive `dark:` off a `.dark` class on <html> instead of the OS media query,
-   so the in-app theme toggle (system/light/dark) controls it. */
-@custom-variant dark (&:where(.dark, .dark *));
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/noix.css';
+@import '@noix-dev/brix-react/styles.css';
 
 html,
 body,
