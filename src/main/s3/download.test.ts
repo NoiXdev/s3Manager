@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mockClient } from 'aws-sdk-client-mock';
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import { Readable } from 'node:stream';
-import { readFileSync, mkdtempSync, existsSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, existsSync, writeFileSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { downloadObject } from './objects';
@@ -139,4 +139,27 @@ describe('downloadObject progress and cancel', () => {
     expect(send.mock.calls[0][1]).toMatchObject({ abortSignal: c.signal });
     send.mockRestore();
   });
+
+  it('completes when onProgress throws', async () => {
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from(chunks()) as never, ContentLength: 3 * CHUNK });
+    const dest = tmpDest();
+    const r = await downloadObject(new S3Client({}), {
+      bucket: 'b', key: 'k', destPath: dest, onProgress: () => { throw new Error('gone'); },
+    });
+    expect(r.ok).toBe(true);
+    expect(readFileSync(dest).length).toBe(3 * CHUNK);
+  });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'keeps a pre-existing read-only file when opening it for write fails',
+    async () => {
+      s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from(chunks()) as never });
+      const dest = tmpDest();
+      writeFileSync(dest, 'old');
+      chmodSync(dest, 0o444);
+      const r = await downloadObject(new S3Client({}), { bucket: 'b', key: 'k', destPath: dest });
+      expect(r.ok).toBe(false);
+      expect(readFileSync(dest, 'utf8')).toBe('old');
+    },
+  );
 });

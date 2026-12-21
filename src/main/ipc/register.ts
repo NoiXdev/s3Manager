@@ -79,6 +79,21 @@ export interface RegisterDeps {
   applyTheme?: (theme: AppSettings['theme']) => void;
 }
 
+interface Sender {
+  send(channel: string, payload: unknown): void;
+  isDestroyed?(): boolean;
+}
+
+/** Best-effort one-way send: never throws (e.g. window closed mid-transfer). */
+function safeSend(sender: Sender, channel: string, payload: unknown): void {
+  try {
+    if (sender.isDestroyed?.()) return;
+    sender.send(channel, payload);
+  } catch {
+    // progress is best-effort
+  }
+}
+
 function isHttpUrl(value: string): boolean {
   try {
     const url = new URL(value);
@@ -368,7 +383,7 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
     const a = args[0] as {
       accountId: string; bucket: string; key: string; filePath: string; contentType?: string; uploadId: string;
     };
-    const sender = (event as { sender: { send(channel: string, payload: unknown): void } }).sender;
+    const sender = (event as { sender: Sender }).sender;
     let signal: AbortSignal;
     try {
       signal = transfers.start(a.uploadId);
@@ -383,7 +398,7 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
         contentType: a.contentType,
         signal,
         onProgress: (loaded, total) =>
-          sender.send(UPLOAD_PROGRESS_CHANNEL, { uploadId: a.uploadId, loaded, total: total ?? null }),
+          safeSend(sender, UPLOAD_PROGRESS_CHANNEL, { uploadId: a.uploadId, loaded, total: total ?? null }),
       });
     } catch (e) {
       return toErr(e);
@@ -396,7 +411,7 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
 
   ipcMain.handle(CH.downloadObject, async (event, ...args) => {
     const a = args[0] as { accountId: string; bucket: string; key: string; versionId?: string; taskId: string };
-    const sender = (event as { sender: { send(channel: string, payload: unknown): void } }).sender;
+    const sender = (event as { sender: Sender }).sender;
     let signal: AbortSignal;
     try {
       signal = transfers.start(a.taskId);
@@ -412,7 +427,7 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
         destPath: dest,
         versionId: a.versionId,
         signal,
-        onProgress: (loaded, total) => sender.send(DOWNLOAD_PROGRESS_CHANNEL, { taskId: a.taskId, loaded, total }),
+        onProgress: (loaded, total) => safeSend(sender, DOWNLOAD_PROGRESS_CHANNEL, { taskId: a.taskId, loaded, total }),
       });
       return r.ok ? ok({ path: dest as string | null }) : r;
     } catch (e) {
@@ -499,7 +514,7 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
 
   ipcMain.handle(CH.syncRun, async (event, ...args) => {
     const a = args[0] as { source: Endpoint; dest: Endpoint };
-    const sender = (event as { sender: { send(channel: string, payload: unknown): void } }).sender;
+    const sender = (event as { sender: Sender }).sender;
     const controller = new AbortController();
     activeSync?.abort(); // a new run supersedes any still-running one (one run at a time)
     activeSync = controller;
@@ -507,7 +522,7 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
       return await runSync(clientFor(a.source.accountId), clientFor(a.dest.accountId), a.source, a.dest, {
         sameAccount: a.source.accountId === a.dest.accountId,
         signal: controller.signal,
-        onProgress: (p) => sender.send(SYNC_PROGRESS_CHANNEL, p),
+        onProgress: (p) => safeSend(sender, SYNC_PROGRESS_CHANNEL, p),
       });
     } catch (e) {
       return toErr(e);
@@ -525,14 +540,14 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
 
   ipcMain.handle(CH.localSyncRun, async (event, ...args) => {
     const a = args[0] as LocalSyncArgs;
-    const sender = (event as { sender: { send(channel: string, payload: unknown): void } }).sender;
+    const sender = (event as { sender: Sender }).sender;
     const controller = new AbortController();
     activeSync?.abort();
     activeSync = controller;
     try {
       return await runLocalSync(clientFor(a.remote.accountId), a, {
         signal: controller.signal,
-        onProgress: (p) => sender.send(SYNC_PROGRESS_CHANNEL, p),
+        onProgress: (p) => safeSend(sender, SYNC_PROGRESS_CHANNEL, p),
       });
     } catch (e) {
       return toErr(e);

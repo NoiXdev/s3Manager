@@ -258,7 +258,11 @@ export async function downloadObject(
     const report = () => {
       if (reported === loaded) return;
       reported = loaded;
-      args.onProgress?.(loaded, total);
+      try {
+        args.onProgress?.(loaded, total);
+      } catch {
+        // progress is best-effort; a throwing callback must not break the stream
+      }
     };
     const counter = new Transform({
       transform(chunk: Buffer, _enc, cb) {
@@ -268,7 +272,9 @@ export async function downloadObject(
       },
     });
     const sink = createWriteStream(args.destPath);
-    opened = true;
+    sink.once('open', () => {
+      opened = true;
+    });
     await pipeline(out.Body as Readable, counter, sink, signal ? { signal } : {});
     report();
     return ok({ path: args.destPath });

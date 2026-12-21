@@ -23,13 +23,13 @@ const fakeCrypto: Crypto = {
   decryptString: (b) => b.toString('utf8'),
 };
 
-function buildHarness(overrides: Record<string, unknown> = {}) {
+function buildHarness(overrides: Record<string, unknown> = {}, senderExtra: Record<string, unknown> = {}) {
   const handlers = new Map<string, (...a: unknown[]) => unknown>();
   const progressEvents: { channel: string; payload: unknown }[] = [];
   const ipcMain: IpcMainLike = {
     handle: (channel, listener) =>
       handlers.set(channel, (...a) =>
-        listener({ sender: { send: (c: string, p: unknown) => progressEvents.push({ channel: c, payload: p }) } }, ...a),
+        listener({ sender: { send: (c: string, p: unknown) => progressEvents.push({ channel: c, payload: p }), ...senderExtra } }, ...a),
       ),
   };
   const db = openDatabase(':memory:');
@@ -520,6 +520,32 @@ describe('downloadObject handler', () => {
     expect(await handlers.get(CH.transferCancel)!({ taskId: 'dc' })).toEqual({ ok: true, data: { cancelled: true } });
     expect(await pending).toMatchObject({ ok: false, error: { code: 'Cancelled' } });
     expect(existsSync(dest)).toBe(false);
+  });
+  it('still completes and sends nothing when the sender is destroyed', async () => {
+    const { handlers, deps, progressEvents } = buildHarness({}, { isDestroyed: () => true });
+    const dest = join(mkdtempSync(join(tmpdir(), 's3m-dl-')), 'd.txt');
+    (deps.saveDialog as ReturnType<typeof vi.fn>).mockResolvedValue(dest);
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from([Buffer.from('abc')]) as never, ContentLength: 3 });
+    const created = (await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    const res = (await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 'd.txt', taskId: 'dd' })) as { ok: boolean };
+    expect(res.ok).toBe(true);
+    expect(progressEvents).toHaveLength(0);
+    expect(readFileSync(dest, 'utf8')).toBe('abc');
+  });
+
+  it('still completes when sender.send throws', async () => {
+    const { handlers, deps } = buildHarness({}, { send: () => { throw new Error('Object has been destroyed'); } });
+    const dest = join(mkdtempSync(join(tmpdir(), 's3m-dl-')), 't.txt');
+    (deps.saveDialog as ReturnType<typeof vi.fn>).mockResolvedValue(dest);
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from([Buffer.from('abc')]) as never, ContentLength: 3 });
+    const created = (await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    const res = (await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 't.txt', taskId: 'dt' })) as { ok: boolean };
+    expect(res.ok).toBe(true);
+    expect(readFileSync(dest, 'utf8')).toBe('abc');
   });
 });
 
