@@ -70,6 +70,34 @@ describe('AccountDialogView', () => {
     expect(save).toBeEnabled();
   });
 
+  it('submits with Enter in a field when Save is enabled', async () => {
+    const { props } = setup({ editing: true, initial: { label: 'X', accessKeyId: 'AK', provider: 'aws', region: 'r' } });
+    await userEvent.type(field(t('accounts.label')), 'Y{Enter}');
+    expect(props.onSave).toHaveBeenCalledTimes(1);
+    expect(props.onSave).toHaveBeenCalledWith(expect.objectContaining({ label: 'XY', accessKeyId: 'AK' }));
+  });
+
+  it('does nothing on Enter while Save is disabled', async () => {
+    const { props } = setup();
+    await userEvent.type(field(t('accounts.label')), 'Mine{Enter}');
+    expect(props.onSave).not.toHaveBeenCalled();
+  });
+
+  it('makes Save the submit button of the form', () => {
+    setup({ editing: true, initial: { label: 'X', accessKeyId: 'AK' } });
+    const save = screen.getByRole('button', { name: t('accounts.saveChanges') });
+    expect(save).toHaveAttribute('type', 'submit');
+    expect(save.getAttribute('form')).toBe(field(t('accounts.label')).closest('form')!.id);
+  });
+
+  it('requires a non-blank secret when adding', async () => {
+    setup();
+    await userEvent.type(field(t('accounts.label')), 'Mine');
+    await userEvent.type(field(t('accounts.accessKeyId')), 'AKIA');
+    await userEvent.type(screen.getByLabelText(t('accounts.secretAccessKey')), '   ');
+    expect(screen.getByRole('button', { name: t('accounts.add') })).toBeDisabled();
+  });
+
   it('allows saving an edit with an empty secret', () => {
     setup({ editing: true, initial: { label: 'X', accessKeyId: 'AK' } });
     expect(screen.getByRole('button', { name: t('accounts.saveChanges') })).toBeEnabled();

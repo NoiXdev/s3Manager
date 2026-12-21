@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -48,6 +48,7 @@ export function AccountDialogView({ open, ...rest }: AccountDialogViewProps) {
 
 function AccountDialogBody({ initial, editing, testState, onTest, onSave, onClose }: Omit<AccountDialogViewProps, 'open'>) {
   const { t } = useTranslation();
+  const formId = useId();
   const [label, setLabel] = useState(initial.label ?? '');
   const [provider, setProvider] = useState<AccountVM['provider']>(initial.provider ?? 'aws');
   const [region, setRegion] = useState(initial.region ?? '');
@@ -65,7 +66,10 @@ function AccountDialogBody({ initial, editing, testState, onTest, onSave, onClos
     secretAccessKey,
     ...(custom ? { endpoint, pathStyle } : {}),
   };
-  const canSave = label.trim() !== '' && accessKeyId.trim() !== '' && (editing || secretAccessKey !== '');
+  const canSave = label.trim() !== '' && accessKeyId.trim() !== '' && (editing || secretAccessKey.trim() !== '');
+  const submit = () => {
+    if (canSave) onSave(value);
+  };
 
   return (
     <Dialog
@@ -79,17 +83,26 @@ function AccountDialogBody({ initial, editing, testState, onTest, onSave, onClos
           <Button variant="ghost" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button disabled={!canSave} onClick={() => onSave(value)}>
+          <Button type="submit" form={formId} disabled={!canSave}>
             {editing ? t('accounts.saveChanges') : t('accounts.add')}
           </Button>
         </>
       }
     >
       <form
+        id={formId}
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (canSave) onSave(value);
+          submit();
+        }}
+        onKeyDown={(event) => {
+          // Save lives in the dialog footer (linked via `form`); handle Enter here so implicit
+          // submission does not depend on the browser resolving a default button outside the form.
+          if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+          if (!(event.target instanceof HTMLInputElement)) return;
+          event.preventDefault();
+          submit();
         }}
       >
         <FormField label={t('accounts.label')}>
