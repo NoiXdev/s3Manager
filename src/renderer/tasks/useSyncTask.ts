@@ -19,7 +19,7 @@ export interface SyncRunInfo {
 
 interface Deps {
   dispatch: Dispatch<TaskAction>;
-  begin(task: TaskVM, restart: () => void, cancel: () => void): void;
+  begin(task: TaskVM, restart: () => boolean | void, cancel: () => void): void;
   finish(task: TaskVM, result: Settled<unknown>): 'done' | 'cancelled' | 'failed';
   cancelers: MutableRefObject<Map<string, () => void>>;
 }
@@ -68,7 +68,14 @@ export function useSyncTask({ dispatch, begin, finish, cancelers }: Deps) {
       const runId = crypto.randomUUID();
       activeRun.current = runId;
       const task: TaskVM = { id: runId, kind: 'sync', label, state: 'running', loaded: 0, total: null };
-      begin(task, () => { void runRef.current(req, label); }, () => { void window.s3.cancelSync({ runId }); });
+      begin(task, () => {
+        // Refuse before anything is replaced: the old tray entry must stay when no new run starts.
+        if (activeRun.current !== null) {
+          notify.warning(tRef.current('tasks.syncBusy'));
+          return false;
+        }
+        void runRef.current(req, label);
+      }, () => { void window.s3.cancelSync({ runId }); });
       setLastSyncResult(null);
       setSyncRun({ runId, progress: { runId, phase: 'listing', copied: 0, total: 0, bytesCopied: 0, bytesTotal: 0, failed: 0 } });
 

@@ -528,6 +528,7 @@
     "conflictsSkipped_one": "{{count}} bestand bestond al en is overgeslagen",
     "conflictsSkipped_other": "{{count}} bestanden bestonden al en zijn overgeslagen",
     "bulkPartlyFailed": "{{failed}} van {{total}} bestanden konden niet worden gedownload",
-    "syncPartlyFailed": "Objecten die niet konden worden gesynchroniseerd: {{count}}"
+    "syncPartlyFailed": "Objecten die niet konden worden gesynchroniseerd: {{count}}",
+    "syncBusy": "Er loopt al een andere synchronisatie"
   }
 }

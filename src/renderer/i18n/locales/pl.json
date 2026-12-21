@@ -544,6 +544,7 @@
     "conflictsSkipped_many": "Pominięto {{count}} plików, które już istniały",
     "conflictsSkipped_other": "Pominięto {{count}} pliku, który już istniał",
     "bulkPartlyFailed": "Nie udało się pobrać plików: {{failed}} z {{total}}",
-    "syncPartlyFailed": "Obiekty, których nie udało się zsynchronizować: {{count}}"
+    "syncPartlyFailed": "Obiekty, których nie udało się zsynchronizować: {{count}}",
+    "syncBusy": "Trwa inna synchronizacja"
   }
 }

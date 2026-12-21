@@ -528,6 +528,7 @@
     "conflictsSkipped_one": "{{count}} fichier existait déjà et a été ignoré",
     "conflictsSkipped_other": "{{count}} fichiers existaient déjà et ont été ignorés",
     "bulkPartlyFailed": "{{failed}} fichiers sur {{total}} n’ont pas pu être téléchargés",
-    "syncPartlyFailed": "Objets qui n’ont pas pu être synchronisés : {{count}}"
+    "syncPartlyFailed": "Objets qui n’ont pas pu être synchronisés : {{count}}",
+    "syncBusy": "Une autre synchronisation est en cours"
   }
 }

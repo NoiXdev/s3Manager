@@ -536,6 +536,7 @@
     "conflictsSkipped_few": "S-au omis {{count}} fișiere care existau deja",
     "conflictsSkipped_other": "S-au omis {{count}} de fișiere care existau deja",
     "bulkPartlyFailed": "{{failed}} din {{total}} fișiere nu au putut fi descărcate",
-    "syncPartlyFailed": "Obiecte care nu au putut fi sincronizate: {{count}}"
+    "syncPartlyFailed": "Obiecte care nu au putut fi sincronizate: {{count}}",
+    "syncBusy": "O altă sincronizare este în curs"
   }
 }

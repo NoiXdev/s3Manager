@@ -528,6 +528,7 @@
     "conflictsSkipped_one": "{{count}} file already existed and was skipped",
     "conflictsSkipped_other": "{{count}} files already existed and were skipped",
     "bulkPartlyFailed": "{{failed}} of {{total}} files could not be downloaded",
-    "syncPartlyFailed": "Objects that could not be synced: {{count}}"
+    "syncPartlyFailed": "Objects that could not be synced: {{count}}",
+    "syncBusy": "Another sync is running"
   }
 }

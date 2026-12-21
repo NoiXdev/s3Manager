@@ -53,7 +53,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
   const tasksRef = useRef(tasks);
   tasksRef.current = tasks;
   /** Restarts the original request of a task (used by `retry`). */
-  const requests = useRef(new Map<string, () => void>());
+  const requests = useRef(new Map<string, () => boolean | void>());
   /** Per-kind cancel routing; a task kind registers how its running request is aborted. */
   const cancelers = useRef(new Map<string, () => void>());
 
@@ -69,7 +69,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     return () => { offUpload(); offDownload(); };
   }, []);
 
-  const begin = useCallback((task: TaskVM, restart: () => void, cancel: () => void) => {
+  const begin = useCallback((task: TaskVM, restart: () => boolean | void, cancel: () => void) => {
     requests.current.set(task.id, restart);
     cancelers.current.set(task.id, cancel);
     dispatch({ type: 'start', task });
@@ -188,9 +188,10 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         const task = tasksRef.current.find((x) => x.id === id);
         const restart = requests.current.get(id);
         if (!task || !restart || (task.state !== 'failed' && task.state !== 'cancelled')) return;
+        // A restart that is refused (returns false) leaves the old entry in place.
+        if (restart() === false) return;
         forget(id);
         dispatch({ type: 'remove', id });
-        restart();
       },
       remove: (id) => {
         forget(id);

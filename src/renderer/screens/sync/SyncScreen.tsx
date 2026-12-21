@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@noix-dev/brix-react';
 import { useAccounts } from '../../hooks/useAccounts';
@@ -68,6 +68,18 @@ export function SyncScreen({ accountId, bucket }: SyncScreenProps) {
     syncPlan.clear();
     tasks.clearSyncResult();
   };
+
+  // An endpoint whose account was removed reads as unset: the plan and result made for it are stale.
+  const { clear: clearPlan } = syncPlan;
+  const { clearSyncResult } = tasks;
+  useEffect(() => {
+    if (!accounts.data) return;
+    const known = new Set(accounts.data.map((a) => a.id));
+    if ([source, dest, localEndpoint].some((e) => e.accountId !== null && !known.has(e.accountId))) {
+      clearPlan();
+      clearSyncResult();
+    }
+  }, [accounts.data, source, dest, localEndpoint, clearPlan, clearSyncResult]);
 
   if (accounts.isPending || accounts.isError) {
     return (

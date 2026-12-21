@@ -376,4 +376,18 @@ describe('TasksProvider sync runs', () => {
     expect(api.tasks).toHaveLength(1);
     expect(api.tasks[0].id).not.toBe(failedId);
   });
+
+  it('keeps a failed sync in the tray and warns when its retry is refused by an active run', async () => {
+    mount();
+    s3.runSync.mockResolvedValueOnce({ ok: false, error: { code: 'Boom', message: 'x' } });
+    await act(async () => { await api.runSync(bucketReq, 'B'); });
+    const failedId = api.tasks[0].id;
+    void start(); // sync A, never settles
+    expect(s3.runSync).toHaveBeenCalledTimes(2);
+    act(() => api.retry(failedId));
+    expect(s3.runSync).toHaveBeenCalledTimes(2);
+    expect(api.tasks.find((x) => x.id === failedId)).toMatchObject({ state: 'failed', label: 'B' });
+    expect(api.tasks).toHaveLength(2);
+    expect(notify.warning).toHaveBeenCalledWith('Another sync is running');
+  });
 });
