@@ -129,6 +129,11 @@ function UpdateStatus({ update, onInstall, onOpenRelease }: { update: UpdateVM; 
 }
 
 /** The preferences, update and about screen. Every change is reported; nothing is stored here. */
+/** Sections sit on the page without a frame of their own: only a hairline between them. */
+const FLAT_SECTION = 'rounded-none bg-transparent py-4 ring-0';
+/** The picker draws its own card in the rows layout; on the flat page it takes none. */
+const FLAT_PICKER = 'rounded-none bg-transparent ring-0';
+
 export function SettingsView(props: SettingsViewProps) {
   const { t } = useTranslation();
   const { update } = props;
@@ -167,13 +172,14 @@ export function SettingsView(props: SettingsViewProps) {
   return (
     <div className="h-full overflow-auto">
       <PageHeader title={t('settings.title')} />
-      <div className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-        <SettingsCard title={t('settings.appearance')} description={t('settings.appearanceHelp')}>
+      <div className="divide-border mx-auto flex max-w-3xl flex-col divide-y px-6 pb-6">
+        <SettingsCard className={FLAT_SECTION} title={t('settings.appearance')} description={t('settings.appearanceHelp')}>
           <SettingsBlock className="flex flex-col gap-3">
             <AppearancePicker
               themes={['noix']}
               storagePrefix={APPEARANCE_KEY}
               layout="rows"
+              className={FLAT_PICKER}
               groups={['mode']}
               theme="noix"
               mode={props.mode}
@@ -182,7 +188,7 @@ export function SettingsView(props: SettingsViewProps) {
           </SettingsBlock>
         </SettingsCard>
 
-        <SettingsCard title={t('settings.general')}>
+        <SettingsCard className={FLAT_SECTION} title={t('settings.general')}>
           <SettingsRow label={t('settings.language')} hint={t('settings.languageHelp')}>
             {(field) => (
               <Select value={props.language} onValueChange={(v) => props.onLanguageChange(v as LanguagePreference)}>
@@ -220,7 +226,7 @@ export function SettingsView(props: SettingsViewProps) {
           </SettingsRow>
         </SettingsCard>
 
-        <SettingsCard title={t('settings.updates')}>
+        <SettingsCard className={FLAT_SECTION} title={t('settings.updates')}>
           <SettingsRow label={t('settings.autoCheck')} hint={t('settings.autoCheckHelp')} align="end">
             {(field) => (
               <Switch {...field.attrs} value={props.autoCheck} onValueChange={props.onAutoCheckChange} />
@@ -236,7 +242,7 @@ export function SettingsView(props: SettingsViewProps) {
           </SettingsBlock>
         </SettingsCard>
 
-        <SettingsCard title={t('settings.about')}>
+        <SettingsCard className={FLAT_SECTION} title={t('settings.about')}>
           <SettingsBlock>
             <DescriptionList
               layout="columns"
@@ -252,7 +258,7 @@ export function SettingsView(props: SettingsViewProps) {
           </SettingsBlock>
         </SettingsCard>
 
-        <SettingsCard title={t('settings.licenses')}>
+        <SettingsCard className={FLAT_SECTION} title={t('settings.licenses')}>
           <SettingsBlock className="flex flex-col gap-3">
             <SearchField
               label={t('settings.filterPackages')}

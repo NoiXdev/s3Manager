@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Button, Card, EmptyState, PageHeader, StatTile } from '@noix-dev/brix-react';
+import { Button, EmptyState, PageHeader } from '@noix-dev/brix-react';
 import type { DashboardAccount } from '../types';
 
 export type { DashboardAccount } from '../types';
@@ -13,7 +13,7 @@ export interface DashboardViewProps {
   onAddAccount(): void;
 }
 
-function AccountCard({
+function AccountRow({
   account,
   onOpenAccount,
   onOpenBucket,
@@ -23,7 +23,7 @@ function AccountCard({
   const { t } = useTranslation();
   const loaded = account.bucketCount !== null && account.error === undefined;
   return (
-    <Card className="gap-3 p-4">
+    <li className="flex flex-col gap-1.5 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="link"
@@ -50,19 +50,34 @@ function AccountCard({
         </p>
       )}
       {loaded && account.buckets !== undefined && account.buckets.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
           {account.buckets.map((bucket) => (
-            <Button key={bucket} size="sm" variant="outline" onClick={() => onOpenBucket(account.id, bucket)}>
+            <Button
+              key={bucket}
+              variant="link"
+              size="sm"
+              className="text-muted-foreground hover:text-foreground h-auto p-0"
+              onClick={() => onOpenBucket(account.id, bucket)}
+            >
               {bucket}
             </Button>
           ))}
         </div>
       )}
-    </Card>
+    </li>
   );
 }
 
-/** Totals and one card per account; the cards open the account or one of its buckets. */
+function Total({ label, value }: { label: string; value: number }) {
+  return (
+    <dl className="flex flex-col gap-0.5 px-4 py-3 first:ps-0">
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+    </dl>
+  );
+}
+
+/** Totals in one row, then a flat list of accounts; a row opens the account or one of its buckets. */
 export function DashboardView({ accounts, totals, onOpenAccount, onOpenBucket, onAddAccount }: DashboardViewProps) {
   const { t } = useTranslation();
   if (accounts.length === 0) {
@@ -79,17 +94,17 @@ export function DashboardView({ accounts, totals, onOpenAccount, onOpenBucket, o
   return (
     <div className="flex h-full min-h-0 flex-col overflow-auto">
       <PageHeader title={t('dashboard.title')} />
-      <div className="flex flex-col gap-4 px-6 pb-6">
-        <div className="grid grid-cols-3 gap-3">
-          <StatTile label={t('dashboard.accounts')} value={totals.accounts} />
-          <StatTile label={t('dashboard.buckets')} value={totals.buckets} />
-          <StatTile label={t('dashboard.providers')} value={totals.providers} />
+      <div className="flex flex-col px-6 pb-6">
+        <div className="divide-border border-border flex divide-x border-b">
+          <Total label={t('dashboard.accounts')} value={totals.accounts} />
+          <Total label={t('dashboard.buckets')} value={totals.buckets} />
+          <Total label={t('dashboard.providers')} value={totals.providers} />
         </div>
-        <div className="flex flex-col gap-3">
+        <ul className="divide-border flex flex-col divide-y">
           {accounts.map((account) => (
-            <AccountCard key={account.id} account={account} onOpenAccount={onOpenAccount} onOpenBucket={onOpenBucket} />
+            <AccountRow key={account.id} account={account} onOpenAccount={onOpenAccount} onOpenBucket={onOpenBucket} />
           ))}
-        </div>
+        </ul>
       </div>
     </div>
   );
