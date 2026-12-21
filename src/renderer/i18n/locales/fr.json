@@ -365,6 +365,10 @@
       "selectBucket": "Sélectionner un bucket…",
       "prefixPlaceholder": "préfixe/ (facultatif)"
     },
+    "reason": {
+      "missing": "nouveau",
+      "size": "taille différente"
+    },
     "folder": {
       "choose": "Choisir un dossier…",
       "none": "Aucun dossier choisi"

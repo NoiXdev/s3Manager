@@ -362,6 +362,10 @@
       "selectBucket": "Wybierz bucket…",
       "prefixPlaceholder": "prefiks/ (opcjonalnie)"
     },
+    "reason": {
+      "missing": "nowy",
+      "size": "inny rozmiar"
+    },
     "folder": {
       "choose": "Wybierz folder…",
       "none": "Nie wybrano folderu"

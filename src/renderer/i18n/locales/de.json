@@ -365,6 +365,10 @@
       "selectBucket": "Bucket auswählen…",
       "prefixPlaceholder": "präfix/ (optional)"
     },
+    "reason": {
+      "missing": "neu",
+      "size": "Größe abweichend"
+    },
     "folder": {
       "choose": "Ordner auswählen…",
       "none": "Kein Ordner ausgewählt"

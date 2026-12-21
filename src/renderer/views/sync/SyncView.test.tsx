@@ -56,7 +56,7 @@ function setup(over: Partial<SyncViewProps> = {}) {
 
 const t = (key: string, opts: Record<string, unknown> = {}): string => i18n.t(key, opts);
 const btn = (key: string) => screen.getByRole('button', { name: t(key) });
-const PLAN = { toCopy: 3, upToDate: 2, bytes: 2048 };
+const PLAN = { toCopy: 3, upToDate: 2, bytes: 2048, sample: [] };
 const RUN = { phase: 'copying' as const, copied: 2, total: 5, bytesCopied: 1024, bytesTotal: 4096, currentKey: 'photos/a b+c.jpg' };
 
 describe('SyncView', () => {
@@ -90,8 +90,31 @@ describe('SyncView', () => {
     expect(props.on.run).toHaveBeenCalledTimes(1);
   });
 
+  it('lists the sample operations with translated reasons', () => {
+    setup({
+      plan: {
+        ...PLAN,
+        sample: [
+          { relKey: 'a b/ü+1.txt', reason: 'missing' },
+          { relKey: 'c.bin', reason: 'size' },
+        ],
+      },
+    });
+    const list = screen.getByRole('list');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(list).getByText('a b/ü+1.txt')).toBeInTheDocument();
+    expect(within(list).getByText(t('sync.reason.missing'))).toBeInTheDocument();
+    expect(within(list).getByText(t('sync.reason.size'))).toBeInTheDocument();
+    expect(t('sync.reason.missing')).not.toBe('sync.reason.missing');
+  });
+
+  it('renders no list for an empty sample', () => {
+    setup({ plan: PLAN });
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
   it('shows alreadyInSync and keeps Run disabled when nothing is to copy', () => {
-    setup({ plan: { toCopy: 0, upToDate: 7, bytes: 0 } });
+    setup({ plan: { toCopy: 0, upToDate: 7, bytes: 0, sample: [] } });
     expect(screen.getByText(t('sync.alreadyInSync', { count: 7 }))).toBeInTheDocument();
     expect(btn('sync.runSync')).toBeDisabled();
   });

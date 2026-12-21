@@ -23,6 +23,8 @@ export interface SyncPlan {
   toCopy: number;
   upToDate: number;
   bytes: number;
+  /** The first few planned operations (the shape of `syncDiff` ops: why each object is copied). */
+  sample: { relKey: string; reason: 'missing' | 'size' }[];
 }
 
 export interface SyncRunState {
@@ -248,6 +250,18 @@ export function SyncView(props: SyncViewProps) {
             {plan.toCopy === 0
               ? t('sync.alreadyInSync', { count: plan.upToDate })
               : t('sync.planSummary', { toCopy: plan.toCopy, upToDate: plan.upToDate, bytes: formatBytes(plan.bytes) })}
+            {plan.sample.length > 0 && (
+              <ul className="mt-2 max-h-40 overflow-auto text-xs">
+                {plan.sample.map((op) => (
+                  <li key={op.relKey} className="flex gap-2">
+                    <span className="min-w-0 truncate font-mono" title={op.relKey}>
+                      {op.relKey}
+                    </span>
+                    <span className="text-muted-foreground shrink-0">{t(`sync.reason.${op.reason}`)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Callout>
         )}
 

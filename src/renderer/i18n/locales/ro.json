@@ -360,6 +360,10 @@
       "selectBucket": "Selectează bucket…",
       "prefixPlaceholder": "prefix/ (opțional)"
     },
+    "reason": {
+      "missing": "nou",
+      "size": "dimensiune diferită"
+    },
     "folder": {
       "choose": "Alege folderul…",
       "none": "Niciun folder ales"

@@ -358,6 +358,10 @@
       "selectBucket": "Bucket selecteren…",
       "prefixPlaceholder": "prefix/ (optioneel)"
     },
+    "reason": {
+      "missing": "nieuw",
+      "size": "grootte verschilt"
+    },
     "folder": {
       "choose": "Map kiezen…",
       "none": "Geen map gekozen"

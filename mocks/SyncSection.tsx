@@ -11,6 +11,14 @@ const TICK_MS = 250;
 const TOTAL = 24;
 const BYTES_PER_OBJECT = 3_400_000;
 
+/** A deterministic sample (at most 10): every third entry differs in size, the rest are new. */
+function sampleFor(toCopy: number): SyncPlan['sample'] {
+  return Array.from({ length: Math.min(10, toCopy) }, (_, i) => ({
+    relKey: `photos/2026/été & más/IMG_${String(i + 1).padStart(4, '0')}+raw.jpg`,
+    reason: i % 3 === 2 ? ('size' as const) : ('missing' as const),
+  }));
+}
+
 const sameBucket = (a: EndpointVM, b: EndpointVM) => a.accountId === b.accountId && a.bucket === b.bucket;
 
 /** Identical = same account, bucket and prefix; overlap = same bucket and one prefix starts with the other. */
@@ -72,7 +80,7 @@ export function SyncSection({ account }: SectionProps) {
       setPlanning(false);
       // Prefix "empty/" previews as already in sync, so both plan outcomes are reachable.
       const inSync = (tab === 'bucket' ? source.prefix : localEndpoint.prefix).startsWith('empty');
-      setPlan(inSync ? { toCopy: 0, upToDate: 31, bytes: 0 } : { toCopy: TOTAL, upToDate: 9, bytes: TOTAL * BYTES_PER_OBJECT });
+      setPlan(inSync ? { toCopy: 0, upToDate: 31, bytes: 0, sample: [] } : { toCopy: TOTAL, upToDate: 9, bytes: TOTAL * BYTES_PER_OBJECT, sample: sampleFor(TOTAL) });
     }, PLAN_MS);
     timers.current.add(id);
   };
