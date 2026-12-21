@@ -289,7 +289,10 @@
       "retentionCurrent": "Bieżąca retencja",
       "legalHold": "Legal hold",
       "retainUntil": "Zachowaj do",
-      "removeGrant": "Usuń uprawnienie"
+      "removeGrant": "Usuń uprawnienie",
+      "urlCopied": "Podpisany adres URL skopiowany",
+      "copyFailed": "Nie można skopiować adresu URL",
+      "actionFailed": "Akcja nie powiodła się"
     },
     "downloadConflict": {
       "title": "Pobierz do folderu",

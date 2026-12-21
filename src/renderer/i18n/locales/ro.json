@@ -287,7 +287,10 @@
       "retentionCurrent": "Retenția curentă",
       "legalHold": "Legal hold",
       "retainUntil": "Reține până la",
-      "removeGrant": "Elimină acordarea"
+      "removeGrant": "Elimină acordarea",
+      "urlCopied": "URL semnat copiat",
+      "copyFailed": "Nu s-a putut copia URL-ul",
+      "actionFailed": "Acțiunea a eșuat"
     },
     "downloadConflict": {
       "title": "Descarcă într-un folder",

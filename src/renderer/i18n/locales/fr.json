@@ -293,7 +293,10 @@
       "retentionCurrent": "Rétention actuelle",
       "legalHold": "Verrouillage légal",
       "retainUntil": "Conserver jusqu'au",
-      "removeGrant": "Retirer l'autorisation"
+      "removeGrant": "Retirer l'autorisation",
+      "urlCopied": "URL signée copiée",
+      "copyFailed": "Impossible de copier l'URL",
+      "actionFailed": "L'action a échoué"
     },
     "downloadConflict": {
       "title": "Télécharger dans un dossier",

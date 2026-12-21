@@ -110,8 +110,9 @@ describe('App — shell', () => {
     renderApp();
     await openFiles();
     await userEvent.click(await screen.findByText('logo.png'));
-    expect(await screen.findByText('Details')).toBeInTheDocument();
-    expect(await screen.findByText('private')).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Details' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'logo.png' })).toBeInTheDocument();
+    expect((await screen.findAllByText('Private')).length).toBeGreaterThan(0);
   });
 
   it('shows a toast after copying a presigned URL from the metadata panel', async () => {

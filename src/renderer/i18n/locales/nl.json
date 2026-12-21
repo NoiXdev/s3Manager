@@ -285,7 +285,10 @@
       "retentionCurrent": "Huidige bewaring",
       "legalHold": "Legal hold",
       "retainUntil": "Bewaren tot",
-      "removeGrant": "Toekenning verwijderen"
+      "removeGrant": "Toekenning verwijderen",
+      "urlCopied": "Ondertekende URL gekopieerd",
+      "copyFailed": "URL kopiëren mislukt",
+      "actionFailed": "De actie is mislukt"
     },
     "downloadConflict": {
       "title": "Downloaden naar een map",

@@ -122,6 +122,13 @@ describe('ObjectDetailView', () => {
     expect(within(panel('retention')).queryByRole('button', { name: 'Apply retention' })).toBeNull();
   });
 
+  it('wraps the tab bar instead of scrolling, so Retention is never cut off in the narrow panel', () => {
+    renderDetail();
+    const list = screen.getByRole('tablist');
+    expect(list.className).toContain('flex-wrap');
+    expect(list.className).not.toContain('overflow-x-auto');
+  });
+
   it('reports a tab change to the parent', async () => {
     const onTabChange = vi.fn();
     render(
@@ -193,6 +200,19 @@ describe('ObjectDetailView', () => {
       const row = within(panel('versions')).getByText(versionId).closest('tr')!;
       await userEvent.click(within(row).getByRole('button', { name: /actions for/i }));
     }
+
+    it('keeps the size column whole and cuts the version id text instead', () => {
+      renderDetail({}, 'versions');
+      const table = within(panel('versions')).getByRole('table');
+      const row = within(table).getByText('v-old').closest('tr')!;
+      const sizeCell = within(row).getAllByRole('cell').find((cell) => cell.textContent === '7.8 KB')!;
+      expect(sizeCell).toBeDefined();
+      expect(sizeCell.querySelector('.truncate')).toBeNull();
+      expect(sizeCell.className).not.toContain('max-w-0');
+      expect(within(table).getByRole('columnheader', { name: 'Size' })).toBeInTheDocument();
+      // the id text is the part that gives way, so the badges next to it stay whole
+      expect(within(row).getByText('v-old').className).toContain('truncate');
+    });
 
     it('marks the latest version and the delete marker', async () => {
       renderDetail({}, 'versions');

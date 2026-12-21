@@ -91,6 +91,7 @@ function DetailBody({
         value={tab}
         onValueChange={(next) => onTabChange(next as DetailTab)}
         forceMount
+        overflow="wrap"
         panels={{
           details: <DetailsTab object={object} onTogglePublic={on.togglePublic} />,
           versions: (

@@ -293,7 +293,10 @@
       "retentionCurrent": "Current retention",
       "legalHold": "Legal hold",
       "retainUntil": "Retain until",
-      "removeGrant": "Remove grant"
+      "removeGrant": "Remove grant",
+      "urlCopied": "Signed URL copied",
+      "copyFailed": "Could not copy the URL",
+      "actionFailed": "The action failed"
     },
     "downloadConflict": {
       "title": "Download to a folder",

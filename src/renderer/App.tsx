@@ -14,8 +14,8 @@ import { QuickAddAccount } from './screens/shell/QuickAddAccount';
 import { CreateBucket } from './screens/shell/CreateBucket';
 import { ConnectionsScreen } from './components/connections/ConnectionsScreen';
 import { FilesScreen } from './screens/files/FilesScreen';
+import { ObjectDetailScreen } from './screens/files/ObjectDetailScreen';
 import { useFileOps } from './screens/files/useFileOps';
-import { MetadataPanel } from './components/files/MetadataPanel';
 import { ToastProvider } from './components/ui/ToastProvider';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { CorsEditor } from './components/cors/CorsEditor';
@@ -52,6 +52,7 @@ export function App() {
     },
     [bucket, refreshTree],
   );
+  const closeDetail = useCallback(() => dispatch({ type: 'open', key: null }), []);
   const onKeysGone = useCallback((keys: string[]) => dispatch({ type: 'keysGone', keys }), []);
   const fileOps = useFileOps(accountId, bucket, { onKeysGone, onTreeChanged });
 
@@ -111,12 +112,14 @@ export function App() {
                 dispatch={dispatch}
                 onTreeChanged={onTreeChanged}
                 detail={
-                  nav.openKey !== null ? (
-                    <MetadataPanel
+                  nav.openKey !== null && nav.accountId !== null && nav.bucket !== null ? (
+                    <ObjectDetailScreen
                       accountId={nav.accountId}
                       bucket={nav.bucket}
                       objectKey={nav.openKey}
-                      onClose={() => dispatch({ type: 'open', key: null })}
+                      tab={nav.detailTab}
+                      onTabChange={(tab) => dispatch({ type: 'detailTab', tab })}
+                      onClose={closeDetail}
                     />
                   ) : undefined
                 }

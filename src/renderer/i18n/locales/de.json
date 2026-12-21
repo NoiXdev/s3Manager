@@ -293,7 +293,10 @@
       "retentionCurrent": "Aktuelle Aufbewahrung",
       "legalHold": "Legal Hold",
       "retainUntil": "Aufbewahren bis",
-      "removeGrant": "Berechtigung entfernen"
+      "removeGrant": "Berechtigung entfernen",
+      "urlCopied": "Signierte URL kopiert",
+      "copyFailed": "URL konnte nicht kopiert werden",
+      "actionFailed": "Aktion fehlgeschlagen"
     },
     "downloadConflict": {
       "title": "In einen Ordner herunterladen",

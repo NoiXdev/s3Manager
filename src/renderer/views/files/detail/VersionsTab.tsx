@@ -21,15 +21,15 @@ export function VersionsTab({ name, versions, onRestore, onDownload, onDelete }:
     () => [
       { key: 'id', label: t('files.detail.columnVersion'), alwaysVisible: true, truncate: true },
       { key: 'lastModified', label: t('files.metadata.lastModified'), width: '9rem' },
-      { key: 'size', label: t('files.metadata.size'), align: 'right', width: '5rem' },
+      { key: 'size', label: t('files.metadata.size'), align: 'right', alwaysVisible: true, minWidth: '5rem' },
     ],
     [t],
   );
 
   const cells: Record<string, (state: { row: VersionVM }) => ReactNode> = {
     id: ({ row }) => (
-      <span className="inline-flex items-center gap-2">
-        <span className="font-mono text-xs" title={row.id}>
+      <span className="inline-flex max-w-full items-center gap-2">
+        <span className="min-w-0 truncate font-mono text-xs" title={row.id}>
           {row.id}
         </span>
         {row.latest && <Badge tone="success">{t('versioning.latest')}</Badge>}
