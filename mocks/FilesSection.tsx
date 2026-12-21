@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TableSort } from '@noix-dev/brix-core';
 import { FilesView } from '../src/renderer/views/files/FilesView';
 import type { EntryVM } from '../src/renderer/views/types';
+import { DetailMock } from './DetailMock';
 import { entries } from './fixtures';
 import type { SectionProps } from './placeholders';
 
@@ -51,6 +52,13 @@ function FilesMock({ mockState, bucket, prefix, selection, setPrefix, setSelecti
     }, PAGE_DELAY_MS);
   };
 
+  // The detail shows when exactly one selected key is an object (a folder is no object).
+  const selected = selection.length === 1 ? all.find((entry) => entry.key === selection[0]) : undefined;
+  const detail =
+    selected !== undefined && selected.kind === 'object' ? (
+      <DetailMock key={selected.key} entry={selected} bucket={bucket} onClose={() => setSelection([])} />
+    ) : undefined;
+
   return (
     <FilesView
       bucket={bucket?.name ?? null}
@@ -78,7 +86,7 @@ function FilesMock({ mockState, bucket, prefix, selection, setPrefix, setSelecti
         if (action === 'bucketSettings') setSection('bucketSettings');
         console.info('[mock] action', action, keys);
       }}
-      detail={undefined}
+      detail={detail}
     />
   );
 }

@@ -252,7 +252,26 @@
     "tableLabel": "Contents of {{location}}",
     "selectionActions": "Selection actions",
     "folderEmptyHint": "Drop files here or upload them.",
-    "detailLabel": "Details"
+    "detailLabel": "Details",
+    "detail": {
+      "tabsLabel": "Object sections",
+      "tabDetails": "Details",
+      "tabVersions": "Versions",
+      "tabPermissions": "Permissions",
+      "tabMetadata": "Metadata",
+      "tabRetention": "Retention",
+      "publicAccess": "Public access",
+      "public": "Public",
+      "private": "Private",
+      "retentionDisabled": "Object lock is not enabled on this bucket, so retention and legal hold are not available.",
+      "columnVersion": "Version",
+      "columnGrantee": "Grantee",
+      "columnPermission": "Permission",
+      "retentionCurrent": "Current retention",
+      "legalHold": "Legal hold",
+      "retainUntil": "Retain until",
+      "removeGrant": "Remove grant"
+    }
   },
   "cors": {
     "title": "CORS configuration",

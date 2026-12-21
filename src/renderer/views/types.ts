@@ -23,6 +23,38 @@ export interface EntryVM {
   storageClass?: string;
 }
 
+/** The object the detail view shows; `public: null` means its visibility is unknown. */
+export type ObjectVM = EntryVM & { etag: string; contentType: string; public: boolean | null };
+
+export interface VersionVM {
+  id: string;
+  lastModified: string;
+  size: number;
+  latest: boolean;
+  deleteMarker: boolean;
+}
+
+/** One ACL grant; for `type: 'group'` the grantee is the group URI. */
+export interface GrantVM {
+  grantee: string;
+  type: 'group' | 'email' | 'canonical';
+  permission: string;
+}
+
+export interface MetadataVM {
+  contentType: string;
+  cacheControl: string;
+  contentDisposition: string;
+  custom: { key: string; value: string }[];
+}
+
+/** `legalHold: null` means the state is unknown (not readable). */
+export interface RetentionVM {
+  mode: 'GOVERNANCE' | 'COMPLIANCE' | null;
+  until: string | null;
+  legalHold: boolean | null;
+}
+
 export interface TaskVM {
   id: string;
   kind: 'upload' | 'download' | 'sync';

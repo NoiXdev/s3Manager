@@ -1,4 +1,14 @@
-import type { AccountVM, BucketVM, EntryVM, TaskVM } from '../src/renderer/views/types';
+import type {
+  AccountVM,
+  BucketVM,
+  EntryVM,
+  GrantVM,
+  MetadataVM,
+  ObjectVM,
+  RetentionVM,
+  TaskVM,
+  VersionVM,
+} from '../src/renderer/views/types';
 
 export const accounts: AccountVM[] = [
   { id: 'acc-aws', label: 'Production AWS', provider: 'aws', region: 'eu-central-1' },
@@ -114,3 +124,84 @@ export const tasks: TaskVM[] = [
   },
   { id: 't-cancelled', kind: 'download', label: 'Quartalsbericht Q3 (final).pdf', state: 'cancelled', loaded: 500_000, total: 2_480_113 },
 ];
+
+/** A small stable hash of a key, so detail fixtures differ per object but never change between renders. */
+function hashOf(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i += 1) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+const CONTENT_TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  md: 'text/markdown',
+  txt: 'text/plain',
+  csv: 'text/csv',
+  log: 'text/plain',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  gz: 'application/gzip',
+};
+
+/** The object's detail header: ETag and content type from the key, visibility true, false or unknown (`null`). */
+export function objectDetail(entry: EntryVM): ObjectVM {
+  const h = hashOf(entry.key);
+  const extension = entry.name.slice(entry.name.lastIndexOf('.') + 1).toLowerCase();
+  const visibility = [false, true, null, false][h % 4];
+  return {
+    ...entry,
+    etag: `"${h.toString(16).padStart(8, '0')}${hashOf(entry.key + '#').toString(16).padStart(8, '0')}"`,
+    contentType: CONTENT_TYPES[extension] ?? 'application/octet-stream',
+    public: visibility,
+  };
+}
+
+/** 6 to 19 versions, newest first: the first is the latest; one delete marker where the hash says so. */
+export function versionsOf(entry: EntryVM): VersionVM[] {
+  const h = hashOf(entry.key);
+  const count = 6 + (h % 14);
+  const base = Date.parse(entry.lastModified ?? '2026-01-15T08:30:00.000Z');
+  return Array.from({ length: count }, (_, i) => ({
+    id: `${(hashOf(`${entry.key}@${i}`) >>> 0).toString(36)}${i}`.padEnd(12, 'x'),
+    lastModified: new Date(base - i * 86_400_000).toISOString(),
+    size: Math.max(1, (entry.size ?? 0) - i * 137),
+    latest: i === 0,
+    deleteMarker: i === 2 && h % 3 === 0,
+  }));
+}
+
+/** The owner always; the public-read grant for objects whose visibility is public. */
+export function grantsOf(entry: EntryVM): GrantVM[] {
+  const grants: GrantVM[] = [{ grantee: `owner-${hashOf(entry.key).toString(16)}`, type: 'canonical', permission: 'FULL_CONTROL' }];
+  if (objectDetail(entry).public === true) {
+    grants.push({ grantee: 'http://acs.amazonaws.com/groups/global/AllUsers', type: 'group', permission: 'READ' });
+  }
+  if (hashOf(entry.key) % 5 === 0) grants.push({ grantee: 'ops@example.com', type: 'email', permission: 'READ_ACP' });
+  return grants;
+}
+
+/** Two to six custom pairs. */
+export function metadataOf(entry: EntryVM): MetadataVM {
+  const h = hashOf(entry.key);
+  const names = ['author', 'team', 'source', 'checksum', 'ticket', 'note'];
+  return {
+    contentType: objectDetail(entry).contentType,
+    cacheControl: h % 2 === 0 ? 'max-age=3600' : '',
+    contentDisposition: h % 3 === 0 ? `attachment; filename="${entry.name}"` : '',
+    custom: names.slice(0, 2 + (h % 5)).map((key, i) => ({ key, value: `${key}-${(h >>> i) % 1000}` })),
+  };
+}
+
+/** Retention only matters in a lock bucket; there it is none, governance or compliance by key. */
+export function retentionOf(entry: EntryVM): RetentionVM {
+  const h = hashOf(entry.key);
+  const mode = ([null, 'GOVERNANCE', 'COMPLIANCE'] as const)[h % 3];
+  return {
+    mode,
+    until: mode === null ? null : new Date(Date.UTC(2099, h % 12, 1 + (h % 27))).toISOString(),
+    legalHold: [false, true, null][(h >>> 3) % 3],
+  };
+}

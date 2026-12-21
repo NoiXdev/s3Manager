@@ -252,7 +252,26 @@
     "tableLabel": "Contenu de {{location}}",
     "selectionActions": "Actions sur la sélection",
     "folderEmptyHint": "Déposez des fichiers ici ou téléversez-les.",
-    "detailLabel": "Détails"
+    "detailLabel": "Détails",
+    "detail": {
+      "tabsLabel": "Sections de l'objet",
+      "tabDetails": "Détails",
+      "tabVersions": "Versions",
+      "tabPermissions": "Autorisations",
+      "tabMetadata": "Métadonnées",
+      "tabRetention": "Rétention",
+      "publicAccess": "Accès public",
+      "public": "Public",
+      "private": "Privé",
+      "retentionDisabled": "Object Lock n'est pas activé sur ce bucket ; la rétention et le verrouillage légal ne sont donc pas disponibles.",
+      "columnVersion": "Version",
+      "columnGrantee": "Bénéficiaire",
+      "columnPermission": "Autorisation",
+      "retentionCurrent": "Rétention actuelle",
+      "legalHold": "Verrouillage légal",
+      "retainUntil": "Conserver jusqu'au",
+      "removeGrant": "Retirer l'autorisation"
+    }
   },
   "cors": {
     "title": "Configuration CORS",

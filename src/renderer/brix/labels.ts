@@ -19,6 +19,11 @@ import deNav from '@noix-dev/brix-core/catalogues/de/nav.json';
 import deSelect from '@noix-dev/brix-core/catalogues/de/select.json';
 import deFrames from '@noix-dev/brix-core/catalogues/de/frames.json';
 import deSplitButton from '@noix-dev/brix-core/catalogues/de/split-button.json';
+import deDescriptionList from '@noix-dev/brix-core/catalogues/de/description-list.json';
+import deRepeatableRows from '@noix-dev/brix-core/catalogues/de/repeatable-rows.json';
+import deDateTimePicker from '@noix-dev/brix-core/catalogues/de/date-time-picker.json';
+import deDatePicker from '@noix-dev/brix-core/catalogues/de/date-picker.json';
+import deFormField from '@noix-dev/brix-core/catalogues/de/form-field.json';
 import frDialog from '@noix-dev/brix-core/catalogues/fr/dialog.json';
 import frConfirmDialog from '@noix-dev/brix-core/catalogues/fr/confirm-dialog.json';
 import frDataTable from '@noix-dev/brix-core/catalogues/fr/data-table.json';
@@ -39,12 +44,18 @@ import frNav from '@noix-dev/brix-core/catalogues/fr/nav.json';
 import frSelect from '@noix-dev/brix-core/catalogues/fr/select.json';
 import frFrames from '@noix-dev/brix-core/catalogues/fr/frames.json';
 import frSplitButton from '@noix-dev/brix-core/catalogues/fr/split-button.json';
+import frDescriptionList from '@noix-dev/brix-core/catalogues/fr/description-list.json';
+import frRepeatableRows from '@noix-dev/brix-core/catalogues/fr/repeatable-rows.json';
+import frDateTimePicker from '@noix-dev/brix-core/catalogues/fr/date-time-picker.json';
+import frDatePicker from '@noix-dev/brix-core/catalogues/fr/date-picker.json';
+import frFormField from '@noix-dev/brix-core/catalogues/fr/form-field.json';
 
 /**
  * Brix label slices per family, for the families the views draw plus the families those draw
  * (see "The families a family draws" in Brix docs/usage.md): data-table also needs
- * row-actions and table, pagination needs confirm-dialog, nav needs dialog (already loaded). `tabs`, `button` and
- * `page-header` have no words of their own.
+ * row-actions and table, pagination needs confirm-dialog, nav needs dialog (already loaded), description-list needs copy,
+ * date-time-picker needs date-picker. `tabs`, `button`, `page-header`, `segmented-choice`, `switch` and `input` have
+ * no words of their own.
  * English is the built-in default and needs no slices.
  */
 const DE: Partial<UiLabels> = {
@@ -68,6 +79,11 @@ const DE: Partial<UiLabels> = {
   ...deSelect,
   ...deFrames,
   ...deSplitButton,
+  ...deDescriptionList,
+  ...deRepeatableRows,
+  ...deDateTimePicker,
+  ...deDatePicker,
+  ...deFormField,
 };
 
 const FR: Partial<UiLabels> = {
@@ -91,6 +107,11 @@ const FR: Partial<UiLabels> = {
   ...frSelect,
   ...frFrames,
   ...frSplitButton,
+  ...frDescriptionList,
+  ...frRepeatableRows,
+  ...frDateTimePicker,
+  ...frDatePicker,
+  ...frFormField,
 };
 
 export type BrixLanguage = 'en' | 'de' | 'fr';

@@ -15,6 +15,12 @@ import frEmptyState from '@noix-dev/brix-core/catalogues/fr/empty-state.json';
 import frDataTable from '@noix-dev/brix-core/catalogues/fr/data-table.json';
 import frRowActions from '@noix-dev/brix-core/catalogues/fr/row-actions.json';
 import frTable from '@noix-dev/brix-core/catalogues/fr/table.json';
+import deDescriptionList from '@noix-dev/brix-core/catalogues/de/description-list.json';
+import frCopy from '@noix-dev/brix-core/catalogues/fr/copy.json';
+import frRepeatableRows from '@noix-dev/brix-core/catalogues/fr/repeatable-rows.json';
+import deDateTimePicker from '@noix-dev/brix-core/catalogues/de/date-time-picker.json';
+import deDatePicker from '@noix-dev/brix-core/catalogues/de/date-picker.json';
+import frFormField from '@noix-dev/brix-core/catalogues/fr/form-field.json';
 import { BrixProviders } from './BrixProviders';
 import { brixLabels } from './labels';
 
@@ -72,5 +78,9 @@ describe('brixLabels', () => {
       ...frEmptyState,
       ...frSplitButton,
     });
+  });
+  it('includes the detail families (description-list + copy, repeatable-rows, date-time-picker + date-picker, form-field)', () => {
+    expect(brixLabels('de')).toMatchObject({ ...deDescriptionList, ...deDateTimePicker, ...deDatePicker });
+    expect(brixLabels('fr')).toMatchObject({ ...frCopy, ...frRepeatableRows, ...frFormField });
   });
 });

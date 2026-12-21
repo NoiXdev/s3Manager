@@ -252,7 +252,26 @@
     "tableLabel": "Inhalt von {{location}}",
     "selectionActions": "Aktionen für die Auswahl",
     "folderEmptyHint": "Dateien hier ablegen oder hochladen.",
-    "detailLabel": "Details"
+    "detailLabel": "Details",
+    "detail": {
+      "tabsLabel": "Objektbereiche",
+      "tabDetails": "Details",
+      "tabVersions": "Versionen",
+      "tabPermissions": "Berechtigungen",
+      "tabMetadata": "Metadaten",
+      "tabRetention": "Aufbewahrung",
+      "publicAccess": "Öffentlicher Zugriff",
+      "public": "Öffentlich",
+      "private": "Privat",
+      "retentionDisabled": "Object Lock ist für diesen Bucket nicht aktiviert, daher sind Aufbewahrung und Legal Hold nicht verfügbar.",
+      "columnVersion": "Version",
+      "columnGrantee": "Berechtigter",
+      "columnPermission": "Berechtigung",
+      "retentionCurrent": "Aktuelle Aufbewahrung",
+      "legalHold": "Legal Hold",
+      "retainUntil": "Aufbewahren bis",
+      "removeGrant": "Berechtigung entfernen"
+    }
   },
   "cors": {
     "title": "CORS-Konfiguration",
