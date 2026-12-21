@@ -39,7 +39,7 @@ export function VersionsDialog({
     if (!accountId || !bucket) return;
     setDownloadingId(versionId);
     try {
-      const r = await window.s3.downloadObject({ accountId, bucket, key: objectKey, versionId });
+      const r = await window.s3.downloadObject({ accountId, bucket, key: objectKey, versionId, taskId: crypto.randomUUID() });
       if (!r.ok) show(`${r.error.code}: ${r.error.message}`, 'error');
       else if (r.data.path) show(t('versioning.downloaded'));
     } catch (e) {

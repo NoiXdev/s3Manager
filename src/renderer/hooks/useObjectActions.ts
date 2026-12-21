@@ -8,7 +8,7 @@ export function useObjectActions(accountId: string, bucket: string) {
 
   return {
     async download(key: string) {
-      const r = await window.s3.downloadObject({ accountId, bucket, key });
+      const r = await window.s3.downloadObject({ accountId, bucket, key, taskId: crypto.randomUUID() });
       if (!r.ok) show(`${r.error.code}: ${r.error.message}`, 'error');
       else if (r.data.path) show('Download complete');
     },

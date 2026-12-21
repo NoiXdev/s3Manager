@@ -41,7 +41,7 @@ describe('useObjectActions', () => {
   it('download calls downloadObject with the key', async () => {
     const { result } = renderHook(() => useObjectActions('acc-1', 'assets'), { wrapper: wrapper() });
     await result.current.download('logo.png');
-    expect(window.s3.downloadObject).toHaveBeenCalledWith({ accountId: 'acc-1', bucket: 'assets', key: 'logo.png' });
+    expect(window.s3.downloadObject).toHaveBeenCalledWith({ accountId: 'acc-1', bucket: 'assets', key: 'logo.png', taskId: expect.any(String) });
   });
 
   it('deleteObject deletes and invalidates the bucket listings', async () => {

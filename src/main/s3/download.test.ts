@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mockClient } from 'aws-sdk-client-mock';
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import { Readable } from 'node:stream';
-import { readFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, mkdtempSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { downloadObject } from './objects';
@@ -42,5 +42,101 @@ describe('downloadObject', () => {
 
     await downloadObject(new S3Client({}), { bucket: 'b', key: 'a.txt', destPath: dest });
     expect(s3Mock.commandCalls(GetObjectCommand)[0].args[0].input.VersionId).toBeUndefined();
+  });
+});
+
+const CHUNK = 64 * 1024;
+const chunks = () => [0, 1, 2].map((i) => Buffer.alloc(CHUNK, i));
+const tmpDest = () => join(mkdtempSync(join(tmpdir(), 's3m-')), 'out.bin');
+
+describe('downloadObject progress and cancel', () => {
+  it('reports monotonic progress ending at the total', async () => {
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from(chunks()) as never, ContentLength: 3 * CHUNK });
+    const calls: Array<[number, number | null]> = [];
+    const dest = tmpDest();
+    const r = await downloadObject(new S3Client({}), {
+      bucket: 'b', key: 'k', destPath: dest, onProgress: (l, t) => calls.push([l, t]),
+    });
+    expect(r.ok).toBe(true);
+    expect(calls.length).toBeGreaterThan(0);
+    for (let i = 1; i < calls.length; i++) expect(calls[i][0]).toBeGreaterThanOrEqual(calls[i - 1][0]);
+    expect(calls.at(-1)).toEqual([3 * CHUNK, 3 * CHUNK]);
+  });
+
+  it('reports a null total when ContentLength is unknown', async () => {
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from(chunks()) as never });
+    const calls: Array<[number, number | null]> = [];
+    await downloadObject(new S3Client({}), {
+      bucket: 'b', key: 'k', destPath: tmpDest(), onProgress: (l, t) => calls.push([l, t]),
+    });
+    expect(calls.every(([, t]) => t === null)).toBe(true);
+    expect(calls.at(-1)![0]).toBe(3 * CHUNK);
+  });
+
+  it('returns Cancelled and removes the partial file when aborted mid-stream', async () => {
+    const c = new AbortController();
+    async function* body() {
+      yield chunks()[0];
+      await new Promise((res) => setTimeout(res, 20));
+      yield chunks()[1];
+      await new Promise(() => {});
+    }
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from(body()) as never, ContentLength: 3 * CHUNK });
+    const dest = tmpDest();
+    const r = await downloadObject(new S3Client({}), {
+      bucket: 'b', key: 'k', destPath: dest, signal: c.signal, onProgress: () => c.abort(),
+    });
+    expect(r).toMatchObject({ ok: false, error: { code: 'Cancelled' } });
+    expect(existsSync(dest)).toBe(false);
+  });
+
+  it('removes the partial file and fails on a stream error', async () => {
+    async function* body() {
+      yield chunks()[0];
+      throw new Error('boom');
+    }
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from(body()) as never });
+    const dest = tmpDest();
+    const r = await downloadObject(new S3Client({}), { bucket: 'b', key: 'k', destPath: dest });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.code).not.toBe('Cancelled');
+    expect(existsSync(dest)).toBe(false);
+  });
+
+  it('sends nothing and writes nothing when already aborted', async () => {
+    const c = new AbortController();
+    c.abort();
+    const dest = tmpDest();
+    const r = await downloadObject(new S3Client({}), { bucket: 'b', key: 'k', destPath: dest, signal: c.signal });
+    expect(r).toMatchObject({ ok: false, error: { code: 'Cancelled' } });
+    expect(s3Mock.commandCalls(GetObjectCommand).length).toBe(0);
+    expect(existsSync(dest)).toBe(false);
+  });
+
+  it('keeps a pre-existing file when the send itself fails', async () => {
+    s3Mock.on(GetObjectCommand).rejects(new Error('denied'));
+    const dest = tmpDest();
+    writeFileSync(dest, 'old');
+    const r = await downloadObject(new S3Client({}), { bucket: 'b', key: 'k', destPath: dest });
+    expect(r.ok).toBe(false);
+    expect(readFileSync(dest, 'utf8')).toBe('old');
+  });
+
+  it('keeps a pre-existing file when the object has no body', async () => {
+    s3Mock.on(GetObjectCommand).resolves({});
+    const dest = tmpDest();
+    writeFileSync(dest, 'old');
+    const r = await downloadObject(new S3Client({}), { bucket: 'b', key: 'k', destPath: dest });
+    expect(r.ok).toBe(false);
+    expect(readFileSync(dest, 'utf8')).toBe('old');
+  });
+
+  it('passes the abort signal to the request', async () => {
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from([Buffer.from('x')]) as never });
+    const c = new AbortController();
+    const send = vi.spyOn(S3Client.prototype, 'send');
+    await downloadObject(new S3Client({}), { bucket: 'b', key: 'k', destPath: tmpDest(), signal: c.signal });
+    expect(send.mock.calls[0][1]).toMatchObject({ abortSignal: c.signal });
+    send.mockRestore();
   });
 });

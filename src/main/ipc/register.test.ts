@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { mockClient } from 'aws-sdk-client-mock';
 import { S3Client, ListBucketsCommand, GetObjectCommand, GetBucketCorsCommand, GetObjectLockConfigurationCommand, ListObjectsV2Command, PutObjectAclCommand, GetObjectRetentionCommand, PutObjectLegalHoldCommand, GetObjectAclCommand, HeadObjectCommand, CopyObjectCommand, CreateBucketCommand, GetBucketVersioningCommand, PutBucketVersioningCommand, ListObjectVersionsCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import { writeFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { writeFileSync, mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { vi } from 'vitest';
 import { registerIpc, type IpcMainLike } from './register';
-import { CH, UPLOAD_PROGRESS_CHANNEL, SYNC_PROGRESS_CHANNEL } from './channels';
+import { CH, UPLOAD_PROGRESS_CHANNEL, DOWNLOAD_PROGRESS_CHANNEL, SYNC_PROGRESS_CHANNEL } from './channels';
 import { openDatabase } from '../storage/db';
 import { createAccountsRepo } from '../storage/accountsRepo';
 import { createSecretsStore, type Crypto } from '../storage/secrets';
@@ -447,7 +447,7 @@ describe('downloadObject handler', () => {
       label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
     })) as { data: { id: string } };
 
-    const res = (await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 'x.txt' })) as {
+    const res = (await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 'x.txt', taskId: 'd0' })) as {
       ok: boolean; data: { path: string | null };
     };
     expect(res).toEqual({ ok: true, data: { path: null } });
@@ -464,7 +464,7 @@ describe('downloadObject handler', () => {
       label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
     })) as { data: { id: string } };
 
-    const res = (await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 'docs/out.txt' })) as {
+    const res = (await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 'docs/out.txt', taskId: 'd1' })) as {
       ok: boolean; data: { path: string | null };
     };
     expect(res).toEqual({ ok: true, data: { path: dest } });
@@ -483,10 +483,43 @@ describe('downloadObject handler', () => {
     })) as { data: { id: string } };
 
     const res = (await handlers.get(CH.downloadObject)!({
-      accountId: created.data.id, bucket: 'b', key: 'v.txt', versionId: 'v7',
+      accountId: created.data.id, bucket: 'b', key: 'v.txt', versionId: 'v7', taskId: 'd2',
     })) as { ok: boolean };
     expect(res.ok).toBe(true);
     expect(s3Mock.commandCalls(GetObjectCommand)[0].args[0].input).toMatchObject({ Key: 'v.txt', VersionId: 'v7' });
+  });
+
+  it('emits download progress events carrying the taskId', async () => {
+    const { handlers, deps, progressEvents } = buildHarness();
+    const dest = join(mkdtempSync(join(tmpdir(), 's3m-dl-')), 'p.txt');
+    (deps.saveDialog as ReturnType<typeof vi.fn>).mockResolvedValue(dest);
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from([Buffer.from('abc')]) as never, ContentLength: 3 });
+    const created = (await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 'p.txt', taskId: 'dp' });
+    expect(progressEvents.length).toBeGreaterThan(0);
+    expect(progressEvents.every((e) => e.channel === DOWNLOAD_PROGRESS_CHANNEL)).toBe(true);
+    expect(progressEvents.at(-1)!.payload).toEqual({ taskId: 'dp', loaded: 3, total: 3 });
+  });
+
+  it('cancels a running download by taskId and leaves no file; rejects a duplicate id', async () => {
+    const { handlers, deps } = buildHarness();
+    const dest = join(mkdtempSync(join(tmpdir(), 's3m-dl-')), 'c.txt');
+    (deps.saveDialog as ReturnType<typeof vi.fn>).mockResolvedValue(dest);
+    const body = new Readable({ read() {} });
+    body.push(Buffer.from('a')); // then stalls: never ends
+    s3Mock.on(GetObjectCommand).resolves({ Body: body as never, ContentLength: 10 });
+    const created = (await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    const args = { accountId: created.data.id, bucket: 'b', key: 'c.txt', taskId: 'dc' };
+    const pending = handlers.get(CH.downloadObject)!(args) as Promise<unknown>;
+    await new Promise((r) => setTimeout(r, 30));
+    expect(await handlers.get(CH.downloadObject)!(args)).toMatchObject({ ok: false, error: { code: 'TransferAlreadyRunning' } });
+    expect(await handlers.get(CH.transferCancel)!({ taskId: 'dc' })).toEqual({ ok: true, data: { cancelled: true } });
+    expect(await pending).toMatchObject({ ok: false, error: { code: 'Cancelled' } });
+    expect(existsSync(dest)).toBe(false);
   });
 });
 

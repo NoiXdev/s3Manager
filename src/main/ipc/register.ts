@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import { CH, UPLOAD_PROGRESS_CHANNEL, SYNC_PROGRESS_CHANNEL, type CreateAccountInput, type UpdateAccountInput, type TestAccountInput } from './channels';
+import { CH, UPLOAD_PROGRESS_CHANNEL, DOWNLOAD_PROGRESS_CHANNEL, SYNC_PROGRESS_CHANNEL, type CreateAccountInput, type UpdateAccountInput, type TestAccountInput } from './channels';
 import { ok, err, type Result } from '../shared/result';
 import { resolveEndpoint, getProvider, PROVIDERS, bucketLocationConstraint, type ProviderId } from '../s3/providers';
 import { createClient } from '../s3/clientFactory';
@@ -394,11 +394,32 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
 
   h(CH.transferCancel, (a: { taskId: string }) => ok({ cancelled: transfers.cancel(a.taskId) }));
 
-  h(CH.downloadObject, async (a: { accountId: string; bucket: string; key: string; versionId?: string }) => {
-    const dest = await deps.saveDialog(basename(a.key));
-    if (!dest) return ok({ path: null });
-    const r = await downloadObject(clientFor(a.accountId), { bucket: a.bucket, key: a.key, destPath: dest, versionId: a.versionId });
-    return r.ok ? ok({ path: dest as string | null }) : r;
+  ipcMain.handle(CH.downloadObject, async (event, ...args) => {
+    const a = args[0] as { accountId: string; bucket: string; key: string; versionId?: string; taskId: string };
+    const sender = (event as { sender: { send(channel: string, payload: unknown): void } }).sender;
+    let signal: AbortSignal;
+    try {
+      signal = transfers.start(a.taskId);
+    } catch {
+      return err('TransferAlreadyRunning', `A transfer with id ${a.taskId} is already running`);
+    }
+    try {
+      const dest = await deps.saveDialog(basename(a.key));
+      if (!dest) return ok({ path: null as string | null });
+      const r = await downloadObject(clientFor(a.accountId), {
+        bucket: a.bucket,
+        key: a.key,
+        destPath: dest,
+        versionId: a.versionId,
+        signal,
+        onProgress: (loaded, total) => sender.send(DOWNLOAD_PROGRESS_CHANNEL, { taskId: a.taskId, loaded, total }),
+      });
+      return r.ok ? ok({ path: dest as string | null }) : r;
+    } catch (e) {
+      return toErr(e);
+    } finally {
+      transfers.finish(a.taskId);
+    }
   });
 
   h(CH.getBucketCors, (a: { accountId: string; bucket: string }) =>

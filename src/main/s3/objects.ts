@@ -14,7 +14,8 @@ import { ok, err, type Result } from '../shared/result';
 import { transformListing, type Listing } from './listTransform';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
-import type { Readable } from 'node:stream';
+import { rm } from 'node:fs/promises';
+import { Transform, type Readable } from 'node:stream';
 
 export function toErr(e: unknown): Result<never> {
   const code = (e as { name?: string })?.name ?? 'UnknownError';
@@ -227,18 +228,55 @@ export async function uploadObject(
   }
 }
 
+export interface DownloadArgs {
+  bucket: string;
+  key: string;
+  destPath: string;
+  versionId?: string;
+  /** Aborts the download and removes the partial file; the result is code 'Cancelled'. */
+  signal?: AbortSignal;
+  /** Monotonic byte counts; `total` is null when the response has no ContentLength. */
+  onProgress?: (loaded: number, total: number | null) => void;
+}
+
 export async function downloadObject(
   client: S3Client,
-  args: { bucket: string; key: string; destPath: string; versionId?: string },
+  args: DownloadArgs,
 ): Promise<Result<{ path: string }>> {
+  const { signal } = args;
+  if (signal?.aborted) return err('Cancelled', 'Download cancelled');
+  let opened = false;
   try {
     const out = await client.send(
       new GetObjectCommand({ Bucket: args.bucket, Key: args.key, VersionId: args.versionId }),
+      { abortSignal: signal },
     );
     if (!out.Body) return err('EmptyBody', 'Object has no body');
-    await pipeline(out.Body as Readable, createWriteStream(args.destPath));
+    const total = out.ContentLength ?? null;
+    let loaded = 0;
+    let reported = -1;
+    const report = () => {
+      if (reported === loaded) return;
+      reported = loaded;
+      args.onProgress?.(loaded, total);
+    };
+    const counter = new Transform({
+      transform(chunk: Buffer, _enc, cb) {
+        loaded += chunk.length;
+        report();
+        cb(null, chunk);
+      },
+    });
+    const sink = createWriteStream(args.destPath);
+    opened = true;
+    await pipeline(out.Body as Readable, counter, sink, signal ? { signal } : {});
+    report();
     return ok({ path: args.destPath });
   } catch (e) {
+    if (opened) await rm(args.destPath, { force: true }).catch(() => undefined);
+    if (signal?.aborted || (e as { name?: string })?.name === 'AbortError') {
+      return err('Cancelled', 'Download cancelled');
+    }
     return toErr(e);
   }
 }

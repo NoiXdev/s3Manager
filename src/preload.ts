@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import { CH, UPLOAD_PROGRESS_CHANNEL, SYNC_PROGRESS_CHANNEL } from './main/ipc/channels';
-import type { ApiMap, UploadProgress, SyncProgress } from './main/ipc/channels';
+import { CH, UPLOAD_PROGRESS_CHANNEL, DOWNLOAD_PROGRESS_CHANNEL, SYNC_PROGRESS_CHANNEL } from './main/ipc/channels';
+import type { ApiMap, UploadProgress, DownloadProgress, SyncProgress } from './main/ipc/channels';
 
 type Channel = keyof ApiMap;
 
@@ -78,6 +78,11 @@ const api = {
     const listener = (_event: unknown, payload: unknown) => cb(payload as UploadProgress);
     ipcRenderer.on(UPLOAD_PROGRESS_CHANNEL, listener);
     return () => ipcRenderer.removeListener(UPLOAD_PROGRESS_CHANNEL, listener);
+  },
+  onDownloadProgress: (cb: (progress: DownloadProgress) => void) => {
+    const listener = (_event: unknown, payload: unknown) => cb(payload as DownloadProgress);
+    ipcRenderer.on(DOWNLOAD_PROGRESS_CHANNEL, listener);
+    return () => ipcRenderer.removeListener(DOWNLOAD_PROGRESS_CHANNEL, listener);
   },
   /** Resolve the absolute filesystem path of a dropped/selected File (sandbox-safe). */
   getDropPath: (file: File) => webUtils.getPathForFile(file),

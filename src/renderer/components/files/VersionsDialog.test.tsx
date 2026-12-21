@@ -83,7 +83,7 @@ describe('VersionsDialog', () => {
     await screen.findByText('latest');
     const [first, second] = screen.getAllByRole('button', { name: 'Download' });
     await userEvent.click(first);
-    expect(window.s3.downloadObject).toHaveBeenCalledWith({ accountId: 'acc-1', bucket: 'b', key: 'a.txt', versionId: 'v2' });
+    expect(window.s3.downloadObject).toHaveBeenCalledWith({ accountId: 'acc-1', bucket: 'b', key: 'a.txt', versionId: 'v2', taskId: expect.any(String) });
     await waitFor(() => expect(first).toBeDisabled());
     expect(second).toBeDisabled();
     await userEvent.click(first);

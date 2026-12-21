@@ -136,7 +136,7 @@ export interface ApiMap {
   [CH.deleteFolder]: { args: [{ accountId: string; bucket: string; prefix: string }]; res: Result<number> };
   [CH.uploadObject]: { args: [{ accountId: string; bucket: string; key: string; filePath: string; contentType?: string; uploadId: string }]; res: Result<{ key: string }> };
   [CH.transferCancel]: { args: [{ taskId: string }]; res: Result<{ cancelled: boolean }> };
-  [CH.downloadObject]: { args: [{ accountId: string; bucket: string; key: string; versionId?: string }]; res: Result<{ path: string | null }> };
+  [CH.downloadObject]: { args: [{ accountId: string; bucket: string; key: string; versionId?: string; taskId: string }]; res: Result<{ path: string | null }> };
   [CH.getBucketCors]: { args: [{ accountId: string; bucket: string }]; res: Result<CorsRule[]> };
   [CH.putBucketCors]: { args: [{ accountId: string; bucket: string; rules: CorsRule[] }]; res: Result<true> };
   [CH.deleteBucketCors]: { args: [{ accountId: string; bucket: string }]; res: Result<true> };
@@ -183,6 +183,18 @@ export interface UploadProgress {
   uploadId: string;
   loaded: number;
   total: number | null;
+}
+
+/** One-way main→renderer channel for download progress (mirrors UPLOAD_PROGRESS_CHANNEL). */
+export const DOWNLOAD_PROGRESS_CHANNEL = 's3:downloadProgress';
+
+export interface DownloadProgress {
+  taskId: string;
+  loaded: number;
+  total: number | null;
+  /** Set by bulk download only. */
+  filesDone?: number;
+  filesTotal?: number;
 }
 
 /** One-way main→renderer channel for sync progress (mirrors UPLOAD_PROGRESS_CHANNEL). */
