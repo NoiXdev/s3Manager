@@ -26,8 +26,10 @@ function renderShell(overrides: Partial<AppShellViewProps> = {}) {
     tree,
     onTreeSelect: vi.fn(),
     onTreeLoadChildren: vi.fn(),
+    onAddAccount: vi.fn(),
     onTreeMove: vi.fn(),
     onTreeDropFiles: vi.fn(),
+    onCreateBucket: vi.fn(),
     section: 'files',
     onSectionChange: vi.fn(),
     tasks: [],
@@ -76,6 +78,38 @@ describe('AppShellView', () => {
     await userEvent.click(screen.getByRole('combobox', { name: 'Account' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Hetzner Storage' }));
     expect(props.onAccountChange).toHaveBeenCalledWith('a2');
+  });
+
+  it('ends the account select with Add account, which calls onAddAccount and keeps the account', async () => {
+    const props = renderShell();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Account' }));
+    const options = await screen.findAllByRole('option');
+    expect(options.at(-1)).toHaveTextContent('+ Add account');
+    await userEvent.click(options.at(-1)!);
+    expect(props.onAddAccount).toHaveBeenCalledTimes(1);
+    expect(props.onAccountChange).not.toHaveBeenCalled();
+  });
+
+  it('offers Create bucket under the bucket tree while an account is chosen', async () => {
+    const props = renderShell();
+    const create = screen.getByRole('button', { name: '+ Create bucket' });
+    expect(screen.getByRole('tree').compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(create);
+    expect(props.onCreateBucket).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides Create bucket without an account', () => {
+    renderShell({ accountId: null });
+    expect(screen.queryByRole('button', { name: '+ Create bucket' })).not.toBeInTheDocument();
+  });
+
+  it('shows the copyright with the current year in the sidebar footer', () => {
+    renderShell();
+    const copyright = screen.getByText(`© ${new Date().getFullYear()} S3 Manager`);
+    // In the sidebar column, after the section nav.
+    const link = screen.getByRole('link', { name: 'Settings' });
+    expect(link.compareDocumentPosition(copyright) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText('section content').compareDocumentPosition(copyright) & Node.DOCUMENT_POSITION_FOLLOWING).toBeFalsy();
   });
 
   it('puts the bucket tree before the section nav', () => {

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { dragHasFiles } from '@noix-dev/brix-core';
 import {
+  Button,
   FrameSidebar,
   NavItem,
   NavSection,
@@ -9,6 +10,7 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
   TaskTray,
@@ -27,6 +29,10 @@ export interface AppShellViewProps {
   accounts: AccountVM[];
   accountId: string | null;
   onAccountChange(id: string): void;
+  /** The account select's trailing "Add account" entry. */
+  onAddAccount(): void;
+  /** "Create bucket" under the bucket tree, shown while an account is chosen. */
+  onCreateBucket(): void;
   /** Top rows are buckets (key = bucket name); folders use `bucket/prefix/`. */
   tree: TreeNavRow[];
   /** The current row; its bucket is the only one whose rows take drops. */
@@ -59,6 +65,9 @@ const NAV_SECTIONS: { section: Section; labelKey: string }[] = [
   { section: 'settings', labelKey: 'nav.settings' },
 ];
 
+/** The account select's value for its trailing "Add account" entry; no account id looks like it. */
+const ADD_ACCOUNT = '\u0000add-account';
+
 function toTaskItem(task: TaskVM): TaskItem {
   const readout =
     task.total === null
@@ -82,6 +91,8 @@ export function AppShellView({
   accounts,
   accountId,
   onAccountChange,
+  onAddAccount,
+  onCreateBucket,
   tree,
   currentTreeKey,
   onTreeSelect,
@@ -130,7 +141,10 @@ export function AppShellView({
                 <AppLogo className="size-6" />
                 <span className="text-sm font-semibold">{t('app.title')}</span>
               </div>
-              <Select value={accountId ?? undefined} onValueChange={onAccountChange}>
+              <Select
+                value={accountId ?? undefined}
+                onValueChange={(value) => (value === ADD_ACCOUNT ? onAddAccount() : onAccountChange(value))}
+              >
                 <SelectTrigger aria-label={t('shell.account')}>
                   <SelectValue placeholder={t('shell.account')} />
                 </SelectTrigger>
@@ -140,10 +154,17 @@ export function AppShellView({
                       {account.label}
                     </SelectItem>
                   ))}
+                  {accounts.length > 0 && <SelectSeparator />}
+                  <SelectItem value={ADD_ACCOUNT}>{t('accounts.quickAdd')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           )}
+          footer={
+            <p className="text-muted-foreground px-3 py-2 text-xs">
+              {t('app.copyright', { year: new Date().getFullYear() })}
+            </p>
+          }
         >
           <TreeNavSection title={t('shell.buckets')}>
             <TreeNav
@@ -155,6 +176,11 @@ export function AppShellView({
               canDrop={(row, event) => treeTakes(row.key, event)}
               onDrop={({ key, event }) => onTreeRowDrop(key, event)}
             />
+            {accountId !== null && (
+              <Button size="sm" variant="ghost" className="mt-1 w-full justify-start" onClick={onCreateBucket}>
+                {t('buckets.quickCreate')}
+              </Button>
+            )}
           </TreeNavSection>
           <NavSection>
             {NAV_SECTIONS.map(({ section: target, labelKey }) => (
