@@ -195,6 +195,33 @@ async function rowMenu(text: string, item: string) {
 }
 
 describe('FilesScreen — upload', () => {
+  it('uploads the readable picked files and warns once about the unreadable ones', async () => {
+    vi.mocked(pickFiles).mockResolvedValue({ ...picked('x.txt'), unreadable: ['bad.txt', 'worse.txt'] });
+    renderScreen();
+    await screen.findByText('a.txt');
+    await userEvent.click(screen.getByRole('button', { name: 'Upload files' }));
+    expect(await screen.findByText('2 files could not be read')).toBeInTheDocument();
+    expect(screen.getByText('bad.txt')).toBeInTheDocument();
+    expect(s3.uploadObject).toHaveBeenCalledTimes(1);
+    expect(s3.uploadObject).toHaveBeenCalledWith(expect.objectContaining({ key: 'x.txt' }));
+  });
+
+  it('warns about unreadable files of a desktop drop and uploads the rest', async () => {
+    renderScreen();
+    await screen.findByText('img/');
+    const transfer = {
+      types: ['Files'], items: [entryItem('good.txt', true), entryItem('broken.txt', false)], files: [],
+      dropEffect: 'none', effectAllowed: 'all', getData: () => '',
+    };
+    const row = rowOf('img/');
+    fireEvent.dragEnter(row, { dataTransfer: transfer });
+    fireEvent.dragOver(row, { dataTransfer: transfer });
+    fireEvent.drop(row, { dataTransfer: transfer });
+    expect(await screen.findByText('1 file could not be read')).toBeInTheDocument();
+    expect(screen.getByText('broken.txt')).toBeInTheDocument();
+    await waitFor(() => expect(s3.uploadObject).toHaveBeenCalledWith(expect.objectContaining({ key: 'img/good.txt' })));
+  });
+
   it('uploads the picked files into the current prefix', async () => {
     vi.mocked(pickFiles).mockResolvedValue(picked('x.txt', 'y.txt'));
     renderScreen({ prefix: 'img/' });
@@ -229,6 +256,22 @@ describe('FilesScreen — upload', () => {
     await waitFor(() => expect(s3.uploadObject).toHaveBeenCalledWith(expect.objectContaining({ key: 'img/hello.txt' })));
   });
 });
+
+/** A transfer item whose file entry reads (or fails to read) like an engine's. */
+function entryItem(name: string, readable: boolean) {
+  return {
+    kind: 'file',
+    getAsFile: () => null,
+    webkitGetAsEntry: () => ({
+      isFile: true,
+      isDirectory: false,
+      name,
+      fullPath: `/${name}`,
+      file: (done: (f: File) => void, fail: (e: unknown) => void) =>
+        readable ? done(new File(['x'], name)) : fail(new Error('denied')),
+    }),
+  };
+}
 
 describe('FilesScreen — dialogs and file actions', () => {
   it('creates a folder in the current prefix and refreshes that tree level and the listing', async () => {

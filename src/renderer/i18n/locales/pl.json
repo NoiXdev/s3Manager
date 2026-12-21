@@ -243,6 +243,10 @@
     "deleteSomeFailed": "Nie usunięto {{failed}} z {{total}}",
     "deleted": "Usunięto",
     "pickFailed": "Nie można odczytać wybranych plików",
+    "unreadable_one": "Nie udało się odczytać {{count}} pliku",
+    "unreadable_few": "Nie udało się odczytać {{count}} plików",
+    "unreadable_many": "Nie udało się odczytać {{count}} plików",
+    "unreadable_other": "Nie udało się odczytać {{count}} pliku",
     "alreadyExists": "{{name}} już istnieje"
   },
   "cors": {

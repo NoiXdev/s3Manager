@@ -44,6 +44,8 @@ export interface FilesViewProps {
   onOpen(entry: EntryVM): void;
   onNavigate(prefix: string): void;
   onDropFiles(files: DroppedFile[], targetPrefix: string): void;
+  /** Paths of a desktop drop that could not be read (`''` for an unnamed item). */
+  onUnreadableFiles(paths: string[]): void;
   onMove(keys: string[], targetPrefix: string): void;
   onAction(action: FilesAction, keys: string[]): void;
   detail?: ReactNode;
@@ -80,6 +82,7 @@ export function FilesView({
   onOpen,
   onNavigate,
   onDropFiles,
+  onUnreadableFiles,
   onMove,
   onAction,
   detail,
@@ -101,7 +104,7 @@ export function FilesView({
 
   /** Desktop files dropped on a target: read them now (the transfer empties after the handler), hand them on. */
   const dropFilesFrom = (event: DragEvent, targetPrefix: string) =>
-    readDropFiles(event, (files) => onDropFiles(files, targetPrefix));
+    readDropFiles(event, (files) => onDropFiles(files, targetPrefix), onUnreadableFiles);
 
   const openEntry = (entry: EntryVM) => (entry.kind === 'folder' ? onNavigate(entry.key) : onOpen(entry));
 

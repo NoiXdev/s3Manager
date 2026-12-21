@@ -42,13 +42,19 @@ export function splitTreeKey(key: string): { bucket: string; prefix: string } {
 /**
  * Reads the desktop files of a drop and hands them on. Call it inside the drop handler: the
  * reader takes the transfer's entries before its first `await`, as the engine empties the list
- * once the handler returns. An empty drop calls nothing.
+ * once the handler returns. An empty drop calls nothing. The paths it could not read go to
+ * `onUnreadable` (`''` for an item without a name), so the screen can say so.
  */
-export function readDropFiles(event: DragEvent, onFiles: (files: DroppedFile[]) => void): void {
+export function readDropFiles(
+  event: DragEvent,
+  onFiles: (files: DroppedFile[]) => void,
+  onUnreadable: (paths: string[]) => void,
+): void {
   readDroppedFiles(event, { folders: true })
     .then((dropped) => {
       if (dropped.files.length > 0) onFiles(dropped.files);
+      if (dropped.unreadable.length > 0) onUnreadable(dropped.unreadable);
     })
-    // Views have no error channel; phase 2 decides how a failed read is shown.
-    .catch((error: unknown) => console.error('Reading dropped files failed', error));
+    // The reader never rejects; should it, nothing of the drop was read.
+    .catch(() => onUnreadable(['']));
 }

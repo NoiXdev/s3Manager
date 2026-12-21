@@ -250,6 +250,22 @@ describe('App — shell', () => {
 });
 
 /** A DataTransfer stand-in for dropping on a tree row. */
+/** A transfer item whose file entry reads (or fails to read) like an engine's. */
+function entryItem(name: string, readable: boolean) {
+  return {
+    kind: 'file',
+    getAsFile: () => null,
+    webkitGetAsEntry: () => ({
+      isFile: true,
+      isDirectory: false,
+      name,
+      fullPath: `/${name}`,
+      file: (done: (f: File) => void, fail: (e: unknown) => void) =>
+        readable ? done(new File(['x'], name)) : fail(new Error('denied')),
+    }),
+  };
+}
+
 function treeTransfer(files: File[] = []) {
   const data = new Map<string, string>();
   return {
@@ -308,6 +324,14 @@ describe('App — tree drops', () => {
     await waitFor(() =>
       expect(s3.moveObject).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets', sourceKey: 'a.txt', destKey: 'img/a.txt' }),
     );
+  });
+
+  it('warns about desktop files dropped on a folder row that could not be read', async () => {
+    const row = await openTreeWithFolder();
+    const transfer = { ...treeTransfer([new File(['x'], 'x.txt')]), items: [entryItem('bad.txt', false)] };
+    dropOnRow(row, transfer as unknown as ReturnType<typeof treeTransfer>);
+    expect(await screen.findByText('1 file could not be read')).toBeInTheDocument();
+    expect(s3.uploadObject).not.toHaveBeenCalled();
   });
 
   it('uploads desktop files dropped on a folder row into that folder', async () => {

@@ -172,6 +172,7 @@ export function MockApp() {
             files.map((f) => f.path),
           )
         }
+        onTreeUnreadableFiles={(paths) => console.info('[mock] tree unreadable files', paths)}
         treeRowActions={(row) =>
           row.parentKey == null
             ? [

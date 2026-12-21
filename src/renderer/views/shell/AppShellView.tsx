@@ -44,6 +44,8 @@ export interface AppShellViewProps {
   onTreeMove(keys: string[], targetPrefix: string): void;
   /** Desktop files dropped on a row of the current bucket. */
   onTreeDropFiles(files: DroppedFile[], targetPrefix: string): void;
+  /** Paths of a desktop drop on the tree that could not be read (`''` for an unnamed item). */
+  onTreeUnreadableFiles(paths: string[]): void;
   /** Extra row menu entries for a tree row (the tree adds its own "Move"). */
   treeRowActions?: (row: TreeNavRow) => RowMenuAction[];
   section: Section;
@@ -108,6 +110,7 @@ export function AppShellView({
   onTreeLoadChildren,
   onTreeMove,
   onTreeDropFiles,
+  onTreeUnreadableFiles,
   treeRowActions,
   section,
   onSectionChange,
@@ -135,7 +138,7 @@ export function AppShellView({
     const { prefix } = splitTreeKey(rowKey);
     const keys = draggedEntryKeys(event);
     if (keys !== null) onTreeMove(keys, prefix);
-    else readDropFiles(event, (files) => onTreeDropFiles(files, prefix));
+    else readDropFiles(event, (files) => onTreeDropFiles(files, prefix), onTreeUnreadableFiles);
   };
 
   return (

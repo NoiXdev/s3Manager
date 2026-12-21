@@ -249,6 +249,8 @@
     "deleteSomeFailed": "{{failed}} sur {{total}} non supprimé(s)",
     "deleted": "Supprimé",
     "pickFailed": "Impossible de lire les fichiers sélectionnés",
+    "unreadable_one": "{{count}} fichier n'a pas pu être lu",
+    "unreadable_other": "{{count}} fichiers n'ont pas pu être lus",
     "alreadyExists": "{{name}} existe déjà"
   },
   "cors": {

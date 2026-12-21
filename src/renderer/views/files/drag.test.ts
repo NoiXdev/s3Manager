@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { writeDragItems } from '@noix-dev/brix-core';
-import { canMoveInto, draggedEntryKeys, DRAG_SOURCE, ENTRY_KIND, parentPrefix, splitTreeKey } from './drag';
+import { canMoveInto, draggedEntryKeys, DRAG_SOURCE, ENTRY_KIND, parentPrefix, readDropFiles, splitTreeKey } from './drag';
 
 /** A DataTransfer stand-in that keeps what a drag writes, for jsdom. */
 function fakeTransfer() {
@@ -71,5 +71,49 @@ describe('splitTreeKey', () => {
   it('splits bucket rows and folder rows', () => {
     expect(splitTreeKey('media')).toEqual({ bucket: 'media', prefix: '' });
     expect(splitTreeKey('media/photos/2026/')).toEqual({ bucket: 'media', prefix: 'photos/2026/' });
+  });
+});
+
+/** A transfer item whose file entry reads (or fails to read) like an engine's. */
+function entryItem(name: string, readable: boolean) {
+  return {
+    kind: 'file',
+    getAsFile: () => null,
+    webkitGetAsEntry: () => ({
+      isFile: true,
+      isDirectory: false,
+      name,
+      fullPath: `/${name}`,
+      file: (done: (f: File) => void, fail: (e: unknown) => void) =>
+        readable ? done(new File(['x'], name)) : fail(new Error('denied')),
+    }),
+  };
+}
+
+const dropEvent = (items: ReturnType<typeof entryItem>[]) =>
+  ({ dataTransfer: { types: ['Files'], items, files: [] } }) as unknown as DragEvent;
+
+describe('readDropFiles', () => {
+  it('hands on the files it read and reports the paths it could not read', async () => {
+    const onFiles = vi.fn();
+    const onUnreadable = vi.fn();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    readDropFiles(dropEvent([entryItem('good.txt', true), entryItem('bad.txt', false)]), onFiles, onUnreadable);
+    await vi.waitFor(() => expect(onUnreadable).toHaveBeenCalledWith(['bad.txt']));
+    expect(onFiles).toHaveBeenCalledWith([expect.objectContaining({ path: 'good.txt' })]);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('reports only unreadable paths when nothing could be read, and nothing for a clean drop', async () => {
+    const onFiles = vi.fn();
+    const onUnreadable = vi.fn();
+    readDropFiles(dropEvent([entryItem('bad.txt', false)]), onFiles, onUnreadable);
+    await vi.waitFor(() => expect(onUnreadable).toHaveBeenCalledWith(['bad.txt']));
+    expect(onFiles).not.toHaveBeenCalled();
+    const clean = vi.fn();
+    readDropFiles(dropEvent([entryItem('good.txt', true)]), onFiles, clean);
+    await vi.waitFor(() => expect(onFiles).toHaveBeenCalledTimes(1));
+    expect(clean).not.toHaveBeenCalled();
   });
 });

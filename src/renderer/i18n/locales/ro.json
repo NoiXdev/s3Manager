@@ -242,6 +242,9 @@
     "deleteSomeFailed": "{{failed}} din {{total}} nu au fost șterse",
     "deleted": "Șters",
     "pickFailed": "Fișierele alese nu au putut fi citite",
+    "unreadable_one": "{{count}} fișier nu a putut fi citit",
+    "unreadable_few": "{{count}} fișiere nu au putut fi citite",
+    "unreadable_other": "{{count}} de fișiere nu au putut fi citite",
     "alreadyExists": "{{name}} există deja"
   },
   "cors": {

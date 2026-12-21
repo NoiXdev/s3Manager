@@ -10,6 +10,7 @@ import type { DroppedFile } from '../../views/types';
 import { FileDialogs, type OpenDialog } from './FileDialogs';
 import { useFileOps, type KeysScope } from './useFileOps';
 import { useListing } from './useListing';
+import { warnUnreadable } from './warnUnreadable';
 
 export interface FilesScreenProps {
   nav: NavState;
@@ -53,6 +54,7 @@ export function FilesScreen({ nav, dispatch, detail, onTreeChanged }: FilesScree
     pickFiles(options)
       .then((picked) => {
         if (picked.files.length > 0) upload(picked.files, prefix);
+        warnUnreadable(picked.unreadable, t);
       })
       .catch((error: unknown) =>
         notify.fromError(t('files.pickFailed'), { message: error instanceof Error ? error.message : String(error) }),
@@ -132,6 +134,7 @@ export function FilesScreen({ nav, dispatch, detail, onTreeChanged }: FilesScree
         onOpen={(entry) => dispatch({ type: 'open', key: entry.key })}
         onNavigate={(target) => dispatch({ type: 'prefix', prefix: target })}
         onDropFiles={upload}
+        onUnreadableFiles={(paths) => warnUnreadable(paths, t)}
         onMove={(keys, target) => void ops.move(keys, target)}
         onAction={onAction}
         detail={detail}

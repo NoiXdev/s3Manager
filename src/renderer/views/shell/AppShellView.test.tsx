@@ -29,6 +29,7 @@ function renderShell(overrides: Partial<AppShellViewProps> = {}) {
     onAddAccount: vi.fn(),
     onTreeMove: vi.fn(),
     onTreeDropFiles: vi.fn(),
+    onTreeUnreadableFiles: vi.fn(),
     onCreateBucket: vi.fn(),
     section: 'files',
     onSectionChange: vi.fn(),
@@ -265,7 +266,31 @@ async function renderNested(overrides: Partial<AppShellViewProps> = {}) {
   return props;
 }
 
+/** A transfer item whose file entry reads (or fails to read) like an engine's. */
+function entryItem(name: string, readable: boolean) {
+  return {
+    kind: 'file',
+    getAsFile: () => null,
+    webkitGetAsEntry: () => ({
+      isFile: true,
+      isDirectory: false,
+      name,
+      fullPath: `/${name}`,
+      file: (done: (f: File) => void, fail: (e: unknown) => void) =>
+        readable ? done(new File(['x'], name)) : fail(new Error('denied')),
+    }),
+  };
+}
+
 describe('AppShellView tree drop', () => {
+  it('reports the files of a desktop drop it could not read', async () => {
+    const props = await renderNested();
+    const transfer = { ...fakeTransfer([new File(['x'], 'x.txt')]), items: [entryItem('good.txt', true), entryItem('bad.txt', false)] };
+    dropOn('photos', transfer as unknown as ReturnType<typeof fakeTransfer>);
+    await waitFor(() => expect(props.onTreeUnreadableFiles).toHaveBeenCalledWith(['bad.txt']));
+    expect(props.onTreeDropFiles).toHaveBeenCalledWith([expect.objectContaining({ path: 'good.txt' })], 'photos/');
+  });
+
   it('moves dragged entries onto a folder row of the selected bucket with typed keys and prefix', async () => {
     const props = await renderNested();
     expect(dropOn('photos', entryDrag(['docs/a b+c.txt', 'docs/über/']))).toBe(true);

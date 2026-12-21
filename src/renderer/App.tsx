@@ -17,6 +17,7 @@ import { AccountsScreen } from './screens/accounts/AccountsScreen';
 import { FilesScreen } from './screens/files/FilesScreen';
 import { ObjectDetailScreen } from './screens/files/ObjectDetailScreen';
 import { useFileOps, type KeysScope } from './screens/files/useFileOps';
+import { warnUnreadable } from './screens/files/warnUnreadable';
 import { DashboardScreen } from './screens/dashboard/DashboardScreen';
 import { SyncScreen } from './screens/sync/SyncScreen';
 import { SettingsScreen } from './screens/settings/SettingsScreen';
@@ -81,6 +82,7 @@ export function App() {
           onTreeDropFiles={(files, targetPrefix) => {
             if (accountId !== null && bucket !== null) tasks.upload({ accountId, bucket, prefix: targetPrefix, files });
           }}
+          onTreeUnreadableFiles={(paths) => warnUnreadable(paths, i18n.t)}
           treeRowActions={(row) =>
             row.parentKey == null
               ? [

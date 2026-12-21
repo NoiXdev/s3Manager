@@ -45,6 +45,7 @@ function baseProps(overrides: Partial<FilesViewProps> = {}): FilesViewProps {
     onOpen: vi.fn(),
     onNavigate: vi.fn(),
     onDropFiles: vi.fn(),
+    onUnreadableFiles: vi.fn(),
     onMove: vi.fn(),
     onAction: vi.fn(),
     ...overrides,

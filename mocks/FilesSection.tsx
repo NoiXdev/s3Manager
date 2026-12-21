@@ -181,6 +181,7 @@ function FilesMock({ mockState, bucket, prefix, selection, setPrefix, setSelecti
           files.map((f) => f.path),
         )
       }
+      onUnreadableFiles={(paths) => console.info('[mock] unreadable files', paths)}
       onMove={(keys, target) => console.info('[mock] move', keys, '->', target)}
       onAction={onAction}
       detail={detail}

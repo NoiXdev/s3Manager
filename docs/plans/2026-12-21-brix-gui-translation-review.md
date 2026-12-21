@@ -2,7 +2,7 @@
 
 Keys added on `feat/brix-gui` (diff of `en.json` against `main`, after the unused-key cleanup), with the pl, nl and ro text beside the English source. Plural forms appear as separate keys. Placeholders in `{{double braces}}` must stay untouched. For a native-speaker pass; fix wording directly in the locale files.
 
-Total: 104 keys.
+Total: 106 keys.
 
 | Key | en | pl | nl | ro |
 |-----|----|----|----|----|
@@ -34,6 +34,8 @@ Total: 104 keys.
 | `files.uploadLink.copyFailed` | Could not copy the link | Nie można skopiować linku | De link kon niet worden gekopieerd | Linkul nu a putut fi copiat |
 | `files.upload` | Upload files | Prześlij pliki | Bestanden uploaden | Încarcă fișiere |
 | `files.uploadFolder` | Upload folder | Prześlij folder | Map uploaden | Încarcă folder |
+| `files.unreadable_one` | {{count}} file could not be read | Nie udało się odczytać {{count}} pliku | {{count}} bestand kon niet worden gelezen | {{count}} fișier nu a putut fi citit |
+| `files.unreadable_other` | {{count}} files could not be read | Nie udało się odczytać {{count}} pliku | {{count}} bestanden konden niet worden gelezen | {{count}} de fișiere nu au putut fi citite |
 | `files.refresh` | Refresh | Odśwież | Vernieuwen | Reîmprospătează |
 | `files.bucketSettings` | Bucket settings | Ustawienia bucketu | Bucketinstellingen | Setări bucket |
 | `files.download` | Download | Pobierz | Downloaden | Descarcă |
