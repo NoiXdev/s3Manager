@@ -391,10 +391,15 @@ describe('App — sections', () => {
     await chooseAccount('AWS prod');
     await screen.findByRole('treeitem', { name: 'assets' });
     await userEvent.click(screen.getByRole('link', { name: 'Accounts' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove AWS prod' }));
+    s3.accounts.list.mockResolvedValue({ ok: true, data: [] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for AWS prod' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove account' }));
+    await waitFor(() => expect(s3.accounts.remove).toHaveBeenCalledWith('a'));
     await userEvent.click(screen.getByRole('link', { name: 'Files' }));
     expect(accountTrigger()).not.toHaveTextContent('AWS prod');
     expect(screen.queryByRole('treeitem', { name: 'assets' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Select a bucket')).toBeInTheDocument();
   });
 
   it('shows the dashboard and click-through opens a bucket in the Files view', async () => {

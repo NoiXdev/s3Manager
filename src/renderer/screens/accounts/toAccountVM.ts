@@ -8,11 +8,16 @@ const PROVIDER_VM: Record<ProviderId, AccountVM['provider']> = {
   custom: 'custom',
 };
 
+/** The view-model provider for a stored provider id. */
+export function toProviderKind(provider: ProviderId): AccountVM['provider'] {
+  return PROVIDER_VM[provider];
+}
+
 export function toAccountVM(account: Account): AccountVM {
   return {
     id: account.id,
     label: account.label,
-    provider: PROVIDER_VM[account.provider],
+    provider: toProviderKind(account.provider),
     region: account.region,
     ...(account.endpoint ? { endpoint: account.endpoint } : {}),
   };

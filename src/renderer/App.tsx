@@ -11,9 +11,9 @@ import { AppShellView } from './views/shell/AppShellView';
 import { splitTreeKey } from './views/files/drag';
 import { toAccountVM } from './screens/accounts/toAccountVM';
 import { useBucketTree } from './screens/shell/useBucketTree';
-import { QuickAddAccount } from './screens/shell/QuickAddAccount';
+import { useAccountDialog } from './screens/accounts/useAccountDialog';
 import { CreateBucket } from './screens/shell/CreateBucket';
-import { ConnectionsScreen } from './components/connections/ConnectionsScreen';
+import { AccountsScreen } from './screens/accounts/AccountsScreen';
 import { FilesScreen } from './screens/files/FilesScreen';
 import { ObjectDetailScreen } from './screens/files/ObjectDetailScreen';
 import { useFileOps } from './screens/files/useFileOps';
@@ -34,7 +34,9 @@ export function App() {
   const accounts = useAccounts();
   const tree = useBucketTree(nav.accountId);
   const tasks = useTasks();
-  const [addAccountOpen, setAddAccountOpen] = useState(false);
+  const accountDialog = useAccountDialog({
+    onSaved: (account) => dispatch({ type: 'account', accountId: account.id }),
+  });
   const [createBucketOpen, setCreateBucketOpen] = useState(false);
 
   const { accountId, bucket } = nav;
@@ -67,7 +69,7 @@ export function App() {
           accounts={(accounts.data ?? []).map(toAccountVM)}
           accountId={nav.accountId}
           onAccountChange={(accountId) => dispatch({ type: 'account', accountId })}
-          onAddAccount={() => setAddAccountOpen(true)}
+          onAddAccount={() => accountDialog.open()}
           onCreateBucket={() => setCreateBucketOpen(true)}
           tree={tree.rows}
           currentTreeKey={nav.bucket ? (nav.prefix ? `${nav.bucket}/${nav.prefix}` : nav.bucket) : undefined}
@@ -117,7 +119,7 @@ export function App() {
                 }
               />
             ) : nav.section === 'accounts' ? (
-              <ConnectionsScreen onAccountRemoved={(accountId) => dispatch({ type: 'accountRemoved', accountId })} />
+              <AccountsScreen onAccountRemoved={(accountId) => dispatch({ type: 'accountRemoved', accountId })} />
             ) : nav.section === 'dashboard' ? (
               <Dashboard
                 onOpenAccount={(accountId) => openInFiles(accountId, null)}
@@ -140,11 +142,7 @@ export function App() {
             ) : null}
           </main>
         </AppShellView>
-        <QuickAddAccount
-          open={addAccountOpen}
-          onClose={() => setAddAccountOpen(false)}
-          onCreated={(account) => dispatch({ type: 'account', accountId: account.id })}
-        />
+        {accountDialog.dialog}
         {nav.accountId !== null && (
           <CreateBucket
             accountId={nav.accountId}
