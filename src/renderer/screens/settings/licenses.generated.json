@@ -12,140 +12,116 @@
     "repository": "https://github.com/AlCalzone/ansi-tokenize"
   },
   {
-    "name": "@asamuzakjp/css-color",
-    "version": "5.1.11",
-    "license": "MIT",
-    "repository": "https://github.com/asamuzaK/cssColor"
-  },
-  {
-    "name": "@asamuzakjp/dom-selector",
-    "version": "7.1.1",
-    "license": "MIT",
-    "repository": "https://github.com/asamuzaK/domSelector"
-  },
-  {
-    "name": "@asamuzakjp/generational-cache",
-    "version": "1.0.1",
-    "license": "MIT",
-    "repository": "https://github.com/asamuzaK/generationalCache"
-  },
-  {
-    "name": "@asamuzakjp/nwsapi",
-    "version": "2.3.9",
-    "license": "MIT",
-    "repository": "https://github.com/dperini/nwsapi"
-  },
-  {
     "name": "@aws-sdk/checksums",
-    "version": "3.1002.7",
+    "version": "3.1003.0",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/client-s3",
-    "version": "3.1181.0",
+    "version": "3.1193.0",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/core",
-    "version": "3.981.2",
+    "version": "3.982.2",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/credential-provider-env",
-    "version": "3.972.86",
+    "version": "3.972.91",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/credential-provider-http",
-    "version": "3.972.88",
+    "version": "3.973.2",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/credential-provider-ini",
-    "version": "3.973.32",
+    "version": "3.974.2",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/credential-provider-login",
-    "version": "3.972.94",
+    "version": "3.973.2",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/credential-provider-node",
-    "version": "3.972.99",
+    "version": "3.973.2",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/credential-provider-process",
-    "version": "3.972.86",
+    "version": "3.972.91",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/credential-provider-sso",
-    "version": "3.973.30",
+    "version": "3.974.2",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/credential-provider-web-identity",
-    "version": "3.972.92",
+    "version": "3.973.2",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/lib-storage",
-    "version": "3.1181.0",
+    "version": "3.1193.0",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/middleware-sdk-s3",
-    "version": "3.972.92",
+    "version": "3.972.98",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/nested-clients",
-    "version": "3.998.5",
+    "version": "3.998.10",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/s3-request-presigner",
-    "version": "3.1181.0",
+    "version": "3.1193.0",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/signature-v4-multi-region",
-    "version": "3.996.52",
+    "version": "3.996.53",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/token-providers",
-    "version": "3.1177.0",
+    "version": "3.1193.0",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/types",
-    "version": "3.975.1",
+    "version": "3.975.2",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
   {
     "name": "@aws-sdk/xml-builder",
-    "version": "3.972.43",
+    "version": "3.972.45",
     "license": "Apache-2.0",
     "repository": "https://github.com/aws/aws-sdk-js-v3"
   },
@@ -157,27 +133,21 @@
   },
   {
     "name": "@babel/code-frame",
-    "version": "7.29.7",
+    "version": "7.29.20",
     "license": "MIT",
     "repository": "https://github.com/babel/babel"
   },
   {
     "name": "@babel/helper-validator-identifier",
-    "version": "7.29.7",
+    "version": "7.29.20",
     "license": "MIT",
     "repository": "https://github.com/babel/babel"
   },
   {
     "name": "@babel/runtime",
-    "version": "7.29.7",
+    "version": "7.29.20",
     "license": "MIT",
     "repository": "https://github.com/babel/babel"
-  },
-  {
-    "name": "@bramus/specificity",
-    "version": "2.4.2",
-    "license": "MIT",
-    "repository": "https://github.com/bramus/specificity"
   },
   {
     "name": "@cacheable/memory",
@@ -192,6 +162,60 @@
     "repository": "https://github.com/jaredwray/cacheable"
   },
   {
+    "name": "@codemirror/autocomplete",
+    "version": "6.20.4",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/codemirror/autocomplete"
+  },
+  {
+    "name": "@codemirror/commands",
+    "version": "6.11.2",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/codemirror/commands"
+  },
+  {
+    "name": "@codemirror/lang-json",
+    "version": "6.0.2",
+    "license": "MIT",
+    "repository": "https://github.com/codemirror/lang-json"
+  },
+  {
+    "name": "@codemirror/language",
+    "version": "6.13.1",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/codemirror/language"
+  },
+  {
+    "name": "@codemirror/lint",
+    "version": "6.9.8",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/codemirror/lint"
+  },
+  {
+    "name": "@codemirror/search",
+    "version": "6.7.3",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/codemirror/search"
+  },
+  {
+    "name": "@codemirror/state",
+    "version": "6.7.6",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/codemirror/state"
+  },
+  {
+    "name": "@codemirror/streamparser",
+    "version": "6.0.0",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/codemirror/streamparser"
+  },
+  {
+    "name": "@codemirror/view",
+    "version": "6.44.3",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/codemirror/view"
+  },
+  {
     "name": "@conventional-changelog/git-client",
     "version": "2.7.0",
     "license": "MIT",
@@ -204,146 +228,110 @@
     "repository": "https://github.com/conventional-changelog/conventional-changelog"
   },
   {
-    "name": "@csstools/color-helpers",
-    "version": "6.0.2",
-    "license": "MIT-0",
-    "repository": "https://github.com/csstools/postcss-plugins"
-  },
-  {
-    "name": "@csstools/css-calc",
-    "version": "3.2.1",
-    "license": "MIT",
-    "repository": "https://github.com/csstools/postcss-plugins"
-  },
-  {
-    "name": "@csstools/css-color-parser",
-    "version": "4.1.1",
-    "license": "MIT",
-    "repository": "https://github.com/csstools/postcss-plugins"
-  },
-  {
-    "name": "@csstools/css-parser-algorithms",
-    "version": "4.0.0",
-    "license": "MIT",
-    "repository": "https://github.com/csstools/postcss-plugins"
-  },
-  {
-    "name": "@csstools/css-syntax-patches-for-csstree",
-    "version": "1.1.4",
-    "license": "MIT-0",
-    "repository": "https://github.com/csstools/postcss-plugins"
-  },
-  {
-    "name": "@csstools/css-tokenizer",
-    "version": "4.0.0",
-    "license": "MIT",
-    "repository": "https://github.com/csstools/postcss-plugins"
-  },
-  {
     "name": "@electron-forge/cli",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/core",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/core-utils",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/maker-base",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/maker-deb",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/maker-dmg",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/maker-rpm",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/maker-squirrel",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/multi-logger",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/plugin-auto-unpack-natives",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/plugin-base",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/plugin-fuses",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/plugin-vite",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/publisher-base",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/shared-types",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-forge/tracer",
-    "version": "8.0.1",
+    "version": "8.1.2",
     "license": "MIT",
     "repository": "https://github.com/electron/forge"
   },
   {
     "name": "@electron-internal/extract-zip",
-    "version": "1.0.2",
-    "license": "BSD-2-Clause",
+    "version": "1.0.11",
+    "license": "MIT",
     "repository": "https://github.com/electron/extract-zip"
   },
   {
     "name": "@electron/asar",
-    "version": "3.4.1",
+    "version": "4.3.4",
     "license": "MIT",
     "repository": "https://github.com/electron/asar"
   },
@@ -355,7 +343,7 @@
   },
   {
     "name": "@electron/get",
-    "version": "5.1.0",
+    "version": "5.1.1",
     "license": "MIT",
     "repository": "https://github.com/electron/get"
   },
@@ -391,7 +379,7 @@
   },
   {
     "name": "@electron/windows-sign",
-    "version": "1.2.2",
+    "version": "2.1.0",
     "license": "BSD-2-Clause",
     "repository": "https://github.com/electron/windows-sign"
   },
@@ -403,7 +391,7 @@
   },
   {
     "name": "@eslint-community/regexpp",
-    "version": "4.12.2",
+    "version": "4.12.4",
     "license": "MIT",
     "repository": "https://github.com/eslint-community/regexpp"
   },
@@ -445,9 +433,33 @@
   },
   {
     "name": "@exodus/bytes",
-    "version": "1.15.1",
+    "version": "1.16.0",
     "license": "MIT",
     "repository": "https://github.com/ExodusOSS/bytes"
+  },
+  {
+    "name": "@floating-ui/core",
+    "version": "1.8.1",
+    "license": "MIT",
+    "repository": "https://github.com/floating-ui/floating-ui"
+  },
+  {
+    "name": "@floating-ui/dom",
+    "version": "1.8.1",
+    "license": "MIT",
+    "repository": "https://github.com/floating-ui/floating-ui"
+  },
+  {
+    "name": "@floating-ui/react-dom",
+    "version": "2.1.10",
+    "license": "MIT",
+    "repository": "https://github.com/floating-ui/floating-ui"
+  },
+  {
+    "name": "@floating-ui/utils",
+    "version": "0.2.13",
+    "license": "MIT",
+    "repository": "https://github.com/floating-ui/floating-ui"
   },
   {
     "name": "@gar/promise-retry",
@@ -492,6 +504,24 @@
     "repository": "https://github.com/hyper-expanse/parse-repository-url"
   },
   {
+    "name": "@internationalized/date",
+    "version": "3.12.4",
+    "license": "Apache-2.0",
+    "repository": "https://github.com/adobe/react-spectrum.git#main"
+  },
+  {
+    "name": "@internationalized/number",
+    "version": "3.6.10",
+    "license": "Apache-2.0",
+    "repository": "https://github.com/adobe/react-spectrum"
+  },
+  {
+    "name": "@internationalized/string",
+    "version": "3.2.10",
+    "license": "Apache-2.0",
+    "repository": "https://github.com/adobe/react-spectrum"
+  },
+  {
     "name": "@isaacs/fs-minipass",
     "version": "4.0.1",
     "license": "ISC",
@@ -499,9 +529,9 @@
   },
   {
     "name": "@isaacs/nonrecursive-glob-match",
-    "version": "1.1.0",
+    "version": "1.1.9",
     "license": "BlueOak-1.0.0",
-    "repository": null
+    "repository": "https://github.com/isaacs/nonrecursive-glob-match"
   },
   {
     "name": "@isaacs/string-locale-compare",
@@ -523,13 +553,13 @@
   },
   {
     "name": "@jridgewell/resolve-uri",
-    "version": "3.1.2",
+    "version": "3.1.3",
     "license": "MIT",
     "repository": "https://github.com/jridgewell/resolve-uri"
   },
   {
     "name": "@jridgewell/sourcemap-codec",
-    "version": "1.5.5",
+    "version": "1.6.0",
     "license": "MIT",
     "repository": "https://github.com/jridgewell/sourcemaps"
   },
@@ -540,16 +570,70 @@
     "repository": "https://github.com/jridgewell/sourcemaps"
   },
   {
+    "name": "@keyv/bigmap",
+    "version": "1.3.1",
+    "license": "MIT",
+    "repository": "https://github.com/jaredwray/keyv"
+  },
+  {
     "name": "@keyv/serialize",
     "version": "1.1.1",
     "license": "MIT",
     "repository": "https://github.com/jaredwray/keyv"
   },
   {
+    "name": "@lezer/common",
+    "version": "1.5.7",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/lezer/common"
+  },
+  {
+    "name": "@lezer/highlight",
+    "version": "1.2.5",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/lezer/highlight"
+  },
+  {
+    "name": "@lezer/json",
+    "version": "1.0.3",
+    "license": "MIT",
+    "repository": "https://github.com/lezer-parser/json"
+  },
+  {
+    "name": "@lezer/lr",
+    "version": "1.4.14",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/lezer/lr"
+  },
+  {
     "name": "@malept/cross-spawn-promise",
     "version": "2.0.0",
     "license": "Apache-2.0",
     "repository": "https://github.com/malept/cross-spawn-promise"
+  },
+  {
+    "name": "@marijn/find-cluster-break",
+    "version": "1.0.4",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/marijn/find-cluster-break"
+  },
+  {
+    "name": "@noix-dev/brix-core",
+    "version": "1.5.0",
+    "license": "MIT",
+    "repository": null
+  },
+  {
+    "name": "@noix-dev/brix-react",
+    "version": "1.5.0",
+    "license": "MIT",
+    "repository": null
+  },
+  {
+    "name": "@noix-dev/brix-tokens",
+    "version": "1.5.0",
+    "license": "MIT",
+    "repository": null
   },
   {
     "name": "@npmcli/agent",
@@ -562,6 +646,12 @@
     "version": "9.6.0",
     "license": "ISC",
     "repository": "https://github.com/npm/cli"
+  },
+  {
+    "name": "@npmcli/fs",
+    "version": "5.0.0",
+    "license": "ISC",
+    "repository": "https://github.com/npm/fs"
   },
   {
     "name": "@npmcli/git",
@@ -607,7 +697,7 @@
   },
   {
     "name": "@npmcli/promise-spawn",
-    "version": "9.0.1",
+    "version": "9.0.3",
     "license": "ISC",
     "repository": "https://github.com/npm/promise-spawn"
   },
@@ -631,19 +721,367 @@
   },
   {
     "name": "@oxc-project/types",
-    "version": "0.160.0",
+    "version": "0.163.0",
     "license": "MIT",
     "repository": "https://github.com/oxc-project/oxc"
   },
   {
-    "name": "@rolldown/binding-darwin-arm64",
+    "name": "@radix-ui/react-accessible-icon",
+    "version": "1.2.5",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-accordion",
+    "version": "1.3.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-alert-dialog",
+    "version": "1.2.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-arrow",
+    "version": "1.1.21",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-aspect-ratio",
+    "version": "1.2.4",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-avatar",
+    "version": "1.3.5",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-checkbox",
+    "version": "1.4.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-collapsible",
+    "version": "1.2.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-collection",
+    "version": "1.2.4",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-compose-refs",
+    "version": "1.1.7",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-context",
+    "version": "1.3.2",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-context-menu",
+    "version": "2.5.1",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-dialog",
+    "version": "1.3.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-direction",
+    "version": "1.2.2",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-dismissable-layer",
+    "version": "1.2.5",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-dropdown-menu",
+    "version": "2.3.1",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-focus-guards",
+    "version": "1.2.2",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-focus-scope",
+    "version": "1.3.5",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-form",
+    "version": "0.3.5",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-hover-card",
+    "version": "1.3.1",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-id",
+    "version": "1.1.7",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-label",
+    "version": "2.1.21",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-menu",
+    "version": "2.3.1",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-menubar",
+    "version": "1.3.1",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-navigation-menu",
+    "version": "1.4.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-one-time-password-field",
+    "version": "0.2.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-password-toggle-field",
+    "version": "0.2.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-popover",
+    "version": "1.4.1",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-popper",
+    "version": "1.5.1",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-portal",
+    "version": "1.3.1",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-presence",
+    "version": "1.1.15",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-primitive",
+    "version": "2.2.4",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-progress",
+    "version": "1.2.5",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-radio-group",
+    "version": "1.5.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-roving-focus",
+    "version": "1.2.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-scroll-area",
+    "version": "1.4.5",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-select",
+    "version": "2.5.1",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-separator",
+    "version": "1.2.4",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-slider",
+    "version": "1.7.1",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-slot",
+    "version": "1.5.4",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-switch",
+    "version": "1.4.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-tabs",
+    "version": "1.2.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-toast",
+    "version": "1.3.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-toggle",
+    "version": "1.2.5",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-toggle-group",
+    "version": "1.2.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-toolbar",
+    "version": "1.2.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-tooltip",
+    "version": "1.5.1",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-use-callback-ref",
+    "version": "1.1.7",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-use-controllable-state",
     "version": "1.3.4",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-use-effect-event",
+    "version": "0.0.7",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-use-escape-keydown",
+    "version": "1.1.8",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-use-is-hydrated",
+    "version": "0.1.5",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-use-layout-effect",
+    "version": "1.1.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-use-previous",
+    "version": "1.1.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-use-size",
+    "version": "1.1.8",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/react-visually-hidden",
+    "version": "1.2.17",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@radix-ui/utils",
+    "version": "0.0.6",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
+    "name": "@react-types/shared",
+    "version": "3.37.1",
+    "license": "Apache-2.0",
+    "repository": "https://github.com/adobe/react-spectrum"
+  },
+  {
+    "name": "@rolldown/binding-darwin-arm64",
+    "version": "1.5.1",
     "license": "MIT",
     "repository": "https://github.com/rolldown/rolldown"
   },
   {
     "name": "@rolldown/pluginutils",
-    "version": "1.0.1",
+    "version": "1.1.2",
     "license": "MIT",
     "repository": "https://github.com/rolldown/plugins"
   },
@@ -661,7 +1099,7 @@
   },
   {
     "name": "@sigstore/protobuf-specs",
-    "version": "0.5.1",
+    "version": "0.5.2",
     "license": "Apache-2.0",
     "repository": "https://github.com/sigstore/protobuf-specs"
   },
@@ -715,13 +1153,13 @@
   },
   {
     "name": "@smithy/core",
-    "version": "3.41.1",
+    "version": "3.43.2",
     "license": "Apache-2.0",
     "repository": "https://github.com/smithy-lang/smithy-typescript"
   },
   {
     "name": "@smithy/credential-provider-imds",
-    "version": "4.5.2",
+    "version": "4.6.0",
     "license": "Apache-2.0",
     "repository": "https://github.com/smithy-lang/smithy-typescript"
   },
@@ -739,67 +1177,73 @@
   },
   {
     "name": "@smithy/signature-v4",
-    "version": "5.7.5",
+    "version": "5.7.6",
     "license": "Apache-2.0",
     "repository": "https://github.com/smithy-lang/smithy-typescript"
   },
   {
     "name": "@smithy/types",
-    "version": "4.20.0",
+    "version": "4.21.0",
     "license": "Apache-2.0",
     "repository": "https://github.com/smithy-lang/smithy-typescript"
   },
   {
-    "name": "@standard-schema/spec",
-    "version": "1.1.0",
-    "license": "MIT",
-    "repository": "https://github.com/standard-schema/standard-schema"
+    "name": "@swc/helpers",
+    "version": "0.5.24",
+    "license": "Apache-2.0",
+    "repository": "https://github.com/swc-project/swc"
   },
   {
     "name": "@tailwindcss/node",
-    "version": "4.3.3",
+    "version": "4.3.5",
     "license": "MIT",
     "repository": "https://github.com/tailwindlabs/tailwindcss"
   },
   {
     "name": "@tailwindcss/oxide",
-    "version": "4.3.3",
+    "version": "4.3.5",
     "license": "MIT",
     "repository": "https://github.com/tailwindlabs/tailwindcss"
   },
   {
     "name": "@tailwindcss/oxide-darwin-arm64",
-    "version": "4.3.3",
+    "version": "4.3.5",
+    "license": "MIT",
+    "repository": "https://github.com/tailwindlabs/tailwindcss"
+  },
+  {
+    "name": "@tailwindcss/oxide-wasm32-wasi",
+    "version": "4.3.5",
     "license": "MIT",
     "repository": "https://github.com/tailwindlabs/tailwindcss"
   },
   {
     "name": "@tailwindcss/vite",
-    "version": "4.3.3",
+    "version": "4.3.5",
     "license": "MIT",
     "repository": "https://github.com/tailwindlabs/tailwindcss"
   },
   {
     "name": "@tanstack/query-core",
-    "version": "5.108.4",
+    "version": "5.108.8",
     "license": "MIT",
     "repository": "https://github.com/TanStack/query"
   },
   {
     "name": "@tanstack/react-query",
-    "version": "5.108.4",
+    "version": "5.108.8",
     "license": "MIT",
     "repository": "https://github.com/TanStack/query"
   },
   {
     "name": "@testing-library/dom",
-    "version": "10.4.1",
+    "version": "10.4.2",
     "license": "MIT",
     "repository": "https://github.com/testing-library/dom-testing-library"
   },
   {
     "name": "@testing-library/jest-dom",
-    "version": "7.0.1",
+    "version": "8.0.0",
     "license": "MIT",
     "repository": "https://github.com/testing-library/jest-dom"
   },
@@ -811,7 +1255,7 @@
   },
   {
     "name": "@testing-library/user-event",
-    "version": "14.6.13",
+    "version": "14.6.15",
     "license": "MIT",
     "repository": "https://github.com/testing-library/user-event"
   },
@@ -858,14 +1302,8 @@
     "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped"
   },
   {
-    "name": "@types/esrecurse",
-    "version": "4.3.1",
-    "license": "MIT",
-    "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped"
-  },
-  {
     "name": "@types/estree",
-    "version": "1.0.8",
+    "version": "1.0.11",
     "license": "MIT",
     "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped"
   },
@@ -883,7 +1321,7 @@
   },
   {
     "name": "@types/node",
-    "version": "26.6.11",
+    "version": "26.6.12",
     "license": "MIT",
     "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped"
   },
@@ -895,7 +1333,7 @@
   },
   {
     "name": "@types/react",
-    "version": "19.3.3",
+    "version": "19.3.4",
     "license": "MIT",
     "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped"
   },
@@ -919,115 +1357,85 @@
   },
   {
     "name": "@typescript-eslint/eslint-plugin",
-    "version": "8.74.0",
+    "version": "8.76.0",
     "license": "MIT",
     "repository": "https://github.com/typescript-eslint/typescript-eslint"
   },
   {
     "name": "@typescript-eslint/parser",
-    "version": "8.74.0",
+    "version": "8.76.0",
     "license": "MIT",
     "repository": "https://github.com/typescript-eslint/typescript-eslint"
   },
   {
     "name": "@typescript-eslint/project-service",
-    "version": "8.74.0",
+    "version": "8.76.0",
     "license": "MIT",
     "repository": "https://github.com/typescript-eslint/typescript-eslint"
   },
   {
     "name": "@typescript-eslint/scope-manager",
-    "version": "8.74.0",
+    "version": "8.76.0",
     "license": "MIT",
     "repository": "https://github.com/typescript-eslint/typescript-eslint"
   },
   {
     "name": "@typescript-eslint/tsconfig-utils",
-    "version": "8.74.0",
+    "version": "8.76.0",
     "license": "MIT",
     "repository": "https://github.com/typescript-eslint/typescript-eslint"
   },
   {
     "name": "@typescript-eslint/type-utils",
-    "version": "8.74.0",
+    "version": "8.76.0",
     "license": "MIT",
     "repository": "https://github.com/typescript-eslint/typescript-eslint"
   },
   {
     "name": "@typescript-eslint/types",
-    "version": "8.74.0",
+    "version": "8.76.0",
     "license": "MIT",
     "repository": "https://github.com/typescript-eslint/typescript-eslint"
   },
   {
     "name": "@typescript-eslint/typescript-estree",
-    "version": "8.74.0",
+    "version": "8.76.0",
     "license": "MIT",
     "repository": "https://github.com/typescript-eslint/typescript-eslint"
   },
   {
     "name": "@typescript-eslint/utils",
-    "version": "8.74.0",
+    "version": "8.76.0",
     "license": "MIT",
     "repository": "https://github.com/typescript-eslint/typescript-eslint"
   },
   {
     "name": "@typescript-eslint/visitor-keys",
-    "version": "8.74.0",
+    "version": "8.76.0",
     "license": "MIT",
     "repository": "https://github.com/typescript-eslint/typescript-eslint"
   },
   {
     "name": "@unrs/resolver-binding-darwin-arm64",
-    "version": "1.12.2",
+    "version": "1.13.0",
     "license": "MIT",
     "repository": "https://github.com/unrs/unrs-resolver"
   },
   {
     "name": "@vitejs/plugin-react",
-    "version": "6.3.0",
+    "version": "6.3.1",
     "license": "MIT",
     "repository": "https://github.com/vitejs/vite-plugin-react"
   },
   {
-    "name": "@vitest/expect",
-    "version": "4.1.12",
-    "license": "MIT",
-    "repository": "https://github.com/vitest-dev/vitest"
-  },
-  {
     "name": "@vitest/mocker",
-    "version": "4.1.12",
-    "license": "MIT",
-    "repository": "https://github.com/vitest-dev/vitest"
-  },
-  {
-    "name": "@vitest/pretty-format",
-    "version": "4.1.12",
-    "license": "MIT",
-    "repository": "https://github.com/vitest-dev/vitest"
-  },
-  {
-    "name": "@vitest/runner",
-    "version": "4.1.12",
-    "license": "MIT",
-    "repository": "https://github.com/vitest-dev/vitest"
-  },
-  {
-    "name": "@vitest/snapshot",
-    "version": "4.1.12",
+    "version": "5.1.2",
     "license": "MIT",
     "repository": "https://github.com/vitest-dev/vitest"
   },
   {
     "name": "@vitest/spy",
-    "version": "4.1.12",
-    "license": "MIT",
-    "repository": "https://github.com/vitest-dev/vitest"
-  },
-  {
-    "name": "@vitest/utils",
-    "version": "4.1.12",
+    "version": "5.1.2",
     "license": "MIT",
     "repository": "https://github.com/vitest-dev/vitest"
   },
@@ -1038,8 +1446,14 @@
     "repository": "https://github.com/xmldom/xmldom"
   },
   {
+    "name": "abbrev",
+    "version": "2.0.0",
+    "license": "ISC",
+    "repository": "https://github.com/npm/abbrev-js"
+  },
+  {
     "name": "acorn",
-    "version": "8.16.0",
+    "version": "8.19.2",
     "license": "MIT",
     "repository": "https://github.com/acornjs/acorn"
   },
@@ -1054,6 +1468,12 @@
     "version": "1.0.0",
     "license": "MIT",
     "repository": "https://github.com/wilsonjackson/add-stream"
+  },
+  {
+    "name": "agent-base",
+    "version": "7.1.4",
+    "license": "MIT",
+    "repository": "https://github.com/TooTallNate/proxy-agents"
   },
   {
     "name": "ajv",
@@ -1075,7 +1495,7 @@
   },
   {
     "name": "ansi-styles",
-    "version": "4.3.0",
+    "version": "6.2.3",
     "license": "MIT",
     "repository": "https://github.com/chalk/ansi-styles"
   },
@@ -1084,6 +1504,12 @@
     "version": "0.6.6",
     "license": "MIT",
     "repository": "https://github.com/LinusU/node-appdmg"
+  },
+  {
+    "name": "aria-hidden",
+    "version": "1.2.6",
+    "license": "MIT",
+    "repository": "https://github.com/theKashey/aria-hidden"
   },
   {
     "name": "aria-query",
@@ -1171,7 +1597,7 @@
   },
   {
     "name": "balanced-match",
-    "version": "1.0.2",
+    "version": "4.0.4",
     "license": "MIT",
     "repository": "https://github.com/juliangruber/balanced-match"
   },
@@ -1188,14 +1614,20 @@
     "repository": "https://github.com/beatgammit/base64-js"
   },
   {
-    "name": "bidi-js",
-    "version": "1.0.3",
+    "name": "bcp-47",
+    "version": "3.0.1",
     "license": "MIT",
-    "repository": "https://github.com/lojjic/bidi-js"
+    "repository": "https://github.com/wooorm/bcp-47"
+  },
+  {
+    "name": "bcp-47-match",
+    "version": "3.0.0",
+    "license": "MIT",
+    "repository": "https://github.com/wooorm/bcp-47-match"
   },
   {
     "name": "bin-links",
-    "version": "6.0.2",
+    "version": "6.0.3",
     "license": "ISC",
     "repository": "https://github.com/npm/bin-links"
   },
@@ -1213,9 +1645,21 @@
   },
   {
     "name": "brace-expansion",
-    "version": "1.1.22",
+    "version": "5.1.6",
     "license": "MIT",
     "repository": "https://github.com/juliangruber/brace-expansion"
+  },
+  {
+    "name": "buffer",
+    "version": "5.6.0",
+    "license": "MIT",
+    "repository": "https://github.com/feross/buffer"
+  },
+  {
+    "name": "cacache",
+    "version": "20.0.4",
+    "license": "ISC",
+    "repository": "https://github.com/npm/cacache"
   },
   {
     "name": "cacheable",
@@ -1249,9 +1693,21 @@
   },
   {
     "name": "chalk",
-    "version": "4.1.2",
+    "version": "5.6.2",
     "license": "MIT",
     "repository": "https://github.com/chalk/chalk"
+  },
+  {
+    "name": "character-entities",
+    "version": "2.0.2",
+    "license": "MIT",
+    "repository": "https://github.com/wooorm/character-entities"
+  },
+  {
+    "name": "chownr",
+    "version": "3.0.0",
+    "license": "BlueOak-1.0.0",
+    "repository": "https://github.com/isaacs/chownr"
   },
   {
     "name": "chrome-trace-event",
@@ -1264,6 +1720,12 @@
     "version": "2.3.0",
     "license": "MIT",
     "repository": "https://github.com/nodejs/cjs-module-lexer"
+  },
+  {
+    "name": "class-variance-authority",
+    "version": "0.7.1",
+    "license": "Apache-2.0",
+    "repository": "https://github.com/joe-bell/cva"
   },
   {
     "name": "cli-boxes",
@@ -1279,7 +1741,7 @@
   },
   {
     "name": "cli-truncate",
-    "version": "6.2.0",
+    "version": "6.2.1",
     "license": "MIT",
     "repository": "https://github.com/sindresorhus/cli-truncate"
   },
@@ -1288,6 +1750,12 @@
     "version": "9.0.1",
     "license": "ISC",
     "repository": "https://github.com/yargs/cliui"
+  },
+  {
+    "name": "clsx",
+    "version": "2.1.1",
+    "license": "MIT",
+    "repository": "https://github.com/lukeed/clsx"
   },
   {
     "name": "cmd-shim",
@@ -1302,10 +1770,16 @@
     "repository": "https://github.com/vadimdemedes/code-excerpt"
   },
   {
-    "name": "color-convert",
-    "version": "2.0.1",
+    "name": "codemirror",
+    "version": "6.0.2",
     "license": "MIT",
-    "repository": "https://github.com/Qix-/color-convert"
+    "repository": "https://github.com/codemirror/basic-setup"
+  },
+  {
+    "name": "color-convert",
+    "version": "0.5.3",
+    "license": "MIT*",
+    "repository": "https://github.com/harthur/color-convert"
   },
   {
     "name": "color-name",
@@ -1315,13 +1789,13 @@
   },
   {
     "name": "commander",
-    "version": "5.1.0",
+    "version": "11.1.0",
     "license": "MIT",
     "repository": "https://github.com/tj/commander.js"
   },
   {
     "name": "comment-parser",
-    "version": "1.4.7",
+    "version": "1.4.11",
     "license": "MIT",
     "repository": "https://github.com/yavorskiy/comment-parser"
   },
@@ -1342,6 +1816,12 @@
     "version": "0.0.1",
     "license": "MIT",
     "repository": "https://github.com/substack/node-concat-map"
+  },
+  {
+    "name": "content-type",
+    "version": "2.1.0",
+    "license": "MIT",
+    "repository": "https://github.com/jshttp/content-type"
   },
   {
     "name": "conventional-changelog",
@@ -1440,16 +1920,16 @@
     "repository": "https://github.com/conventional-changelog/conventional-changelog"
   },
   {
-    "name": "convert-source-map",
-    "version": "2.0.0",
-    "license": "MIT",
-    "repository": "https://github.com/thlorenz/convert-source-map"
-  },
-  {
     "name": "convert-to-spaces",
     "version": "2.0.1",
     "license": "MIT",
     "repository": "https://github.com/vadimdemedes/convert-to-spaces"
+  },
+  {
+    "name": "crelt",
+    "version": "1.0.7",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/marijn/crelt"
   },
   {
     "name": "cross-dirname",
@@ -1459,15 +1939,9 @@
   },
   {
     "name": "cross-spawn",
-    "version": "7.0.6",
+    "version": "7.1.2",
     "license": "MIT",
     "repository": "https://github.com/moxystudio/node-cross-spawn"
-  },
-  {
-    "name": "css-tree",
-    "version": "3.2.1",
-    "license": "MIT",
-    "repository": "https://github.com/csstree/csstree"
   },
   {
     "name": "css.escape",
@@ -1477,13 +1951,13 @@
   },
   {
     "name": "csstype",
-    "version": "3.2.3",
+    "version": "3.2.4",
     "license": "MIT",
     "repository": "https://github.com/frenic/csstype"
   },
   {
     "name": "data-urls",
-    "version": "7.0.0",
+    "version": "8.0.0",
     "license": "MIT",
     "repository": "https://github.com/jsdom/data-urls"
   },
@@ -1548,6 +2022,12 @@
     "repository": "https://github.com/lovell/detect-libc"
   },
   {
+    "name": "detect-node-es",
+    "version": "1.1.0",
+    "license": "MIT",
+    "repository": "https://github.com/thekashey/detect-node"
+  },
+  {
     "name": "diff",
     "version": "5.2.2",
     "license": "BSD-3-Clause",
@@ -1579,7 +2059,7 @@
   },
   {
     "name": "electron",
-    "version": "43.8.13",
+    "version": "45.8.2",
     "license": "MIT",
     "repository": "https://github.com/electron/electron"
   },
@@ -1615,7 +2095,7 @@
   },
   {
     "name": "electron-winstaller",
-    "version": "5.4.0",
+    "version": "5.4.4",
     "license": "MIT",
     "repository": "https://github.com/electron/windows-installer"
   },
@@ -1639,19 +2119,19 @@
   },
   {
     "name": "enhanced-resolve",
-    "version": "5.24.2",
+    "version": "5.27.3",
     "license": "MIT",
     "repository": "https://github.com/webpack/enhanced-resolve"
   },
   {
     "name": "entities",
-    "version": "8.0.0",
+    "version": "9.0.0",
     "license": "BSD-2-Clause",
     "repository": "https://github.com/fb55/entities"
   },
   {
     "name": "env-paths",
-    "version": "2.2.1",
+    "version": "3.0.0",
     "license": "MIT",
     "repository": "https://github.com/sindresorhus/env-paths"
   },
@@ -1693,7 +2173,7 @@
   },
   {
     "name": "es-module-lexer",
-    "version": "2.1.0",
+    "version": "3.0.6",
     "license": "MIT",
     "repository": "https://github.com/guybedford/es-module-lexer"
   },
@@ -1723,7 +2203,7 @@
   },
   {
     "name": "es-toolkit",
-    "version": "1.53.2",
+    "version": "1.54.0",
     "license": "MIT",
     "repository": "https://github.com/toss/es-toolkit"
   },
@@ -1741,15 +2221,15 @@
   },
   {
     "name": "eslint",
-    "version": "10.16.0",
+    "version": "10.17.0",
     "license": "MIT",
     "repository": "https://github.com/eslint/eslint"
   },
   {
     "name": "eslint-import-context",
-    "version": "0.1.9",
+    "version": "0.2.2",
     "license": "MIT",
-    "repository": "https://github.com/un-ts/eslint-import-context"
+    "repository": "https://github.com/eslint-community/eslint-import-context"
   },
   {
     "name": "eslint-import-resolver-node",
@@ -1759,15 +2239,21 @@
   },
   {
     "name": "eslint-import-resolver-typescript",
-    "version": "4.4.5",
+    "version": "4.4.6",
     "license": "ISC",
     "repository": "https://github.com/import-js/eslint-import-resolver-typescript"
   },
   {
     "name": "eslint-plugin-import-x",
-    "version": "4.18.1",
+    "version": "4.20.3",
     "license": "MIT",
     "repository": "https://github.com/un-ts/eslint-plugin-import-x"
+  },
+  {
+    "name": "eslint-scope",
+    "version": "9.1.3",
+    "license": "BSD-2-Clause",
+    "repository": "https://github.com/eslint/js"
   },
   {
     "name": "eslint-visitor-keys",
@@ -1788,10 +2274,10 @@
     "repository": "https://github.com/estools/esquery"
   },
   {
-    "name": "esrecurse",
-    "version": "4.3.0",
+    "name": "estraverse",
+    "version": "5.3.0",
     "license": "BSD-2-Clause",
-    "repository": "https://github.com/estools/esrecurse"
+    "repository": "https://github.com/estools/estraverse"
   },
   {
     "name": "estree-walker",
@@ -1819,7 +2305,7 @@
   },
   {
     "name": "expect-type",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "license": "Apache-2.0",
     "repository": "https://github.com/mmkal/expect-type"
   },
@@ -1846,6 +2332,12 @@
     "version": "2.0.6",
     "license": "MIT",
     "repository": "https://github.com/hiddentao/fast-levenshtein"
+  },
+  {
+    "name": "fdir",
+    "version": "6.5.0",
+    "license": "MIT",
+    "repository": "https://github.com/thecodrr/fdir"
   },
   {
     "name": "file-entry-cache",
@@ -1885,7 +2377,7 @@
   },
   {
     "name": "flatted",
-    "version": "3.4.4",
+    "version": "3.6.1",
     "license": "ISC",
     "repository": "https://github.com/WebReflection/flatted"
   },
@@ -1912,6 +2404,12 @@
     "version": "9.1.0",
     "license": "MIT",
     "repository": "https://github.com/jprichardson/node-fs-extra"
+  },
+  {
+    "name": "fs-minipass",
+    "version": "3.0.3",
+    "license": "ISC",
+    "repository": "https://github.com/npm/fs-minipass"
   },
   {
     "name": "fs-temp",
@@ -1998,10 +2496,22 @@
     "repository": "https://github.com/ljharb/get-intrinsic"
   },
   {
+    "name": "get-nonce",
+    "version": "1.0.1",
+    "license": "MIT",
+    "repository": "https://github.com/theKashey/get-nonce"
+  },
+  {
     "name": "get-proto",
     "version": "1.0.1",
     "license": "MIT",
     "repository": "https://github.com/ljharb/get-proto"
+  },
+  {
+    "name": "get-stream",
+    "version": "4.1.0",
+    "license": "MIT",
+    "repository": "https://github.com/sindresorhus/get-stream"
   },
   {
     "name": "get-symbol-description",
@@ -2011,7 +2521,7 @@
   },
   {
     "name": "get-tsconfig",
-    "version": "4.14.0",
+    "version": "4.14.8",
     "license": "MIT",
     "repository": "https://github.com/privatenumber/get-tsconfig"
   },
@@ -2029,8 +2539,8 @@
   },
   {
     "name": "glob",
-    "version": "7.2.3",
-    "license": "ISC",
+    "version": "14.0.9",
+    "license": "BlueOak-1.0.0",
     "repository": "https://github.com/isaacs/node-glob"
   },
   {
@@ -2041,7 +2551,7 @@
   },
   {
     "name": "globals",
-    "version": "17.14.0",
+    "version": "17.15.0",
     "license": "MIT",
     "repository": "https://github.com/sindresorhus/globals"
   },
@@ -2059,8 +2569,8 @@
   },
   {
     "name": "graceful-fs",
-    "version": "4.2.11",
-    "license": "ISC",
+    "version": "4.2.12",
+    "license": "BlueOak-1.0.0",
     "repository": "https://github.com/isaacs/node-graceful-fs"
   },
   {
@@ -2124,8 +2634,14 @@
     "repository": "https://github.com/jaredwray/hookified"
   },
   {
+    "name": "hosted-git-info",
+    "version": "7.0.2",
+    "license": "ISC",
+    "repository": "https://github.com/npm/hosted-git-info"
+  },
+  {
     "name": "html-encoding-sniffer",
-    "version": "6.0.0",
+    "version": "7.0.0",
     "license": "MIT",
     "repository": "https://github.com/jsdom/html-encoding-sniffer"
   },
@@ -2137,15 +2653,33 @@
   },
   {
     "name": "http-cache-semantics",
-    "version": "4.2.0",
+    "version": "4.3.0",
     "license": "BSD-2-Clause",
     "repository": "https://github.com/kornelski/http-cache-semantics"
   },
   {
+    "name": "http-proxy-agent",
+    "version": "7.0.2",
+    "license": "MIT",
+    "repository": "https://github.com/TooTallNate/proxy-agents"
+  },
+  {
+    "name": "https-proxy-agent",
+    "version": "7.0.6",
+    "license": "MIT",
+    "repository": "https://github.com/TooTallNate/proxy-agents"
+  },
+  {
     "name": "i18next",
-    "version": "26.7.2",
+    "version": "27.2.14",
     "license": "MIT",
     "repository": "https://github.com/i18next/i18next"
+  },
+  {
+    "name": "iconv-lite",
+    "version": "0.7.3",
+    "license": "MIT",
+    "repository": "https://github.com/pillarjs/iconv-lite"
   },
   {
     "name": "ieee754",
@@ -2167,7 +2701,7 @@
   },
   {
     "name": "image-size",
-    "version": "0.7.5",
+    "version": "0.7.4",
     "license": "MIT",
     "repository": "https://github.com/image-size/image-size"
   },
@@ -2185,7 +2719,7 @@
   },
   {
     "name": "indent-string",
-    "version": "4.0.0",
+    "version": "5.0.0",
     "license": "MIT",
     "repository": "https://github.com/sindresorhus/indent-string"
   },
@@ -2208,6 +2742,12 @@
     "repository": "https://github.com/isaacs/inherits"
   },
   {
+    "name": "ini",
+    "version": "6.0.0",
+    "license": "ISC",
+    "repository": "https://github.com/npm/ini"
+  },
+  {
     "name": "ink",
     "version": "7.1.1",
     "license": "MIT",
@@ -2224,6 +2764,18 @@
     "version": "10.7.7",
     "license": "MIT",
     "repository": "https://github.com/beaugunderson/ip-address"
+  },
+  {
+    "name": "is-alphabetical",
+    "version": "2.0.1",
+    "license": "MIT",
+    "repository": "https://github.com/wooorm/is-alphabetical"
+  },
+  {
+    "name": "is-alphanumerical",
+    "version": "2.0.1",
+    "license": "MIT",
+    "repository": "https://github.com/wooorm/is-alphanumerical"
   },
   {
     "name": "is-array-buffer",
@@ -2263,13 +2815,13 @@
   },
   {
     "name": "is-core-module",
-    "version": "2.16.2",
+    "version": "2.19.0",
     "license": "MIT",
     "repository": "https://github.com/inspect-js/is-core-module"
   },
   {
     "name": "is-data-view",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "license": "MIT",
     "repository": "https://github.com/inspect-js/is-data-view"
   },
@@ -2278,6 +2830,12 @@
     "version": "1.1.0",
     "license": "MIT",
     "repository": "https://github.com/inspect-js/is-date-object"
+  },
+  {
+    "name": "is-decimal",
+    "version": "2.0.1",
+    "license": "MIT",
+    "repository": "https://github.com/wooorm/is-decimal"
   },
   {
     "name": "is-document.all",
@@ -2443,8 +3001,8 @@
   },
   {
     "name": "isexe",
-    "version": "2.0.0",
-    "license": "ISC",
+    "version": "4.0.0",
+    "license": "BlueOak-1.0.0",
     "repository": "https://github.com/isaacs/isexe"
   },
   {
@@ -2461,9 +3019,15 @@
   },
   {
     "name": "jsdom",
-    "version": "29.1.1",
+    "version": "31.3.0",
     "license": "MIT",
     "repository": "https://github.com/jsdom/jsdom"
+  },
+  {
+    "name": "json-parse-even-better-errors",
+    "version": "5.0.0",
+    "license": "MIT",
+    "repository": "https://github.com/npm/json-parse-even-better-errors"
   },
   {
     "name": "json-schema-traverse",
@@ -2526,6 +3090,12 @@
     "repository": "https://github.com/angus-c/just"
   },
   {
+    "name": "keyv",
+    "version": "5.6.0",
+    "license": "MIT",
+    "repository": "https://github.com/jaredwray/keyv"
+  },
+  {
     "name": "levn",
     "version": "0.4.1",
     "license": "MIT",
@@ -2539,13 +3109,13 @@
   },
   {
     "name": "lightningcss",
-    "version": "1.32.0",
+    "version": "1.33.0",
     "license": "MPL-2.0",
     "repository": "https://github.com/parcel-bundler/lightningcss"
   },
   {
     "name": "lightningcss-darwin-arm64",
-    "version": "1.32.0",
+    "version": "1.33.0",
     "license": "MPL-2.0",
     "repository": "https://github.com/parcel-bundler/lightningcss"
   },
@@ -2581,8 +3151,8 @@
   },
   {
     "name": "lru-cache",
-    "version": "11.5.4",
-    "license": "BlueOak-1.0.0",
+    "version": "10.4.3",
+    "license": "ISC",
     "repository": "https://github.com/isaacs/node-lru-cache"
   },
   {
@@ -2599,21 +3169,21 @@
   },
   {
     "name": "magic-string",
-    "version": "0.30.21",
+    "version": "1.5.1",
     "license": "MIT",
-    "repository": "https://github.com/Rich-Harris/magic-string"
+    "repository": "https://github.com/made-in-common/magic-string"
+  },
+  {
+    "name": "make-fetch-happen",
+    "version": "15.0.6",
+    "license": "ISC",
+    "repository": "https://github.com/npm/make-fetch-happen"
   },
   {
     "name": "math-intrinsics",
     "version": "1.1.0",
     "license": "MIT",
     "repository": "https://github.com/es-shims/math-intrinsics"
-  },
-  {
-    "name": "mdn-data",
-    "version": "2.27.1",
-    "license": "CC0-1.0",
-    "repository": "https://github.com/mdn/data"
   },
   {
     "name": "meow",
@@ -2641,8 +3211,8 @@
   },
   {
     "name": "minimatch",
-    "version": "3.1.5",
-    "license": "ISC",
+    "version": "11.0.18",
+    "license": "BlueOak-1.0.0",
     "repository": "https://github.com/isaacs/minimatch"
   },
   {
@@ -2653,9 +3223,21 @@
   },
   {
     "name": "minipass",
-    "version": "3.3.6",
-    "license": "ISC",
+    "version": "7.1.3",
+    "license": "BlueOak-1.0.0",
     "repository": "https://github.com/isaacs/minipass"
+  },
+  {
+    "name": "minipass-collect",
+    "version": "2.0.1",
+    "license": "ISC",
+    "repository": "https://github.com/isaacs/minipass-collect"
+  },
+  {
+    "name": "minipass-fetch",
+    "version": "5.0.2",
+    "license": "MIT",
+    "repository": "https://github.com/npm/minipass-fetch"
   },
   {
     "name": "minipass-flush",
@@ -2668,6 +3250,18 @@
     "version": "1.2.4",
     "license": "ISC",
     "repository": null
+  },
+  {
+    "name": "minipass-sized",
+    "version": "2.0.0",
+    "license": "ISC",
+    "repository": "https://github.com/isaacs/minipass-sized"
+  },
+  {
+    "name": "minizlib",
+    "version": "3.1.0",
+    "license": "MIT",
+    "repository": "https://github.com/isaacs/minizlib"
   },
   {
     "name": "mkdirp",
@@ -2689,7 +3283,7 @@
   },
   {
     "name": "nan",
-    "version": "2.27.0",
+    "version": "2.30.0",
     "license": "MIT",
     "repository": "https://github.com/nodejs/nan"
   },
@@ -2701,7 +3295,7 @@
   },
   {
     "name": "napi-postinstall",
-    "version": "0.3.4",
+    "version": "0.3.8",
     "license": "MIT",
     "repository": "https://github.com/un-ts/napi-postinstall"
   },
@@ -2710,6 +3304,12 @@
     "version": "1.4.0",
     "license": "MIT",
     "repository": "https://github.com/litejs/natural-compare-lite"
+  },
+  {
+    "name": "negotiator",
+    "version": "1.1.0",
+    "license": "MIT",
+    "repository": "https://github.com/jshttp/negotiator"
   },
   {
     "name": "neo-async",
@@ -2755,9 +3355,21 @@
   },
   {
     "name": "node-sqlite3-wasm",
-    "version": "0.8.61",
+    "version": "0.9.0",
     "license": "MIT",
     "repository": "https://github.com/tndrle/node-sqlite3-wasm"
+  },
+  {
+    "name": "nopt",
+    "version": "7.2.1",
+    "license": "ISC",
+    "repository": "https://github.com/npm/nopt"
+  },
+  {
+    "name": "normalize-package-data",
+    "version": "6.0.2",
+    "license": "BSD-2-Clause",
+    "repository": "https://github.com/npm/normalize-package-data"
   },
   {
     "name": "npm-bundled",
@@ -2809,7 +3421,7 @@
   },
   {
     "name": "object-inspect",
-    "version": "1.13.4",
+    "version": "1.14.0",
     "license": "MIT",
     "repository": "https://github.com/inspect-js/object-inspect"
   },
@@ -2833,7 +3445,7 @@
   },
   {
     "name": "obug",
-    "version": "2.1.2",
+    "version": "3.0.0",
     "license": "MIT",
     "repository": "https://github.com/sxzz/obug"
   },
@@ -2880,6 +3492,12 @@
     "repository": "https://github.com/sindresorhus/p-locate"
   },
   {
+    "name": "p-map",
+    "version": "7.1.2",
+    "license": "MIT",
+    "repository": "https://github.com/sindresorhus/p-map"
+  },
+  {
     "name": "pacote",
     "version": "21.5.3",
     "license": "ISC",
@@ -2904,8 +3522,20 @@
     "repository": "https://github.com/npm/parse-conflict-json"
   },
   {
+    "name": "parse-json",
+    "version": "8.3.0",
+    "license": "MIT",
+    "repository": "https://github.com/sindresorhus/parse-json"
+  },
+  {
     "name": "parse5",
-    "version": "8.0.1",
+    "version": "8.1.1",
+    "license": "MIT",
+    "repository": "https://github.com/inikulin/parse5"
+  },
+  {
+    "name": "parse5-parser-stream",
+    "version": "8.1.1",
     "license": "MIT",
     "repository": "https://github.com/inikulin/parse5"
   },
@@ -2941,7 +3571,7 @@
   },
   {
     "name": "path-scurry",
-    "version": "2.0.2",
+    "version": "3.0.3",
     "license": "BlueOak-1.0.0",
     "repository": "https://github.com/isaacs/path-scurry"
   },
@@ -2950,12 +3580,6 @@
     "version": "8.4.2",
     "license": "MIT",
     "repository": "https://github.com/pillarjs/path-to-regexp"
-  },
-  {
-    "name": "pathe",
-    "version": "2.0.3",
-    "license": "MIT",
-    "repository": "https://github.com/unjs/pathe"
   },
   {
     "name": "pe-library",
@@ -2968,6 +3592,12 @@
     "version": "1.1.1",
     "license": "ISC",
     "repository": "https://github.com/alexeyraspopov/picocolors"
+  },
+  {
+    "name": "picomatch",
+    "version": "4.0.7",
+    "license": "MIT",
+    "repository": "https://github.com/micromatch/picomatch"
   },
   {
     "name": "plist",
@@ -2983,7 +3613,7 @@
   },
   {
     "name": "postcss",
-    "version": "8.5.34",
+    "version": "8.5.35",
     "license": "MIT",
     "repository": "https://github.com/postcss/postcss"
   },
@@ -3010,6 +3640,12 @@
     "version": "27.5.1",
     "license": "MIT",
     "repository": "https://github.com/facebook/jest"
+  },
+  {
+    "name": "proc-log",
+    "version": "6.1.0",
+    "license": "ISC",
+    "repository": "https://github.com/npm/proc-log"
   },
   {
     "name": "proggy",
@@ -3060,6 +3696,12 @@
     "repository": "https://github.com/jaredwray/qified"
   },
   {
+    "name": "radix-ui",
+    "version": "1.9.1",
+    "license": "MIT",
+    "repository": "https://github.com/radix-ui/primitives"
+  },
+  {
     "name": "random-path",
     "version": "0.1.2",
     "license": "MIT",
@@ -3072,6 +3714,12 @@
     "repository": "https://github.com/react/react"
   },
   {
+    "name": "react-aria",
+    "version": "3.54.0",
+    "license": "Apache-2.0",
+    "repository": "https://github.com/adobe/react-spectrum"
+  },
+  {
     "name": "react-dom",
     "version": "19.3.1",
     "license": "MIT",
@@ -3079,7 +3727,7 @@
   },
   {
     "name": "react-i18next",
-    "version": "17.1.13",
+    "version": "18.0.3",
     "license": "MIT",
     "repository": "https://github.com/i18next/react-i18next"
   },
@@ -3102,6 +3750,30 @@
     "repository": "https://github.com/facebook/react"
   },
   {
+    "name": "react-remove-scroll",
+    "version": "2.7.2",
+    "license": "MIT",
+    "repository": "https://github.com/theKashey/react-remove-scroll"
+  },
+  {
+    "name": "react-remove-scroll-bar",
+    "version": "2.3.9",
+    "license": "MIT",
+    "repository": "https://github.com/theKashey/react-remove-scroll-bar"
+  },
+  {
+    "name": "react-stately",
+    "version": "3.52.0",
+    "license": "Apache-2.0",
+    "repository": "https://github.com/adobe/react-spectrum"
+  },
+  {
+    "name": "react-style-singleton",
+    "version": "2.2.3",
+    "license": "MIT",
+    "repository": "https://github.com/theKashey/react-style-singleton"
+  },
+  {
     "name": "read-binary-file-arch",
     "version": "1.0.6",
     "license": "MIT",
@@ -3118,6 +3790,12 @@
     "version": "11.0.0",
     "license": "MIT",
     "repository": "https://github.com/sindresorhus/read-package-up"
+  },
+  {
+    "name": "read-pkg",
+    "version": "9.0.1",
+    "license": "MIT",
+    "repository": "https://github.com/sindresorhus/read-pkg"
   },
   {
     "name": "readable-stream",
@@ -3150,16 +3828,16 @@
     "repository": "https://github.com/jonschlinkert/repeat-string"
   },
   {
-    "name": "require-from-string",
-    "version": "2.0.2",
-    "license": "MIT",
-    "repository": "https://github.com/floatdrop/require-from-string"
-  },
-  {
     "name": "resedit",
     "version": "2.0.3",
     "license": "MIT",
     "repository": "https://github.com/jet2jet/resedit-js"
+  },
+  {
+    "name": "resolve",
+    "version": "2.0.0-next.7",
+    "license": "MIT",
+    "repository": "https://github.com/browserify/resolve"
   },
   {
     "name": "resolve-pkg-maps",
@@ -3180,8 +3858,14 @@
     "repository": "https://github.com/tim-kos/node-retry"
   },
   {
+    "name": "rimraf",
+    "version": "2.6.3",
+    "license": "ISC",
+    "repository": "https://github.com/isaacs/rimraf"
+  },
+  {
     "name": "rolldown",
-    "version": "1.3.4",
+    "version": "1.5.1",
     "license": "MIT",
     "repository": "https://github.com/rolldown/rolldown"
   },
@@ -3229,7 +3913,7 @@
   },
   {
     "name": "semver",
-    "version": "7.8.1",
+    "version": "7.8.6",
     "license": "ISC",
     "repository": "https://github.com/npm/node-semver"
   },
@@ -3288,12 +3972,6 @@
     "repository": "https://github.com/ljharb/side-channel-weakmap"
   },
   {
-    "name": "siginfo",
-    "version": "2.0.0",
-    "license": "ISC",
-    "repository": "https://github.com/emilbayes/siginfo"
-  },
-  {
     "name": "signal-exit",
     "version": "3.0.7",
     "license": "ISC",
@@ -3325,9 +4003,15 @@
   },
   {
     "name": "socks",
-    "version": "2.8.9",
+    "version": "2.8.11",
     "license": "MIT",
     "repository": "https://github.com/JoshGlazebrook/socks"
+  },
+  {
+    "name": "socks-proxy-agent",
+    "version": "8.0.5",
+    "license": "MIT",
+    "repository": "https://github.com/TooTallNate/proxy-agents"
   },
   {
     "name": "source-map",
@@ -3361,13 +4045,13 @@
   },
   {
     "name": "spdx-expression-parse",
-    "version": "3.0.1",
+    "version": "4.0.0",
     "license": "MIT",
     "repository": "https://github.com/jslicense/spdx-expression-parse.js"
   },
   {
     "name": "spdx-license-ids",
-    "version": "3.0.23",
+    "version": "3.0.24",
     "license": "CC0-1.0",
     "repository": "https://github.com/jslicense/spdx-license-ids"
   },
@@ -3379,9 +4063,15 @@
   },
   {
     "name": "spdx-satisfies",
-    "version": "6.0.0",
+    "version": "6.0.1",
     "license": "MIT",
     "repository": "https://github.com/kemitchell/spdx-satisfies.js"
+  },
+  {
+    "name": "ssri",
+    "version": "13.0.1",
+    "license": "ISC",
+    "repository": "https://github.com/npm/ssri"
   },
   {
     "name": "stable-hash-x",
@@ -3396,14 +4086,8 @@
     "repository": "https://github.com/tapjs/stack-utils"
   },
   {
-    "name": "stackback",
-    "version": "0.0.2",
-    "license": "MIT",
-    "repository": "https://github.com/shtylman/node-stackback"
-  },
-  {
     "name": "std-env",
-    "version": "4.1.0",
+    "version": "4.3.0",
     "license": "MIT",
     "repository": "https://github.com/unjs/std-env"
   },
@@ -3427,7 +4111,7 @@
   },
   {
     "name": "string_decoder",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "license": "MIT",
     "repository": "https://github.com/nodejs/string_decoder"
   },
@@ -3474,6 +4158,12 @@
     "repository": "https://github.com/sindresorhus/strip-indent"
   },
   {
+    "name": "style-mod",
+    "version": "4.1.5",
+    "license": "MIT",
+    "repository": "git+https://code.haverbeke.berlin/marijn/style-mod"
+  },
+  {
     "name": "sumchecker",
     "version": "3.0.1",
     "license": "Apache-2.0",
@@ -3492,32 +4182,32 @@
     "repository": "https://github.com/inspect-js/node-supports-preserve-symlinks-flag"
   },
   {
-    "name": "symbol-tree",
-    "version": "3.2.4",
-    "license": "MIT",
-    "repository": "https://github.com/jsdom/js-symbol-tree"
-  },
-  {
     "name": "tagged-tag",
     "version": "1.0.0",
     "license": "MIT",
     "repository": "https://github.com/sindresorhus/tagged-tag"
   },
   {
+    "name": "tailwind-merge",
+    "version": "3.7.3",
+    "license": "MIT",
+    "repository": "https://github.com/dcastil/tailwind-merge"
+  },
+  {
     "name": "tailwindcss",
-    "version": "4.3.3",
+    "version": "4.3.5",
     "license": "MIT",
     "repository": "https://github.com/tailwindlabs/tailwindcss"
   },
   {
     "name": "tapable",
-    "version": "2.3.3",
+    "version": "2.3.6",
     "license": "MIT",
     "repository": "https://github.com/webpack/tapable"
   },
   {
     "name": "tar",
-    "version": "7.5.21",
+    "version": "7.5.24",
     "license": "BlueOak-1.0.0",
     "repository": "https://github.com/isaacs/node-tar"
   },
@@ -3547,13 +4237,13 @@
   },
   {
     "name": "tinybench",
-    "version": "2.9.0",
+    "version": "6.2.5",
     "license": "MIT",
     "repository": "https://github.com/tinylibs/tinybench"
   },
   {
     "name": "tinyexec",
-    "version": "1.2.4",
+    "version": "1.5.1",
     "license": "MIT",
     "repository": "https://github.com/tinylibs/tinyexec"
   },
@@ -3564,20 +4254,14 @@
     "repository": "https://github.com/SuperchupuDev/tinyglobby"
   },
   {
-    "name": "tinyrainbow",
-    "version": "3.2.0",
-    "license": "MIT",
-    "repository": "https://github.com/tinylibs/tinyrainbow"
-  },
-  {
     "name": "tldts",
-    "version": "7.4.0",
+    "version": "7.6.9",
     "license": "MIT",
     "repository": "https://github.com/remusao/tldts"
   },
   {
     "name": "tldts-core",
-    "version": "7.4.1",
+    "version": "7.6.9",
     "license": "MIT",
     "repository": "https://github.com/remusao/tldts"
   },
@@ -3607,9 +4291,15 @@
   },
   {
     "name": "tough-cookie",
-    "version": "6.0.1",
+    "version": "6.1.1",
     "license": "BSD-3-Clause",
     "repository": "https://github.com/salesforce/tough-cookie"
+  },
+  {
+    "name": "tr46",
+    "version": "7.0.0",
+    "license": "MIT",
+    "repository": "https://github.com/jsdom/tr46"
   },
   {
     "name": "treeify",
@@ -3631,7 +4321,7 @@
   },
   {
     "name": "tslib",
-    "version": "2.8.1",
+    "version": "2.9.1",
     "license": "0BSD",
     "repository": "https://github.com/Microsoft/tslib"
   },
@@ -3640,6 +4330,12 @@
     "version": "4.1.0",
     "license": "MIT",
     "repository": "https://github.com/theupdateframework/tuf-js"
+  },
+  {
+    "name": "tw-animate-css",
+    "version": "1.5.0",
+    "license": "MIT",
+    "repository": "https://github.com/Wombosvideo/tw-animate-css"
   },
   {
     "name": "type-check",
@@ -3673,7 +4369,7 @@
   },
   {
     "name": "typed-array-byte-offset",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "license": "MIT",
     "repository": "https://github.com/inspect-js/typed-array-byte-offset"
   },
@@ -3685,13 +4381,13 @@
   },
   {
     "name": "typescript",
-    "version": "5.9.3",
+    "version": "6.0.3",
     "license": "Apache-2.0",
     "repository": "https://github.com/microsoft/TypeScript"
   },
   {
     "name": "typescript-eslint",
-    "version": "8.74.0",
+    "version": "8.76.0",
     "license": "MIT",
     "repository": "https://github.com/typescript-eslint/typescript-eslint"
   },
@@ -3709,7 +4405,7 @@
   },
   {
     "name": "undici",
-    "version": "7.30.2",
+    "version": "7.30.5",
     "license": "MIT",
     "repository": "https://github.com/nodejs/undici"
   },
@@ -3739,7 +4435,7 @@
   },
   {
     "name": "unrs-resolver",
-    "version": "1.12.2",
+    "version": "1.13.0",
     "license": "MIT",
     "repository": "https://github.com/unrs/unrs-resolver"
   },
@@ -3750,10 +4446,22 @@
     "repository": "https://github.com/garycourt/uri-js"
   },
   {
-    "name": "use-sync-external-store",
-    "version": "1.6.0",
+    "name": "use-callback-ref",
+    "version": "1.3.3",
     "license": "MIT",
-    "repository": "https://github.com/facebook/react"
+    "repository": "https://github.com/theKashey/use-callback-ref"
+  },
+  {
+    "name": "use-sidecar",
+    "version": "1.1.3",
+    "license": "MIT",
+    "repository": "https://github.com/theKashey/use-sidecar"
+  },
+  {
+    "name": "use-sync-external-store",
+    "version": "1.7.0",
+    "license": "MIT",
+    "repository": "https://github.com/react/react"
   },
   {
     "name": "util-deprecate",
@@ -3775,19 +4483,25 @@
   },
   {
     "name": "vite",
-    "version": "8.4.0",
+    "version": "8.4.4",
     "license": "MIT",
     "repository": "https://github.com/vitejs/vite"
   },
   {
     "name": "vitest",
-    "version": "4.1.12",
+    "version": "5.1.2",
     "license": "MIT",
     "repository": "https://github.com/vitest-dev/vitest"
   },
   {
+    "name": "w3c-keyname",
+    "version": "2.2.8",
+    "license": "MIT",
+    "repository": "https://github.com/marijnh/w3c-keyname"
+  },
+  {
     "name": "w3c-xmlserializer",
-    "version": "5.0.0",
+    "version": "6.0.0",
     "license": "MIT",
     "repository": "https://github.com/jsdom/w3c-xmlserializer"
   },
@@ -3798,16 +4512,28 @@
     "repository": "https://github.com/isaacs/walk-up-path"
   },
   {
+    "name": "webidl-conversions",
+    "version": "8.0.1",
+    "license": "BSD-2-Clause",
+    "repository": "https://github.com/jsdom/webidl-conversions"
+  },
+  {
     "name": "whatwg-mimetype",
     "version": "5.0.0",
     "license": "MIT",
     "repository": "https://github.com/jsdom/whatwg-mimetype"
   },
   {
+    "name": "whatwg-url",
+    "version": "17.3.2",
+    "license": "MIT",
+    "repository": "https://github.com/jsdom/whatwg-url"
+  },
+  {
     "name": "which",
-    "version": "2.0.2",
+    "version": "6.0.1",
     "license": "ISC",
-    "repository": "https://github.com/isaacs/node-which"
+    "repository": "https://github.com/npm/node-which"
   },
   {
     "name": "which-boxed-primitive",
@@ -3829,13 +4555,13 @@
   },
   {
     "name": "which-typed-array",
-    "version": "1.1.22",
+    "version": "1.1.24",
     "license": "MIT",
     "repository": "https://github.com/inspect-js/which-typed-array"
   },
   {
     "name": "why-is-node-running",
-    "version": "2.3.0",
+    "version": "3.2.1",
     "license": "MIT",
     "repository": "https://github.com/mafintosh/why-is-node-running"
   },
@@ -3877,7 +4603,7 @@
   },
   {
     "name": "ws",
-    "version": "8.23.1",
+    "version": "8.23.3",
     "license": "MIT",
     "repository": "https://github.com/websockets/ws"
   },
@@ -3913,19 +4639,19 @@
   },
   {
     "name": "yallist",
-    "version": "4.0.0",
-    "license": "ISC",
+    "version": "5.0.0",
+    "license": "BlueOak-1.0.0",
     "repository": "https://github.com/isaacs/yallist"
   },
   {
     "name": "yargs",
-    "version": "18.2.0",
+    "version": "18.2.1",
     "license": "MIT",
     "repository": "https://github.com/yargs/yargs"
   },
   {
     "name": "yargs-parser",
-    "version": "22.0.0",
+    "version": "22.0.1",
     "license": "ISC",
     "repository": "https://github.com/yargs/yargs-parser"
   },
