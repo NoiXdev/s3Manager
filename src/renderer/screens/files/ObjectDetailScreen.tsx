@@ -12,7 +12,7 @@ import { useSettings } from '../../hooks/useSettings';
 import { notify } from '../../lib/notify';
 import { errorCode } from '../../lib/result';
 import { useTasks } from '../../tasks/TasksProvider';
-import { ObjectDetailView, type DetailTab } from '../../views/files/ObjectDetailView';
+import { ObjectDetailView, type DetailStatus, type DetailTab, type TabState } from '../../views/files/ObjectDetailView';
 import type { GrantVM, MetadataVM, RetentionVM, VersionVM } from '../../views/types';
 import {
   fromGrantVMs,
@@ -42,6 +42,12 @@ const NO_RETENTION: RetentionVM = { mode: null, until: null, legalHold: null };
 /** Heads that mean the object is gone (deleted or moved elsewhere while the panel was open). */
 const GONE = new Set(['NotFound', 'NoSuchKey']);
 
+/** Data wins over a later failed refetch: it was read, and is still what the forms edit. */
+function stateOf(query: { data: unknown; isError: boolean; error: unknown }): TabState {
+  if (query.data !== undefined) return { state: 'ready' };
+  return query.isError ? { state: 'error', message: (query.error as Error).message } : { state: 'loading' };
+}
+
 export function ObjectDetailScreen({ accountId, bucket, objectKey, tab, onTabChange, onClose }: ObjectDetailScreenProps) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -70,6 +76,13 @@ export function ObjectDetailScreen({ accountId, bucket, objectKey, tab, onTabCha
     () => (retention.data || legalHold.data ? toRetentionVM(retention.data, legalHold.data) : NO_RETENTION),
     [retention.data, legalHold.data],
   );
+
+  const status: DetailStatus = {
+    versions: stateOf(versionsQuery),
+    permissions: stateOf(acl),
+    metadata: stateOf(editable),
+    retention: stateOf(retention),
+  };
 
   /** Runs one change: the success toast after it went through, the failure as an error toast. */
   const run = async (change: () => Promise<unknown>, done: string, failed = t('files.detail.actionFailed')) => {
@@ -127,6 +140,7 @@ export function ObjectDetailScreen({ accountId, bucket, objectKey, tab, onTabCha
       metadata={metadata}
       retention={retentionVM}
       objectLockEnabled={lock.query.data?.enabled ?? false}
+      status={status}
       on={{
         download: () => tasks.download({ accountId, bucket, key: objectKey }),
         copyUrl: () => void copyUrl(),

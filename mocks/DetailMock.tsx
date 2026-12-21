@@ -1,7 +1,14 @@
 import { useState } from 'react';
-import { ObjectDetailView, type DetailTab } from '../src/renderer/views/files/ObjectDetailView';
+import { ObjectDetailView, type DetailStatus, type DetailTab } from '../src/renderer/views/files/ObjectDetailView';
 import type { BucketVM, EntryVM, GrantVM, MetadataVM, RetentionVM } from '../src/renderer/views/types';
 import { grantsOf, metadataOf, objectDetail, retentionOf, versionsOf } from './fixtures';
+
+const READY: DetailStatus = {
+  versions: { state: 'ready' },
+  permissions: { state: 'ready' },
+  metadata: { state: 'ready' },
+  retention: { state: 'ready' },
+};
 
 /**
  * One object's detail with fixture data and local state, so the tabs can be clicked through. Saves
@@ -25,6 +32,7 @@ export function DetailMock({ entry, bucket, onClose }: { entry: EntryVM; bucket:
       metadata={metadata}
       retention={retention}
       objectLockEnabled={bucket?.objectLock ?? false}
+      status={READY}
       on={{
         download: () => console.info('[mock] download', entry.key),
         copyUrl: () => console.info('[mock] copy url', entry.key),

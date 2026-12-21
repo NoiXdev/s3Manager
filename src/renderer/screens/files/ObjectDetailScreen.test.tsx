@@ -367,6 +367,55 @@ describe('ObjectDetailScreen', () => {
     });
   });
 
+  describe('data that is not read', () => {
+    const never = () => new Promise(() => {});
+    const denied = { ok: false, error: { code: 'AccessDenied', message: 'nope' } };
+
+    it('offers no metadata form while the metadata loads', async () => {
+      s3.getEditableMetadata.mockImplementation(never);
+      renderScreen({ initial: 'metadata' });
+      await loaded();
+      expect(within(panel('metadata')).getByText('Loading…')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Save metadata' })).toBeNull();
+    });
+
+    it('shows the metadata error and can save nothing', async () => {
+      s3.getEditableMetadata.mockResolvedValue(denied);
+      renderScreen({ initial: 'metadata' });
+      await loaded();
+      expect(await within(panel('metadata')).findByText(/AccessDenied: nope/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Save metadata' })).toBeNull();
+      expect(s3.updateObjectMetadata).not.toHaveBeenCalled();
+    });
+
+    it('shows the ACL error and offers no grant save', async () => {
+      s3.getObjectAcl.mockResolvedValue(denied);
+      renderScreen({ initial: 'permissions' });
+      await loaded();
+      expect(await within(panel('permissions')).findByText(/AccessDenied: nope/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Save permissions' })).toBeNull();
+      expect(s3.putObjectAcl).not.toHaveBeenCalled();
+    });
+
+    it('shows the versions error, not the empty state', async () => {
+      s3.listObjectVersions.mockResolvedValue(denied);
+      renderScreen({ initial: 'versions' });
+      await loaded();
+      expect(await within(panel('versions')).findByText(/AccessDenied: nope/)).toBeInTheDocument();
+      expect(within(panel('versions')).queryByText(/no versions found/i)).toBeNull();
+    });
+
+    it('shows the retention error and no Apply picker', async () => {
+      s3.getObjectLockConfig.mockResolvedValue(ok({ enabled: true, defaultRetention: null }));
+      s3.getObjectRetention.mockResolvedValue(denied);
+      renderScreen({ initial: 'retention' });
+      await loaded();
+      expect(await within(panel('retention')).findByText(/AccessDenied: nope/)).toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: 'Retain until' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
+    });
+  });
+
   describe('retention', () => {
     it('is inert with a note while object lock is off', async () => {
       renderScreen({ initial: 'retention' });

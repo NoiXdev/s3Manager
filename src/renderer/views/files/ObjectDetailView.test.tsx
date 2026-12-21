@@ -4,7 +4,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrixProviders } from '../../brix/BrixProviders';
 import type { GrantVM, MetadataVM, ObjectVM, RetentionVM, VersionVM } from '../types';
-import { ObjectDetailView, type ObjectDetailProps, type DetailTab } from './ObjectDetailView';
+import { ObjectDetailView, type ObjectDetailProps, type DetailStatus, type DetailTab } from './ObjectDetailView';
 
 // Radix primitives call these; jsdom lacks them.
 if (typeof globalThis.ResizeObserver === 'undefined') {
@@ -54,6 +54,13 @@ const METADATA: MetadataVM = {
 
 const RETENTION: RetentionVM = { mode: null, until: null, legalHold: false };
 
+const READY: DetailStatus = {
+  versions: { state: 'ready' },
+  permissions: { state: 'ready' },
+  metadata: { state: 'ready' },
+  retention: { state: 'ready' },
+};
+
 type Data = Omit<ObjectDetailProps, 'tab' | 'onTabChange'>;
 
 function baseData(overrides: Partial<Data> = {}): Data {
@@ -64,6 +71,7 @@ function baseData(overrides: Partial<Data> = {}): Data {
     metadata: METADATA,
     retention: RETENTION,
     objectLockEnabled: true,
+    status: READY,
     on: {
       download: vi.fn(),
       copyUrl: vi.fn(),
@@ -127,6 +135,47 @@ describe('ObjectDetailView', () => {
     const list = screen.getByRole('tablist');
     expect(list.className).toContain('flex-wrap');
     expect(list.className).not.toContain('overflow-x-auto');
+  });
+
+  describe('tabs whose data is not read', () => {
+    const only = (tab: keyof DetailStatus, state: DetailStatus[typeof tab]): DetailStatus => ({ ...READY, [tab]: state });
+
+    it('shows a loading line and no form or actions while loading', () => {
+      renderDetail({ status: { versions: { state: 'loading' }, permissions: { state: 'loading' }, metadata: { state: 'loading' }, retention: { state: 'loading' } } }, 'metadata');
+      for (const name of ['versions', 'permissions', 'metadata', 'retention']) {
+        expect(within(panel(name)).getByText('Loading…')).toBeInTheDocument();
+      }
+      expect(screen.queryByRole('button', { name: 'Save metadata' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Save permissions' })).toBeNull();
+      expect(screen.queryByRole('textbox', { name: 'Content-Type' })).toBeNull();
+      expect(screen.queryByRole('table')).toBeNull();
+      expect(screen.queryByRole('radio')).toBeNull();
+    });
+
+    it.each([
+      ['metadata', 'Save metadata'],
+      ['permissions', 'Save permissions'],
+    ] as const)('shows the %s error instead of the form', (tab, save) => {
+      renderDetail({ status: only(tab, { state: 'error', message: 'AccessDenied: nope' }) }, tab);
+      expect(within(panel(tab)).getByText('AccessDenied: nope')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: save })).toBeNull();
+    });
+
+    it('shows the versions error, not the empty state', () => {
+      renderDetail({ versions: [], status: only('versions', { state: 'error', message: 'AccessDenied: nope' }) }, 'versions');
+      expect(within(panel('versions')).getByText('AccessDenied: nope')).toBeInTheDocument();
+      expect(within(panel('versions')).queryByText(/no versions found/i)).toBeNull();
+    });
+
+    it('shows the retention error and no picker, but the inert note when object lock is off', () => {
+      const failed = only('retention', { state: 'error', message: 'AccessDenied: nope' });
+      const { unmount } = renderDetail({ status: failed }, 'retention');
+      expect(within(panel('retention')).getByText('AccessDenied: nope')).toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: 'Retain until' })).toBeNull();
+      unmount();
+      renderDetail({ status: failed, objectLockEnabled: false }, 'retention');
+      expect(within(panel('retention')).getByText(/object lock is not enabled/i)).toBeInTheDocument();
+    });
   });
 
   it('reports a tab change to the parent', async () => {

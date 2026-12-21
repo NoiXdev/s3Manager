@@ -6,7 +6,12 @@ import { DetailsTab } from './detail/DetailsTab';
 import { MetadataTab } from './detail/MetadataTab';
 import { PermissionsTab } from './detail/PermissionsTab';
 import { RetentionTab } from './detail/RetentionTab';
+import { TabGate } from './detail/TabGate';
 import { VersionsTab } from './detail/VersionsTab';
+
+/** Whether a tab's data has been read; only `ready` tabs offer their form or actions. */
+export type TabState = { state: 'loading' } | { state: 'ready' } | { state: 'error'; message?: string };
+export type DetailStatus = Record<'versions' | 'permissions' | 'metadata' | 'retention', TabState>;
 
 export type DetailTab = 'details' | 'versions' | 'permissions' | 'metadata' | 'retention';
 
@@ -19,6 +24,8 @@ export interface ObjectDetailProps {
   metadata: MetadataVM;
   retention: RetentionVM;
   objectLockEnabled: boolean;
+  /** Per tab: a tab that is loading or failed shows that instead of its form, so nothing is saved over unread data. */
+  status: DetailStatus;
   on: {
     download(): void;
     copyUrl(): void;
@@ -56,6 +63,7 @@ function DetailBody({
   metadata,
   retention,
   objectLockEnabled,
+  status,
   on,
 }: ObjectDetailProps) {
   const { t } = useTranslation();
@@ -95,17 +103,30 @@ function DetailBody({
         panels={{
           details: <DetailsTab object={object} onTogglePublic={on.togglePublic} />,
           versions: (
-            <VersionsTab name={object.name} versions={versions} onRestore={on.restoreVersion} onDownload={on.downloadVersion} onDelete={on.deleteVersion} />
+            <TabGate status={status.versions}>
+              <VersionsTab name={object.name} versions={versions} onRestore={on.restoreVersion} onDownload={on.downloadVersion} onDelete={on.deleteVersion} />
+            </TabGate>
           ),
-          permissions: <PermissionsTab grants={grants} onSave={on.saveGrants} />,
-          metadata: <MetadataTab metadata={metadata} onSave={on.saveMetadata} />,
+          permissions: (
+            <TabGate status={status.permissions}>
+              <PermissionsTab grants={grants} onSave={on.saveGrants} />
+            </TabGate>
+          ),
+          metadata: (
+            <TabGate status={status.metadata}>
+              <MetadataTab metadata={metadata} onSave={on.saveMetadata} />
+            </TabGate>
+          ),
+          // With Object Lock off the tab is the inert note, whatever was read.
           retention: (
-            <RetentionTab
-              retention={retention}
-              objectLockEnabled={objectLockEnabled}
-              onApply={on.applyRetention}
-              onToggleLegalHold={on.toggleLegalHold}
-            />
+            <TabGate status={objectLockEnabled ? status.retention : { state: 'ready' }}>
+              <RetentionTab
+                retention={retention}
+                objectLockEnabled={objectLockEnabled}
+                onApply={on.applyRetention}
+                onToggleLegalHold={on.toggleLegalHold}
+              />
+            </TabGate>
           ),
         }}
       />
