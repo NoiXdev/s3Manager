@@ -235,6 +235,36 @@
       "heading": "Uploads",
       "clearFinished": "Voltooide wissen",
       "error": "fout"
+    },
+    "upload": "Bestanden uploaden",
+    "uploadFolder": "Map uploaden",
+    "refresh": "Vernieuwen",
+    "bucketSettings": "Bucketinstellingen",
+    "download": "Downloaden",
+    "move": "Verplaatsen…",
+    "open": "Openen",
+    "tableLabel": "Inhoud van {{location}}",
+    "selectionActions": "Acties voor selectie",
+    "folderEmptyHint": "Sleep hier bestanden naartoe of upload ze.",
+    "detailLabel": "Details",
+    "detail": {
+      "tabsLabel": "Objectsecties",
+      "tabDetails": "Details",
+      "tabVersions": "Versies",
+      "tabPermissions": "Rechten",
+      "tabMetadata": "Metadata",
+      "tabRetention": "Bewaring",
+      "publicAccess": "Openbare toegang",
+      "public": "Openbaar",
+      "private": "Privé",
+      "retentionDisabled": "Object Lock is niet ingeschakeld op deze bucket, dus bewaring en legal hold zijn niet beschikbaar.",
+      "columnVersion": "Versie",
+      "columnGrantee": "Begunstigde",
+      "columnPermission": "Recht",
+      "retentionCurrent": "Huidige bewaring",
+      "legalHold": "Legal hold",
+      "retainUntil": "Bewaren tot",
+      "removeGrant": "Toekenning verwijderen"
     }
   },
   "cors": {
@@ -257,12 +287,22 @@
       "allowedOrigins": "Toegestane origins",
       "allowedHeaders": "Toegestane headers",
       "exposeHeaders": "Headers blootstellen",
-      "maxAge": "Maximale leeftijd (seconden)"
+      "maxAge": "Maximale leeftijd (seconden)",
+      "allowedMethods": "Toegestane methoden"
     },
     "list": {
       "add": "Toevoegen",
       "addToAria": "Toevoegen aan {{label}}",
       "removeAria": "{{value}} verwijderen"
+    },
+    "empty": "Geen CORS-regels. Voeg een regel toe om browsers toegang tot deze bucket vanaf andere origins toe te staan.",
+    "jsonError": {
+      "invalidJson": "Ongeldige JSON: {{detail}}",
+      "notArray": "De CORS-configuratie moet een JSON-array van regels zijn.",
+      "ruleObject": "Regel {{rule}}: elke regel moet een object zijn.",
+      "ruleField": "Regel {{rule}}: {{field}} moet {{expected}} zijn.",
+      "stringArray": "een array van strings",
+      "number": "een getal"
     }
   },
   "objectLock": {
@@ -416,5 +456,17 @@
   },
   "updates": {
     "available": "Update beschikbaar: {{version}}"
+  },
+  "shell": {
+    "mainNav": "Hoofdnavigatie",
+    "account": "Account",
+    "buckets": "Buckets",
+    "tasks": "Overdrachten",
+    "bucketSettings": "Bucketinstellingen"
+  },
+  "bucketSettings": {
+    "title": "Instellingen van {{bucket}}",
+    "back": "Terug naar bestanden",
+    "tabsLabel": "Secties van bucketinstellingen"
   }
 }

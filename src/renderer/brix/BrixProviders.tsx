@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { ToastHost, UiLabelsProvider, UiLanguageProvider } from '@noix-dev/brix-react';
+import { SUPPORTED_LOCALES } from '../i18n';
 import { brixLabels, type BrixLanguage } from './labels';
 
 function toBrixLanguage(language: string): BrixLanguage {
   const base = language.toLowerCase().split('-')[0];
-  return base === 'de' || base === 'fr' ? base : 'en';
+  return (SUPPORTED_LOCALES as readonly string[]).includes(base) ? (base as BrixLanguage) : 'en';
 }
 
 export function BrixProviders({ language, children }: { language: string; children: ReactNode }) {

@@ -237,6 +237,36 @@
       "heading": "Încărcări",
       "clearFinished": "Șterge cele finalizate",
       "error": "eroare"
+    },
+    "upload": "Încarcă fișiere",
+    "uploadFolder": "Încarcă folder",
+    "refresh": "Reîmprospătează",
+    "bucketSettings": "Setări bucket",
+    "download": "Descarcă",
+    "move": "Mută…",
+    "open": "Deschide",
+    "tableLabel": "Conținutul din {{location}}",
+    "selectionActions": "Acțiuni pentru selecție",
+    "folderEmptyHint": "Trage fișierele aici sau încarcă-le.",
+    "detailLabel": "Detalii",
+    "detail": {
+      "tabsLabel": "Secțiunile obiectului",
+      "tabDetails": "Detalii",
+      "tabVersions": "Versiuni",
+      "tabPermissions": "Permisiuni",
+      "tabMetadata": "Metadate",
+      "tabRetention": "Retenție",
+      "publicAccess": "Acces public",
+      "public": "Public",
+      "private": "Privat",
+      "retentionDisabled": "Object Lock nu este activat pe acest bucket, deci retenția și legal hold nu sunt disponibile.",
+      "columnVersion": "Versiune",
+      "columnGrantee": "Beneficiar",
+      "columnPermission": "Permisiune",
+      "retentionCurrent": "Retenția curentă",
+      "legalHold": "Legal hold",
+      "retainUntil": "Reține până la",
+      "removeGrant": "Elimină acordarea"
     }
   },
   "cors": {
@@ -259,12 +289,22 @@
       "allowedOrigins": "Origini permise",
       "allowedHeaders": "Anteturi permise",
       "exposeHeaders": "Anteturi expuse",
-      "maxAge": "Vârstă maximă (secunde)"
+      "maxAge": "Vârstă maximă (secunde)",
+      "allowedMethods": "Metode permise"
     },
     "list": {
       "add": "Adaugă",
       "addToAria": "Adaugă la {{label}}",
       "removeAria": "Elimină {{value}}"
+    },
+    "empty": "Nicio regulă CORS. Adaugă una pentru a permite browserelor să acceseze acest bucket din alte origini.",
+    "jsonError": {
+      "invalidJson": "JSON nevalid: {{detail}}",
+      "notArray": "Configurarea CORS trebuie să fie o matrice JSON de reguli.",
+      "ruleObject": "Regula {{rule}}: fiecare regulă trebuie să fie un obiect.",
+      "ruleField": "Regula {{rule}}: {{field}} trebuie să fie {{expected}}.",
+      "stringArray": "o matrice de șiruri",
+      "number": "un număr"
     }
   },
   "objectLock": {
@@ -419,5 +459,17 @@
   },
   "updates": {
     "available": "Actualizare disponibilă: {{version}}"
+  },
+  "shell": {
+    "mainNav": "Navigare principală",
+    "account": "Cont",
+    "buckets": "Bucketuri",
+    "tasks": "Transferuri",
+    "bucketSettings": "Setări bucket"
+  },
+  "bucketSettings": {
+    "title": "Setările pentru {{bucket}}",
+    "back": "Înapoi la fișiere",
+    "tabsLabel": "Secțiunile setărilor bucketului"
   }
 }

@@ -239,6 +239,36 @@
       "heading": "Przesyłanie",
       "clearFinished": "Wyczyść zakończone",
       "error": "błąd"
+    },
+    "upload": "Prześlij pliki",
+    "uploadFolder": "Prześlij folder",
+    "refresh": "Odśwież",
+    "bucketSettings": "Ustawienia bucketu",
+    "download": "Pobierz",
+    "move": "Przenieś…",
+    "open": "Otwórz",
+    "tableLabel": "Zawartość {{location}}",
+    "selectionActions": "Akcje dla zaznaczenia",
+    "folderEmptyHint": "Upuść tutaj pliki lub je prześlij.",
+    "detailLabel": "Szczegóły",
+    "detail": {
+      "tabsLabel": "Sekcje obiektu",
+      "tabDetails": "Szczegóły",
+      "tabVersions": "Wersje",
+      "tabPermissions": "Uprawnienia",
+      "tabMetadata": "Metadane",
+      "tabRetention": "Retencja",
+      "publicAccess": "Dostęp publiczny",
+      "public": "Publiczny",
+      "private": "Prywatny",
+      "retentionDisabled": "Object Lock nie jest włączony na tym buckecie, więc retencja i legal hold są niedostępne.",
+      "columnVersion": "Wersja",
+      "columnGrantee": "Odbiorca",
+      "columnPermission": "Uprawnienie",
+      "retentionCurrent": "Bieżąca retencja",
+      "legalHold": "Legal hold",
+      "retainUntil": "Zachowaj do",
+      "removeGrant": "Usuń uprawnienie"
     }
   },
   "cors": {
@@ -261,12 +291,22 @@
       "allowedOrigins": "Dozwolone źródła",
       "allowedHeaders": "Dozwolone nagłówki",
       "exposeHeaders": "Ujawnione nagłówki",
-      "maxAge": "Maksymalny wiek (sekundy)"
+      "maxAge": "Maksymalny wiek (sekundy)",
+      "allowedMethods": "Dozwolone metody"
     },
     "list": {
       "add": "Dodaj",
       "addToAria": "Dodaj do {{label}}",
       "removeAria": "Usuń {{value}}"
+    },
+    "empty": "Brak reguł CORS. Dodaj regułę, aby zezwolić przeglądarkom na dostęp do tego bucketu z innych źródeł.",
+    "jsonError": {
+      "invalidJson": "Nieprawidłowy JSON: {{detail}}",
+      "notArray": "Konfiguracja CORS musi być tablicą reguł w formacie JSON.",
+      "ruleObject": "Reguła {{rule}}: każda reguła musi być obiektem.",
+      "ruleField": "Reguła {{rule}}: {{field}} musi być {{expected}}.",
+      "stringArray": "tablicą ciągów znaków",
+      "number": "liczbą"
     }
   },
   "objectLock": {
@@ -422,5 +462,17 @@
   },
   "updates": {
     "available": "Dostępna aktualizacja: {{version}}"
+  },
+  "shell": {
+    "mainNav": "Nawigacja główna",
+    "account": "Konto",
+    "buckets": "Buckety",
+    "tasks": "Transfery",
+    "bucketSettings": "Ustawienia bucketu"
+  },
+  "bucketSettings": {
+    "title": "Ustawienia {{bucket}}",
+    "back": "Wróć do plików",
+    "tabsLabel": "Sekcje ustawień bucketu"
   }
 }

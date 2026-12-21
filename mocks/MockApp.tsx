@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import type { TreeNavRow } from '@noix-dev/brix-react';
-import i18n from '../src/renderer/i18n';
+import i18n, { SUPPORTED_LOCALES } from '../src/renderer/i18n';
 import { applyMode, type AppearanceMode } from '../src/renderer/appearance';
 import { BrixProviders } from '../src/renderer/brix/BrixProviders';
 import { AppShellView } from '../src/renderer/views/shell/AppShellView';
@@ -30,7 +30,7 @@ const SECTION_VIEWS: Record<Section, ComponentType<SectionProps>> = {
 };
 
 const SECTIONS = Object.keys(SECTION_VIEWS) as Section[];
-const LANGUAGES = ['en', 'de', 'fr'] as const;
+const LANGUAGES = SUPPORTED_LOCALES;
 const MODES: AppearanceMode[] = ['system', 'light', 'dark'];
 const MOCK_STATES: MockState[] = ['ready', 'empty', 'loading', 'error'];
 

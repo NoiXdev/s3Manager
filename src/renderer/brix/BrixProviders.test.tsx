@@ -25,6 +25,8 @@ import deCodeEditor from '@noix-dev/brix-core/catalogues/de/code-editor.json';
 import frTagInput from '@noix-dev/brix-core/catalogues/fr/tag-input.json';
 import frChip from '@noix-dev/brix-core/catalogues/fr/chip.json';
 import deCallout from '@noix-dev/brix-core/catalogues/de/callout.json';
+import plConfirmDialog from '@noix-dev/brix-core/catalogues/pl/confirm-dialog.json';
+import plNav from '@noix-dev/brix-core/catalogues/pl/nav.json';
 import { BrixProviders } from './BrixProviders';
 import { brixLabels } from './labels';
 
@@ -51,6 +53,11 @@ describe('BrixProviders', () => {
   it('keeps English defaults for "en"', () => {
     renderDialog('en');
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+  });
+
+  it('shows Polish labels for language "pl"', () => {
+    renderDialog('pl');
+    expect(screen.getByRole('button', { name: plConfirmDialog.cancel })).toBeInTheDocument();
   });
 
   it('maps regional tags such as "fr-CH" to the base language', () => {
@@ -90,5 +97,12 @@ describe('brixLabels', () => {
   it('includes the bucket settings families (code-editor, tag-input + chip, callout)', () => {
     expect(brixLabels('de')).toMatchObject({ ...deCodeEditor, ...deCallout });
     expect(brixLabels('fr')).toMatchObject({ ...frTagInput, ...frChip });
+  });
+  it('returns the Polish slices for pl', () => {
+    expect(brixLabels('pl')).toMatchObject({ ...plConfirmDialog, ...plNav });
+  });
+  it('falls back to English (empty slice) for nl and ro, which have no Brix catalogues yet', () => {
+    expect(brixLabels('nl')).toEqual({});
+    expect(brixLabels('ro')).toEqual({});
   });
 });

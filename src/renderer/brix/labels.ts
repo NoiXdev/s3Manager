@@ -1,4 +1,5 @@
 import type { UiLabels } from '@noix-dev/brix-core';
+import type { SupportedLocale } from '../i18n';
 import deDialog from '@noix-dev/brix-core/catalogues/de/dialog.json';
 import deConfirmDialog from '@noix-dev/brix-core/catalogues/de/confirm-dialog.json';
 import deDataTable from '@noix-dev/brix-core/catalogues/de/data-table.json';
@@ -57,6 +58,35 @@ import frCodeEditor from '@noix-dev/brix-core/catalogues/fr/code-editor.json';
 import frTagInput from '@noix-dev/brix-core/catalogues/fr/tag-input.json';
 import frChip from '@noix-dev/brix-core/catalogues/fr/chip.json';
 import frCallout from '@noix-dev/brix-core/catalogues/fr/callout.json';
+import plDialog from '@noix-dev/brix-core/catalogues/pl/dialog.json';
+import plConfirmDialog from '@noix-dev/brix-core/catalogues/pl/confirm-dialog.json';
+import plDataTable from '@noix-dev/brix-core/catalogues/pl/data-table.json';
+import plRowActions from '@noix-dev/brix-core/catalogues/pl/row-actions.json';
+import plTable from '@noix-dev/brix-core/catalogues/pl/table.json';
+import plBreadcrumbs from '@noix-dev/brix-core/catalogues/pl/breadcrumbs.json';
+import plTreeNav from '@noix-dev/brix-core/catalogues/pl/tree-nav.json';
+import plDropArea from '@noix-dev/brix-core/catalogues/pl/drop-area.json';
+import plProgressBar from '@noix-dev/brix-core/catalogues/pl/progress-bar.json';
+import plTaskList from '@noix-dev/brix-core/catalogues/pl/task-list.json';
+import plToast from '@noix-dev/brix-core/catalogues/pl/toast.json';
+import plAppearancePicker from '@noix-dev/brix-core/catalogues/pl/appearance-picker.json';
+import plCombobox from '@noix-dev/brix-core/catalogues/pl/combobox.json';
+import plCopy from '@noix-dev/brix-core/catalogues/pl/copy.json';
+import plEmptyState from '@noix-dev/brix-core/catalogues/pl/empty-state.json';
+import plPagination from '@noix-dev/brix-core/catalogues/pl/pagination.json';
+import plNav from '@noix-dev/brix-core/catalogues/pl/nav.json';
+import plSelect from '@noix-dev/brix-core/catalogues/pl/select.json';
+import plFrames from '@noix-dev/brix-core/catalogues/pl/frames.json';
+import plSplitButton from '@noix-dev/brix-core/catalogues/pl/split-button.json';
+import plDescriptionList from '@noix-dev/brix-core/catalogues/pl/description-list.json';
+import plRepeatableRows from '@noix-dev/brix-core/catalogues/pl/repeatable-rows.json';
+import plDateTimePicker from '@noix-dev/brix-core/catalogues/pl/date-time-picker.json';
+import plDatePicker from '@noix-dev/brix-core/catalogues/pl/date-picker.json';
+import plFormField from '@noix-dev/brix-core/catalogues/pl/form-field.json';
+import plCodeEditor from '@noix-dev/brix-core/catalogues/pl/code-editor.json';
+import plTagInput from '@noix-dev/brix-core/catalogues/pl/tag-input.json';
+import plChip from '@noix-dev/brix-core/catalogues/pl/chip.json';
+import plCallout from '@noix-dev/brix-core/catalogues/pl/callout.json';
 
 /**
  * Brix label slices per family, for the families the views draw plus the families those draw
@@ -130,10 +160,44 @@ const FR: Partial<UiLabels> = {
   ...frCallout,
 };
 
-export type BrixLanguage = 'en' | 'de' | 'fr';
+const PL: Partial<UiLabels> = {
+  ...plDialog,
+  ...plConfirmDialog,
+  ...plDataTable,
+  ...plRowActions,
+  ...plTable,
+  ...plBreadcrumbs,
+  ...plTreeNav,
+  ...plDropArea,
+  ...plProgressBar,
+  ...plTaskList,
+  ...plToast,
+  ...plAppearancePicker,
+  ...plCombobox,
+  ...plCopy,
+  ...plEmptyState,
+  ...plPagination,
+  ...plNav,
+  ...plSelect,
+  ...plFrames,
+  ...plSplitButton,
+  ...plDescriptionList,
+  ...plRepeatableRows,
+  ...plDateTimePicker,
+  ...plDatePicker,
+  ...plFormField,
+  ...plCodeEditor,
+  ...plTagInput,
+  ...plChip,
+  ...plCallout,
+};
+
+export type BrixLanguage = SupportedLocale;
 
 export function brixLabels(language: BrixLanguage): Partial<UiLabels> {
   if (language === 'de') return DE;
   if (language === 'fr') return FR;
+  if (language === 'pl') return PL;
+  // nl and ro have no Brix catalogues yet (upstream: NoiXdev/noix-brix#160); they use the built-in English labels.
   return {};
 }
