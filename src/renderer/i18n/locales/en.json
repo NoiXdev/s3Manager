@@ -514,7 +514,8 @@
   "bucketSettings": {
     "title": "{{bucket}} settings",
     "back": "Back to files",
-    "tabsLabel": "Bucket settings sections"
+    "tabsLabel": "Bucket settings sections",
+    "saveFailed": "Could not save the change"
   },
   "tasks": {
     "failed": "{{label}} failed",

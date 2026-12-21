@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TabState } from '../ObjectDetailView';
+
+/** Where a tab's data is: not read yet, read, or failed to read (nothing to edit). */
+export type TabState = { state: 'loading' } | { state: 'ready' } | { state: 'error'; message?: string };
 
 /** Shows a tab's content once its data was read; until then (or after a failed read) a line instead. */
 export function TabGate({ status, children }: { status: TabState; children: ReactNode }) {

@@ -4,6 +4,7 @@ import { useAppearance } from './screens/useAppearance';
 import { useLanguage } from './hooks/useLanguage';
 import { useAccounts } from './hooks/useAccounts';
 import { navReducer, initialNav } from './navigation';
+import { BucketSettingsScreen } from './screens/bucket/BucketSettingsScreen';
 import { useF5Refresh } from './screens/useF5Refresh';
 import { useTasks } from './tasks/TasksProvider';
 import { AppShellView } from './views/shell/AppShellView';
@@ -18,9 +19,6 @@ import { ObjectDetailScreen } from './screens/files/ObjectDetailScreen';
 import { useFileOps } from './screens/files/useFileOps';
 import { ToastProvider } from './components/ui/ToastProvider';
 import { Dashboard } from './components/dashboard/Dashboard';
-import { CorsEditor } from './components/cors/CorsEditor';
-import { ObjectLockEditor } from './components/objectlock/ObjectLockEditor';
-import { VersioningEditor } from './components/versioning/VersioningEditor';
 import { SyncSection } from './components/sync/SyncSection';
 import { SyncRunProvider } from './components/sync/SyncRunProvider';
 import { SettingsScreen } from './components/settings/SettingsScreen';
@@ -132,11 +130,15 @@ export function App() {
                 onOpenBucket={(accountId, bucket) => openInFiles(accountId, bucket)}
               />
             ) : nav.section === 'bucketSettings' ? (
-              <div className="h-full overflow-auto">
-                <CorsEditor accountId={nav.accountId} bucket={nav.bucket} />
-                <VersioningEditor accountId={nav.accountId} bucket={nav.bucket} />
-                <ObjectLockEditor accountId={nav.accountId} bucket={nav.bucket} />
-              </div>
+              nav.accountId !== null && nav.bucket !== null ? (
+                <BucketSettingsScreen
+                  accountId={nav.accountId}
+                  bucket={nav.bucket}
+                  tab={nav.bucketTab}
+                  onTabChange={(tab) => dispatch({ type: 'bucketTab', tab })}
+                  onBack={() => dispatch({ type: 'section', section: 'files' })}
+                />
+              ) : null
             ) : nav.section === 'settings' ? (
               <SettingsScreen />
             ) : null}

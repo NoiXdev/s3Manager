@@ -514,7 +514,8 @@
   "bucketSettings": {
     "title": "Paramètres de {{bucket}}",
     "back": "Retour aux fichiers",
-    "tabsLabel": "Sections des paramètres du bucket"
+    "tabsLabel": "Sections des paramètres du bucket",
+    "saveFailed": "Impossible d'enregistrer la modification"
   },
   "tasks": {
     "failed": "Échec : {{label}}",

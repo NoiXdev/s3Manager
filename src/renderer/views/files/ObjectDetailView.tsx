@@ -6,11 +6,11 @@ import { DetailsTab } from './detail/DetailsTab';
 import { MetadataTab } from './detail/MetadataTab';
 import { PermissionsTab } from './detail/PermissionsTab';
 import { RetentionTab } from './detail/RetentionTab';
-import { TabGate } from './detail/TabGate';
+import { TabGate, type TabState } from '../shared/TabGate';
 import { VersionsTab } from './detail/VersionsTab';
 
 /** Whether a tab's data has been read; only `ready` tabs offer their form or actions. */
-export type TabState = { state: 'loading' } | { state: 'ready' } | { state: 'error'; message?: string };
+export type { TabState };
 export type DetailStatus = Record<'versions' | 'permissions' | 'metadata' | 'retention', TabState>;
 
 export type DetailTab = 'details' | 'versions' | 'permissions' | 'metadata' | 'retention';

@@ -370,11 +370,20 @@ describe('App — sections', () => {
     await chooseAccount('AWS prod');
     await userEvent.pointer({ keys: '[MouseRight]', target: await screen.findByText('assets') });
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Bucket settings' }));
-    expect(await screen.findByText('CORS configuration')).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Object Lock' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Versioning' })).toBeInTheDocument();
-    expect(s3.getBucketVersioning).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets' });
+    expect(await screen.findByRole('heading', { name: 'assets settings' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'CORS configuration' })).toBeInTheDocument();
+    await waitFor(() => expect(s3.getBucketVersioning).toHaveBeenCalledWith({ accountId: 'a', bucket: 'assets' }));
     expect(screen.getByRole('link', { name: 'Files' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('goes back from the bucket settings to the files of the same bucket', async () => {
+    renderApp();
+    await chooseAccount('AWS prod');
+    await userEvent.pointer({ keys: '[MouseRight]', target: await screen.findByText('assets') });
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Bucket settings' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Back to files' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'assets settings' })).not.toBeInTheDocument());
+    expect(await screen.findByText('logo.png')).toBeInTheDocument();
   });
 
   it('clears the selected account when it is removed in Accounts', async () => {

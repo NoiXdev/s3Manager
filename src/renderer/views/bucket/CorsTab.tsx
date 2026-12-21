@@ -39,6 +39,32 @@ function describeError(t: TFunction, e: CorsJsonError): string {
   return t('cors.jsonError.ruleField', { rule: e.rule, field: e.field, expected: t(`cors.jsonError.${e.expected}`) });
 }
 
+/** A whole number of seconds, or null for anything else (empty, `-`, `1.5`). */
+function parseMaxAge(text: string): number | null {
+  const n = Number(text);
+  return text.trim() === '' || !Number.isInteger(n) || n < 0 ? null : n;
+}
+
+/**
+ * Keeps what is typed as text, so `-` or a half-typed value stays visible while the parent only
+ * ever sees the parsed number. The text follows the prop only when the two parse differently.
+ */
+function MaxAgeInput({ value, onChange, ...attrs }: { value: number | null; onChange(next: number | null): void } & Omit<React.ComponentProps<typeof Input>, 'value' | 'onValueChange' | 'onChange'>) {
+  const [text, setText] = useState(value === null ? '' : String(value));
+  if (parseMaxAge(text) !== value) setText(value === null ? '' : String(value));
+  return (
+    <Input
+      {...attrs}
+      inputMode="numeric"
+      value={text}
+      onValueChange={(next) => {
+        setText(next);
+        onChange(parseMaxAge(next));
+      }}
+    />
+  );
+}
+
 export function CorsTab({ cors, onChange, onSave, onClear }: Props) {
   const { t } = useTranslation();
   const [clearing, setClearing] = useState(false);
@@ -118,16 +144,7 @@ export function CorsTab({ cors, onChange, onSave, onClear }: Props) {
                 </FormField>
                 <FormField label={t('cors.rule.maxAge')}>
                   {({ attrs }) => (
-                    <Input
-                      {...attrs}
-                      type="number"
-                      min={0}
-                      value={rule.maxAgeSeconds === null ? '' : String(rule.maxAgeSeconds)}
-                      onValueChange={(v) => {
-                        const n = Number(v);
-                        patch(index, { maxAgeSeconds: v.trim() === '' || !Number.isInteger(n) || n < 0 ? null : n });
-                      }}
-                    />
+                    <MaxAgeInput {...attrs} value={rule.maxAgeSeconds} onChange={(v) => patch(index, { maxAgeSeconds: v })} />
                   )}
                 </FormField>
             </section>

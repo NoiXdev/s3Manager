@@ -514,7 +514,8 @@
   "bucketSettings": {
     "title": "Instellingen van {{bucket}}",
     "back": "Terug naar bestanden",
-    "tabsLabel": "Secties van bucketinstellingen"
+    "tabsLabel": "Secties van bucketinstellingen",
+    "saveFailed": "Wijziging kon niet worden opgeslagen"
   },
   "tasks": {
     "failed": "{{label}} mislukt",

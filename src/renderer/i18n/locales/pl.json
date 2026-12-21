@@ -524,7 +524,8 @@
   "bucketSettings": {
     "title": "Ustawienia {{bucket}}",
     "back": "Wróć do plików",
-    "tabsLabel": "Sekcje ustawień bucketu"
+    "tabsLabel": "Sekcje ustawień bucketu",
+    "saveFailed": "Nie udało się zapisać zmiany"
   },
   "tasks": {
     "failed": "Niepowodzenie: {{label}}",

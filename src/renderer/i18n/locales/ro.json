@@ -519,7 +519,8 @@
   "bucketSettings": {
     "title": "Setările pentru {{bucket}}",
     "back": "Înapoi la fișiere",
-    "tabsLabel": "Secțiunile setărilor bucketului"
+    "tabsLabel": "Secțiunile setărilor bucketului",
+    "saveFailed": "Modificarea nu a putut fi salvată"
   },
   "tasks": {
     "failed": "Eșuat: {{label}}",

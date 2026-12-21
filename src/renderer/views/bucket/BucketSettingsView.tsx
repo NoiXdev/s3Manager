@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { FiArrowLeft } from 'react-icons/fi';
 import { Button, PageHeader, Tabs } from '@noix-dev/brix-react';
 import type { BucketVM } from '../types';
+import { TabGate, type TabState } from '../shared/TabGate';
 import { CorsTab, type CorsDraft } from './CorsTab';
 import { ObjectLockTab, type ObjectLockValue } from './ObjectLockTab';
 import { VersioningTab } from './VersioningTab';
@@ -21,7 +22,15 @@ export interface BucketSettingsProps {
   objectLock: ObjectLockValue;
   onObjectLockSave: React.ComponentProps<typeof ObjectLockTab>['onSave'];
   onObjectLockRemove(): void;
+  /** Whether each tab's data was read; only `ready` tabs show their form. Default: all ready. */
+  status?: Record<BucketSettingsTab, TabState>;
 }
+
+const ALL_READY: Record<BucketSettingsTab, TabState> = {
+  cors: { state: 'ready' },
+  versioning: { state: 'ready' },
+  objectLock: { state: 'ready' },
+};
 
 const TABS: BucketSettingsTab[] = ['cors', 'versioning', 'objectLock'];
 
@@ -32,6 +41,7 @@ const TABS: BucketSettingsTab[] = ['cors', 'versioning', 'objectLock'];
 export function BucketSettingsView(props: BucketSettingsProps) {
   const { t } = useTranslation();
   const { bucket } = props;
+  const status = props.status ?? ALL_READY;
   const labels: Record<BucketSettingsTab, string> = {
     cors: t('cors.title'),
     versioning: t('versioning.title'),
@@ -56,16 +66,26 @@ export function BucketSettingsView(props: BucketSettingsProps) {
           value={props.tab}
           onValueChange={(next) => props.onTabChange(next as BucketSettingsTab)}
           panels={{
-            cors: <CorsTab cors={props.cors} onChange={props.onCorsChange} onSave={props.onCorsSave} onClear={props.onCorsClear} />,
-            versioning: <VersioningTab status={bucket.versioning} onChange={props.onVersioningChange} />,
+            cors: (
+              <TabGate status={status.cors}>
+                <CorsTab cors={props.cors} onChange={props.onCorsChange} onSave={props.onCorsSave} onClear={props.onCorsClear} />
+              </TabGate>
+            ),
+            versioning: (
+              <TabGate status={status.versioning}>
+                <VersioningTab status={bucket.versioning} onChange={props.onVersioningChange} />
+              </TabGate>
+            ),
             objectLock: (
-              <ObjectLockTab
-                key={`${bucket.name}:${props.objectLock.mode}:${props.objectLock.period}:${props.objectLock.unit}`}
-                enabled={bucket.objectLock}
-                value={props.objectLock}
-                onSave={props.onObjectLockSave}
-                onRemove={props.onObjectLockRemove}
-              />
+              <TabGate status={status.objectLock}>
+                <ObjectLockTab
+                  key={`${bucket.name}:${props.objectLock.mode}:${props.objectLock.period}:${props.objectLock.unit}`}
+                  enabled={bucket.objectLock}
+                  value={props.objectLock}
+                  onSave={props.onObjectLockSave}
+                  onRemove={props.onObjectLockRemove}
+                />
+              </TabGate>
             ),
           }}
         />
