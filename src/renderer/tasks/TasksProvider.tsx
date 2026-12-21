@@ -241,7 +241,8 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         id, kind: 'download', label: tRef.current('tasks.bulkDownload', { count: req.items.length }),
         state: 'running', loaded: 0, total: null,
       };
-      begin(task, () => runBulkDownload(req), cancelTransfer(id));
+      // A retry skips what is already there: the files the first run got must not be overwritten or copied again.
+      begin(task, () => runBulkDownload({ ...req, conflict: 'skip' }), cancelTransfer(id));
       void settle(() => window.s3.downloadMany({ ...req, taskId: id })).then((result) => {
         if (result.ok && result.data.dir === null) {
           forget(id);

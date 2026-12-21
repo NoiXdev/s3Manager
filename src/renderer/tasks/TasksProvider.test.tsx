@@ -349,6 +349,18 @@ describe('TasksProvider bulk downloads', () => {
     expect(notify.success).not.toHaveBeenCalled();
   });
 
+  it('retries a partly failed bulk download with skip, so files already downloaded get no second copy', async () => {
+    mount();
+    s3.downloadMany.mockResolvedValueOnce({
+      ok: true, data: { dir: '/dl', count: 3, skipped: [], failed: ['p/x.txt'], conflicts: [] },
+    });
+    act(() => api.downloadMany({ ...req, conflict: 'keepBoth' }));
+    await waitFor(() => expect(api.tasks[0].state).toBe('failed'));
+    act(() => api.retry(api.tasks[0].id));
+    expect(s3.downloadMany).toHaveBeenCalledTimes(2);
+    expect(s3.downloadMany.mock.calls[1][0]).toMatchObject({ items: req.items, basePrefix: 'p/', conflict: 'skip' });
+  });
+
   it('removes the task silently when the folder dialog is dismissed', async () => {
     mount();
     s3.downloadMany.mockResolvedValue({
