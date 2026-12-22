@@ -1,11 +1,12 @@
 import { readdir, stat, mkdir } from 'node:fs/promises';
-import { join, relative, resolve, sep, dirname } from 'node:path';
+import { join, relative, sep, dirname } from 'node:path';
 import type { S3Client } from '@aws-sdk/client-s3';
 import { ok, type Result } from '../shared/result';
 import { diffListings, type SyncObject, type SyncOp } from './syncDiff';
-import { listAll, type Endpoint, type SyncPlan, type SyncResult, type SyncFailure, type SyncProgress } from './sync';
+import { listAll, type Endpoint, type SyncPlan, type SyncResult, type SyncFailure, type SyncProgressUpdate } from './sync';
 import { uploadObject, downloadObject, toErr } from './objects';
 import { runPool } from './pool';
+import { safeLocalPath } from './localPath';
 
 /** Recursively list regular files under `root` as SyncObjects (relKey uses '/'; dirs/symlinks skipped). */
 export async function walkDir(root: string): Promise<SyncObject[]> {
@@ -89,11 +90,9 @@ export async function uploadOne(client: S3Client, args: LocalSyncArgs, op: SyncO
 }
 
 export async function downloadOne(client: S3Client, args: LocalSyncArgs, op: SyncOp): Promise<void> {
-  const destPath = join(args.localPath, ...op.relKey.split('/'));
   // Guard against a malicious object key (e.g. containing "..") writing outside the chosen folder.
-  const root = resolve(args.localPath);
-  const resolved = resolve(destPath);
-  if (resolved !== root && !resolved.startsWith(root + sep)) {
+  const destPath = safeLocalPath(args.localPath, '', op.relKey);
+  if (destPath === null) {
     throw Object.assign(new Error(`Refusing to write outside the target folder: ${op.relKey}`), { name: 'UnsafePath' });
   }
   await mkdir(dirname(destPath), { recursive: true });
@@ -101,7 +100,7 @@ export async function downloadOne(client: S3Client, args: LocalSyncArgs, op: Syn
 }
 
 export interface RunLocalSyncOptions {
-  onProgress?: (p: SyncProgress) => void;
+  onProgress?: (p: SyncProgressUpdate) => void;
   signal?: AbortSignal;
 }
 

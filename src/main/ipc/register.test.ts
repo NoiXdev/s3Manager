@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { mockClient } from 'aws-sdk-client-mock';
 import { S3Client, ListBucketsCommand, GetObjectCommand, GetBucketCorsCommand, GetObjectLockConfigurationCommand, ListObjectsV2Command, PutObjectAclCommand, GetObjectRetentionCommand, PutObjectLegalHoldCommand, GetObjectAclCommand, HeadObjectCommand, CopyObjectCommand, CreateBucketCommand, GetBucketVersioningCommand, PutBucketVersioningCommand, ListObjectVersionsCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import { writeFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { writeFileSync, mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { vi } from 'vitest';
 import { registerIpc, type IpcMainLike } from './register';
-import { CH, UPLOAD_PROGRESS_CHANNEL, SYNC_PROGRESS_CHANNEL } from './channels';
+import { CH, UPLOAD_PROGRESS_CHANNEL, DOWNLOAD_PROGRESS_CHANNEL, SYNC_PROGRESS_CHANNEL } from './channels';
 import { openDatabase } from '../storage/db';
 import { createAccountsRepo } from '../storage/accountsRepo';
 import { createSecretsStore, type Crypto } from '../storage/secrets';
@@ -23,13 +23,13 @@ const fakeCrypto: Crypto = {
   decryptString: (b) => b.toString('utf8'),
 };
 
-function buildHarness(overrides: Record<string, unknown> = {}) {
+function buildHarness(overrides: Record<string, unknown> = {}, senderExtra: Record<string, unknown> = {}) {
   const handlers = new Map<string, (...a: unknown[]) => unknown>();
   const progressEvents: { channel: string; payload: unknown }[] = [];
   const ipcMain: IpcMainLike = {
     handle: (channel, listener) =>
       handlers.set(channel, (...a) =>
-        listener({ sender: { send: (c: string, p: unknown) => progressEvents.push({ channel: c, payload: p }) } }, ...a),
+        listener({ sender: { send: (c: string, p: unknown) => progressEvents.push({ channel: c, payload: p }), ...senderExtra } }, ...a),
       ),
   };
   const db = openDatabase(':memory:');
@@ -399,6 +399,46 @@ describe('uploadObject handler progress', () => {
   });
 });
 
+describe('transferCancel handler', () => {
+  it('cancels a running upload by its uploadId', async () => {
+    const { handlers } = buildHarness();
+    const created = (await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    s3Mock.on(PutObjectCommand).callsFake(() => new Promise(() => {}));
+    const dir = mkdtempSync(join(tmpdir(), 's3m-up-'));
+    const file = join(dir, 'big.txt');
+    writeFileSync(file, 'x');
+
+    const pending = handlers.get(CH.uploadObject)!({
+      accountId: created.data.id, bucket: 'b', key: 'big.txt', filePath: file, uploadId: 'up-c',
+    }) as Promise<{ ok: boolean; error?: { code: string } }>;
+    await new Promise((r) => setTimeout(r, 20));
+    const cancelled = await handlers.get(CH.transferCancel)!({ taskId: 'up-c' });
+    expect(cancelled).toEqual({ ok: true, data: { cancelled: true } });
+    expect(await pending).toMatchObject({ ok: false, error: { code: 'Cancelled' } });
+    expect(await handlers.get(CH.transferCancel)!({ taskId: 'up-c' })).toEqual({ ok: true, data: { cancelled: false } });
+  });
+
+  it('rejects a second upload with an id that is already running, without crashing', async () => {
+    const { handlers } = buildHarness();
+    const created = (await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    s3Mock.on(PutObjectCommand).callsFake(() => new Promise(() => {}));
+    const dir = mkdtempSync(join(tmpdir(), 's3m-up-'));
+    const file = join(dir, 'f.txt');
+    writeFileSync(file, 'x');
+    const args = { accountId: created.data.id, bucket: 'b', key: 'f.txt', filePath: file, uploadId: 'dup' };
+    const first = handlers.get(CH.uploadObject)!(args) as Promise<unknown>;
+    await new Promise((r) => setTimeout(r, 20));
+    const second = (await handlers.get(CH.uploadObject)!(args)) as { ok: boolean; error?: { code: string } };
+    expect(second).toMatchObject({ ok: false, error: { code: 'TransferAlreadyRunning' } });
+    await handlers.get(CH.transferCancel)!({ taskId: 'dup' });
+    await first;
+  });
+});
+
 describe('downloadObject handler', () => {
   it('returns { path: null } and performs no download when the save dialog is cancelled', async () => {
     const { handlers, deps } = buildHarness();
@@ -407,7 +447,7 @@ describe('downloadObject handler', () => {
       label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
     })) as { data: { id: string } };
 
-    const res = (await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 'x.txt' })) as {
+    const res = (await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 'x.txt', taskId: 'd0' })) as {
       ok: boolean; data: { path: string | null };
     };
     expect(res).toEqual({ ok: true, data: { path: null } });
@@ -424,7 +464,7 @@ describe('downloadObject handler', () => {
       label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
     })) as { data: { id: string } };
 
-    const res = (await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 'docs/out.txt' })) as {
+    const res = (await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 'docs/out.txt', taskId: 'd1' })) as {
       ok: boolean; data: { path: string | null };
     };
     expect(res).toEqual({ ok: true, data: { path: dest } });
@@ -443,10 +483,69 @@ describe('downloadObject handler', () => {
     })) as { data: { id: string } };
 
     const res = (await handlers.get(CH.downloadObject)!({
-      accountId: created.data.id, bucket: 'b', key: 'v.txt', versionId: 'v7',
+      accountId: created.data.id, bucket: 'b', key: 'v.txt', versionId: 'v7', taskId: 'd2',
     })) as { ok: boolean };
     expect(res.ok).toBe(true);
     expect(s3Mock.commandCalls(GetObjectCommand)[0].args[0].input).toMatchObject({ Key: 'v.txt', VersionId: 'v7' });
+  });
+
+  it('emits download progress events carrying the taskId', async () => {
+    const { handlers, deps, progressEvents } = buildHarness();
+    const dest = join(mkdtempSync(join(tmpdir(), 's3m-dl-')), 'p.txt');
+    (deps.saveDialog as ReturnType<typeof vi.fn>).mockResolvedValue(dest);
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from([Buffer.from('abc')]) as never, ContentLength: 3 });
+    const created = (await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 'p.txt', taskId: 'dp' });
+    expect(progressEvents.length).toBeGreaterThan(0);
+    expect(progressEvents.every((e) => e.channel === DOWNLOAD_PROGRESS_CHANNEL)).toBe(true);
+    expect(progressEvents.at(-1)!.payload).toEqual({ taskId: 'dp', loaded: 3, total: 3 });
+  });
+
+  it('cancels a running download by taskId and leaves no file; rejects a duplicate id', async () => {
+    const { handlers, deps } = buildHarness();
+    const dest = join(mkdtempSync(join(tmpdir(), 's3m-dl-')), 'c.txt');
+    (deps.saveDialog as ReturnType<typeof vi.fn>).mockResolvedValue(dest);
+    const body = new Readable({ read() {} });
+    body.push(Buffer.from('a')); // then stalls: never ends
+    s3Mock.on(GetObjectCommand).resolves({ Body: body as never, ContentLength: 10 });
+    const created = (await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    const args = { accountId: created.data.id, bucket: 'b', key: 'c.txt', taskId: 'dc' };
+    const pending = handlers.get(CH.downloadObject)!(args) as Promise<unknown>;
+    await new Promise((r) => setTimeout(r, 30));
+    expect(await handlers.get(CH.downloadObject)!(args)).toMatchObject({ ok: false, error: { code: 'TransferAlreadyRunning' } });
+    expect(await handlers.get(CH.transferCancel)!({ taskId: 'dc' })).toEqual({ ok: true, data: { cancelled: true } });
+    expect(await pending).toMatchObject({ ok: false, error: { code: 'Cancelled' } });
+    expect(existsSync(dest)).toBe(false);
+  });
+  it('still completes and sends nothing when the sender is destroyed', async () => {
+    const { handlers, deps, progressEvents } = buildHarness({}, { isDestroyed: () => true });
+    const dest = join(mkdtempSync(join(tmpdir(), 's3m-dl-')), 'd.txt');
+    (deps.saveDialog as ReturnType<typeof vi.fn>).mockResolvedValue(dest);
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from([Buffer.from('abc')]) as never, ContentLength: 3 });
+    const created = (await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    const res = (await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 'd.txt', taskId: 'dd' })) as { ok: boolean };
+    expect(res.ok).toBe(true);
+    expect(progressEvents).toHaveLength(0);
+    expect(readFileSync(dest, 'utf8')).toBe('abc');
+  });
+
+  it('still completes when sender.send throws', async () => {
+    const { handlers, deps } = buildHarness({}, { send: () => { throw new Error('Object has been destroyed'); } });
+    const dest = join(mkdtempSync(join(tmpdir(), 's3m-dl-')), 't.txt');
+    (deps.saveDialog as ReturnType<typeof vi.fn>).mockResolvedValue(dest);
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from([Buffer.from('abc')]) as never, ContentLength: 3 });
+    const created = (await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    const res = (await handlers.get(CH.downloadObject)!({ accountId: created.data.id, bucket: 'b', key: 't.txt', taskId: 'dt' })) as { ok: boolean };
+    expect(res.ok).toBe(true);
+    expect(readFileSync(dest, 'utf8')).toBe('abc');
   });
 });
 
@@ -519,10 +618,10 @@ describe('sync handlers', () => {
     expect(res.data.bytesToCopy).toBe(10);
   });
 
-  it('sync:cancel returns ok even when nothing is running', async () => {
+  it('sync:cancel returns cancelled: false when nothing is running', async () => {
     const { handlers } = buildHarness();
-    const res = (await handlers.get(CH.syncCancel)!()) as { ok: boolean; data: boolean };
-    expect(res).toEqual({ ok: true, data: true });
+    const res = await handlers.get(CH.syncCancel)!({ runId: 'x' });
+    expect(res).toEqual({ ok: true, data: { cancelled: false } });
   });
 });
 
@@ -888,5 +987,194 @@ describe('object versions channels', () => {
     const res = (await handlers.get(CH.deleteObjectVersion)!({ accountId, bucket: 'b', key: 'a.txt', versionId: 'v1' })) as { ok: boolean };
     expect(res).toEqual({ ok: true, data: true });
     expect(s3Mock.commandCalls(DeleteObjectCommand)[0].args[0].input).toMatchObject({ VersionId: 'v1' });
+  });
+});
+
+describe('downloadMany handler', () => {
+  const mkAccount = async (handlers: Map<string, (...a: unknown[]) => unknown>) =>
+    ((await handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } }).data.id;
+
+  it('returns { dir: null, count: 0 } and does nothing when the folder dialog is cancelled', async () => {
+    const { handlers, deps } = buildHarness();
+    (deps.selectDirectory as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    const id = await mkAccount(handlers);
+    const res = await handlers.get(CH.downloadMany)!({ accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'x.txt', kind: 'object' }], conflict: 'skip', taskId: 'm0' });
+    expect(res).toEqual({ ok: true, data: { dir: null, count: 0, skipped: [], failed: [], conflicts: [] } });
+    expect(s3Mock.commandCalls(GetObjectCommand)).toHaveLength(0);
+    // the task id was never registered: cancel reports nothing to cancel
+    expect(await handlers.get(CH.transferCancel)!({ taskId: 'm0' })).toEqual({ ok: true, data: { cancelled: false } });
+  });
+
+  it('downloads into the chosen folder and emits progress carrying taskId and file counts', async () => {
+    const { handlers, deps, progressEvents } = buildHarness();
+    const dir = mkdtempSync(join(tmpdir(), 's3m-many-'));
+    (deps.selectDirectory as ReturnType<typeof vi.fn>).mockResolvedValue(dir);
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from([Buffer.from('abc')]) as never, ContentLength: 3 });
+    const id = await mkAccount(handlers);
+    const res = await handlers.get(CH.downloadMany)!({
+      accountId: id, bucket: 'b', basePrefix: 'a/', conflict: 'overwrite',
+      items: [{ key: 'a/x.txt', kind: 'object', size: 3 }, { key: '../evil', kind: 'object' }], taskId: 'm1',
+    });
+    expect(res).toEqual({ ok: true, data: { dir, count: 1, skipped: ['../evil'], failed: [], conflicts: [] } });
+    expect(readFileSync(join(dir, 'x.txt'), 'utf8')).toBe('abc');
+    expect(progressEvents.every((e) => e.channel === DOWNLOAD_PROGRESS_CHANNEL)).toBe(true);
+    expect(progressEvents.at(-1)!.payload).toEqual({ taskId: 'm1', filesDone: 1, filesTotal: 1, loaded: 3, total: 3 });
+  });
+
+  it('cancels via transferCancel, rejects a duplicate id, and frees the id afterwards', async () => {
+    const { handlers, deps } = buildHarness();
+    const dir = mkdtempSync(join(tmpdir(), 's3m-many-'));
+    (deps.selectDirectory as ReturnType<typeof vi.fn>).mockResolvedValue(dir);
+    const stalled = new Readable({ read() {} });
+    stalled.push(Buffer.from('a'));
+    s3Mock.on(GetObjectCommand).resolves({ Body: stalled as never, ContentLength: 10 });
+    const id = await mkAccount(handlers);
+    const args = { accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'c.txt', kind: 'object' }], conflict: 'skip', taskId: 'm2' };
+    const pending = handlers.get(CH.downloadMany)!(args) as Promise<unknown>;
+    await new Promise((r) => setTimeout(r, 30));
+    expect(await handlers.get(CH.downloadMany)!(args)).toMatchObject({ ok: false, error: { code: 'TransferAlreadyRunning' } });
+    expect(await handlers.get(CH.transferCancel)!({ taskId: 'm2' })).toEqual({ ok: true, data: { cancelled: true } });
+    expect(await pending).toMatchObject({ ok: false, error: { code: 'Cancelled' } });
+    expect(existsSync(join(dir, 'c.txt'))).toBe(false);
+    expect(await handlers.get(CH.transferCancel)!({ taskId: 'm2' })).toEqual({ ok: true, data: { cancelled: false } });
+  });
+
+  it('applies the conflict policy and reports conflicts', async () => {
+    const { handlers, deps } = buildHarness();
+    const dir = mkdtempSync(join(tmpdir(), 's3m-many-'));
+    writeFileSync(join(dir, 'x.txt'), 'old');
+    (deps.selectDirectory as ReturnType<typeof vi.fn>).mockResolvedValue(dir);
+    s3Mock.on(GetObjectCommand).resolves({ Body: Readable.from([Buffer.from('new')]) as never, ContentLength: 3 });
+    const id = await mkAccount(handlers);
+    const res = await handlers.get(CH.downloadMany)!({
+      accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'x.txt', kind: 'object' }], conflict: 'keepBoth', taskId: 'm3',
+    });
+    expect(res).toEqual({ ok: true, data: { dir, count: 1, skipped: [], failed: [], conflicts: ['x.txt'] } });
+    expect(readFileSync(join(dir, 'x.txt'), 'utf8')).toBe('old');
+    expect(readFileSync(join(dir, 'x (1).txt'), 'utf8')).toBe('new');
+  });
+
+  it('a retry of a run with failed files reuses its folder without asking again', async () => {
+    const { handlers, deps } = buildHarness();
+    const dir = mkdtempSync(join(tmpdir(), 's3m-many-'));
+    (deps.selectDirectory as ReturnType<typeof vi.fn>).mockResolvedValue(dir);
+    let failY = true;
+    s3Mock.on(GetObjectCommand).callsFake((input: { Key: string }) => {
+      if (input.Key === 'y.txt' && failY) {
+        failY = false;
+        throw Object.assign(new Error('boom'), { name: 'InternalError' });
+      }
+      return { Body: Readable.from([Buffer.from(input.Key)]) as never, ContentLength: input.Key.length };
+    });
+    const id = await mkAccount(handlers);
+    const base = { accountId: id, bucket: 'b', basePrefix: '', conflict: 'skip' };
+    const first = await handlers.get(CH.downloadMany)!({
+      ...base, items: [{ key: 'x.txt', kind: 'object' }, { key: 'y.txt', kind: 'object' }], taskId: 'm5',
+    });
+    expect(first).toMatchObject({ ok: true, data: { dir, count: 1, failed: ['y.txt'] } });
+    const retry = await handlers.get(CH.downloadMany)!({
+      ...base, items: [{ key: 'y.txt', kind: 'object' }], taskId: 'm6', retryOf: 'm5',
+    });
+    expect(retry).toEqual({ ok: true, data: { dir, count: 1, skipped: [], failed: [], conflicts: [] } });
+    expect(deps.selectDirectory).toHaveBeenCalledTimes(1);
+    expect(readFileSync(join(dir, 'y.txt'), 'utf8')).toBe('y.txt');
+  });
+
+  it('asks for a folder when retryOf names no run with failed files', async () => {
+    const { handlers, deps } = buildHarness();
+    (deps.selectDirectory as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    const id = await mkAccount(handlers);
+    await handlers.get(CH.downloadMany)!({
+      accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'x.txt', kind: 'object' }], conflict: 'skip', taskId: 'm7', retryOf: 'nope',
+    });
+    expect(deps.selectDirectory).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects a missing or unknown conflict policy before asking for a folder', async () => {
+    const { handlers, deps } = buildHarness();
+    const id = await mkAccount(handlers);
+    const res = await handlers.get(CH.downloadMany)!({
+      accountId: id, bucket: 'b', basePrefix: '', items: [{ key: 'x.txt', kind: 'object' }], conflict: 'merge', taskId: 'm4',
+    });
+    expect(res).toMatchObject({ ok: false, error: { code: 'InvalidArgument' } });
+    expect(deps.selectDirectory).not.toHaveBeenCalled();
+  });
+});
+
+describe('sync run ids', () => {
+  async function setup() {
+    const h = buildHarness();
+    const created = (await h.handlers.get(CH.accountsCreate)!({
+      label: 'AWS', provider: 'amazon-s3', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: 'SK',
+    })) as { data: { id: string } };
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    s3Mock.on(ListObjectsV2Command).callsFake(async (input: { Bucket: string }) => {
+      await gate;
+      return input.Bucket === 'src'
+        ? { Contents: [{ Key: 'a.txt', Size: 1, ETag: '"e"', LastModified: new Date() }], IsTruncated: false }
+        : { Contents: [], IsTruncated: false };
+    });
+    s3Mock.on(CopyObjectCommand).resolves({});
+    const ep = (bucket: string) => ({ accountId: created.data.id, bucket, prefix: '' });
+    const run = (runId: string) =>
+      h.handlers.get(CH.syncRun)!({ source: ep('src'), dest: ep('dst'), runId }) as Promise<{ ok: boolean; data: { copied: number; canceled: boolean } }>;
+    const cancel = (runId: string) => h.handlers.get(CH.syncCancel)!({ runId });
+    const tick = () => new Promise((r) => setTimeout(r, 20));
+    return { ...h, accountId: created.data.id, release, run, cancel, tick, ep };
+  }
+
+  it('cancelling a superseded run id does not cancel the newer run', async () => {
+    const { run, cancel, release, tick } = await setup();
+    const r1 = run('r1');
+    await tick();
+    const r2 = run('r2'); // supersedes r1
+    await tick();
+    expect(await cancel('r1')).toEqual({ ok: true, data: { cancelled: false } });
+    release();
+    expect((await r1).data.canceled).toBe(true);
+    const done2 = await r2;
+    expect(done2.data.canceled).toBe(false);
+    expect(done2.data.copied).toBe(1);
+  });
+
+  it('cancelling the current run id aborts it', async () => {
+    const { run, cancel, release, tick } = await setup();
+    const r2 = run('r2');
+    await tick();
+    expect(await cancel('r2')).toEqual({ ok: true, data: { cancelled: true } });
+    release();
+    expect((await r2).data.canceled).toBe(true);
+  });
+
+  it('cancel with an unknown run id reports cancelled: false', async () => {
+    const { cancel } = await setup();
+    expect(await cancel('nope')).toEqual({ ok: true, data: { cancelled: false } });
+  });
+
+  it('forwards progress events stamped with their runId', async () => {
+    const { run, release, progressEvents } = await setup();
+    release();
+    await run('r9');
+    const events = progressEvents.filter((e) => e.channel === SYNC_PROGRESS_CHANNEL);
+    expect(events.length).toBeGreaterThan(0);
+    expect(events.every((e) => (e.payload as { runId: string }).runId === 'r9')).toBe(true);
+  });
+
+  it('a local sync supersedes a running bucket sync', async () => {
+    const { run, release, tick, accountId, handlers } = await setup();
+    const r1 = run('r1');
+    await tick();
+    const dir = mkdtempSync(join(tmpdir(), 's3m-ls-'));
+    const l2 = handlers.get(CH.localSyncRun)!({
+      direction: 'upload', localPath: dir, remote: { accountId, bucket: 'dst', prefix: '' }, runId: 'l2',
+    }) as Promise<{ ok: boolean; data: { canceled: boolean } }>;
+    await tick();
+    expect(await handlers.get(CH.syncCancel)!({ runId: 'r1' })).toEqual({ ok: true, data: { cancelled: false } });
+    release();
+    expect((await r1).data.canceled).toBe(true);
+    expect((await l2).data.canceled).toBe(false);
   });
 });

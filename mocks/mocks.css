@@ -1,0 +1,5 @@
+@import '../src/renderer/index.css';
+
+/* The mocks root is mocks/, so tell Tailwind to also scan the views. */
+@source '../src/renderer';
+@source '.';

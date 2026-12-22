@@ -14,6 +14,8 @@ export function useAccounts() {
 export function useCreateAccount() {
   const qc = useQueryClient();
   return useMutation({
+    // Inputs carry the secret: drop the mutation from the cache as soon as nothing observes it.
+    gcTime: 0,
     mutationFn: async (input: CreateAccountInput) => unwrap(await window.s3.accounts.create(input)),
     onSuccess: () => qc.invalidateQueries({ queryKey: accountsKey }),
   });
@@ -22,6 +24,8 @@ export function useCreateAccount() {
 export function useUpdateAccount() {
   const qc = useQueryClient();
   return useMutation({
+    // Inputs carry the secret: drop the mutation from the cache as soon as nothing observes it.
+    gcTime: 0,
     mutationFn: async (input: UpdateAccountInput) => unwrap(await window.s3.accounts.update(input)),
     onSuccess: () => qc.invalidateQueries({ queryKey: accountsKey }),
   });
@@ -37,6 +41,8 @@ export function useRemoveAccount() {
 
 export function useTestConnection() {
   return useMutation({
+    // Inputs carry the secret: drop the mutation from the cache as soon as nothing observes it.
+    gcTime: 0,
     mutationFn: async (input: TestAccountInput) => unwrap(await window.s3.accounts.test(input)),
   });
 }

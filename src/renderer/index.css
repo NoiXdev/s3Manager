@@ -1,8 +1,14 @@
-@import 'tailwindcss';
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/noix.css';
+@import '@noix-dev/brix-react/styles.css';
 
-/* Drive `dark:` off a `.dark` class on <html> instead of the OS media query,
-   so the in-app theme toggle (system/light/dark) controls it. */
-@custom-variant dark (&:where(.dark, .dark *));
+/* s3Manager draws square corners: the theme's radius token, in both modes. Every Brix radius
+   (fields, buttons, menus, dialogs) is derived from --radius, so this is the one place to set it. */
+[data-brix-theme='noix'],
+.dark [data-brix-theme='noix'],
+[data-brix-theme='noix'].dark {
+  --radius: 0px;
+}
 
 html,
 body,

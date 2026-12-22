@@ -1,164 +1,161 @@
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useCallback, useReducer, useState } from 'react';
 import { useSettings } from './hooks/useSettings';
-import { useTheme } from './hooks/useTheme';
+import { useAppearance } from './screens/useAppearance';
 import { useLanguage } from './hooks/useLanguage';
-import { SectionNav, type Section } from './components/SectionNav';
-import { AppLogo } from './components/AppLogo';
-import { AccountSelect } from './components/accounts/AccountSelect';
-import { BucketSelect } from './components/buckets/BucketSelect';
-import { ConnectionsScreen } from './components/connections/ConnectionsScreen';
-import { FileBrowser } from './components/files/FileBrowser';
-import { MetadataPanel } from './components/files/MetadataPanel';
-import { ToastProvider } from './components/ui/ToastProvider';
-import { Dashboard } from './components/dashboard/Dashboard';
-import { CorsEditor } from './components/cors/CorsEditor';
-import { ObjectLockEditor } from './components/objectlock/ObjectLockEditor';
-import { VersioningEditor } from './components/versioning/VersioningEditor';
-import { SyncSection } from './components/sync/SyncSection';
-import { SyncRunProvider } from './components/sync/SyncRunProvider';
-import { SyncStatus } from './components/sync/SyncStatus';
-import { SettingsScreen } from './components/settings/SettingsScreen';
-import { StartupUpdateCheck } from './components/StartupUpdateCheck';
-
-// Sections whose work targets the single account/bucket chosen in the sidebar.
-const SELECTOR_SECTIONS: Section[] = ['files', 'cors', 'objectLock', 'versioning'];
+import { useAccounts } from './hooks/useAccounts';
+import { navReducer, initialNav } from './navigation';
+import { BucketSettingsScreen } from './screens/bucket/BucketSettingsScreen';
+import { useF5Refresh } from './screens/useF5Refresh';
+import { useTasks } from './tasks/TasksProvider';
+import { AppShellView } from './views/shell/AppShellView';
+import { splitTreeKey } from './views/files/drag';
+import { toAccountVM } from './screens/accounts/toAccountVM';
+import { useBucketTree } from './screens/shell/useBucketTree';
+import { useAccountDialog } from './screens/accounts/useAccountDialog';
+import { CreateBucket } from './screens/shell/CreateBucket';
+import { AccountsScreen } from './screens/accounts/AccountsScreen';
+import { FilesScreen } from './screens/files/FilesScreen';
+import { ObjectDetailScreen } from './screens/files/ObjectDetailScreen';
+import { useFileOps, type KeysScope } from './screens/files/useFileOps';
+import { warnUnreadable } from './screens/files/warnUnreadable';
+import { DashboardScreen } from './screens/dashboard/DashboardScreen';
+import { SyncScreen } from './screens/sync/SyncScreen';
+import { SettingsScreen } from './screens/settings/SettingsScreen';
+import { StartupUpdateCheck } from './screens/settings/StartupUpdateCheck';
+import i18n from './i18n';
 
 export function App() {
-  const { t } = useTranslation();
   const { settings } = useSettings();
-  useTheme(settings.data?.theme);
+  useAppearance();
   useLanguage(settings.data?.language);
 
-  const [section, setSection] = useState<Section>('files');
-  const [accountId, setAccountId] = useState<string | null>(null);
-  const [bucket, setBucket] = useState<string | null>(null);
-  const [prefix, setPrefix] = useState('');
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  // Once Sync is opened, keep it mounted (hidden when inactive) so an in-flight
-  // sync's progress/result and active sub-tab survive navigating to other sections.
-  const [syncVisited, setSyncVisited] = useState(false);
+  const [nav, dispatch] = useReducer(navReducer, initialNav);
+  useF5Refresh(nav);
+  const accounts = useAccounts();
+  const tree = useBucketTree(nav.accountId);
+  const tasks = useTasks();
+  const accountDialog = useAccountDialog({
+    onSaved: (account) => dispatch({ type: 'account', accountId: account.id }),
+  });
+  const [createBucketOpen, setCreateBucketOpen] = useState(false);
 
-  const goToSection = (s: Section) => {
-    setSection(s);
-    if (s === 'sync') setSyncVisited(true);
-  };
+  const { accountId, bucket } = nav;
+  const refreshTree = tree.refresh;
+  const onTreeChanged = useCallback(
+    (prefix: string) => {
+      if (bucket !== null) refreshTree(bucket, prefix);
+    },
+    [bucket, refreshTree],
+  );
+  const closeDetail = useCallback(() => dispatch({ type: 'open', key: null }), []);
+  const onKeysGone = useCallback(
+    (keys: string[], scope: KeysScope) => dispatch({ type: 'keysGone', ...scope, keys }),
+    [],
+  );
+  const fileOps = useFileOps(accountId, bucket, { onKeysGone, onTreeChanged });
 
-  const selectAccount = (id: string) => {
-    setAccountId(id);
-    setBucket(null);
-    setPrefix('');
-    setSelectedKey(null);
+  const selectTreeKey = (key: string) => {
+    const target = splitTreeKey(key);
+    dispatch({ type: 'bucket', bucket: target.bucket });
+    if (target.prefix !== '') dispatch({ type: 'prefix', prefix: target.prefix });
   };
-  const selectBucket = (b: string) => {
-    setBucket(b);
-    setPrefix('');
-    setSelectedKey(null);
+  const openInFiles = (accountId: string, bucket: string | null) => {
+    dispatch({ type: 'account', accountId });
+    if (bucket !== null) dispatch({ type: 'bucket', bucket });
+    else dispatch({ type: 'section', section: 'files' });
   };
-  const navigate = (p: string) => {
-    setPrefix(p);
-    setSelectedKey(null);
-  };
-  const openInFiles = (id: string, b: string | null = null) => {
-    setAccountId(id);
-    setBucket(b);
-    setPrefix('');
-    setSelectedKey(null);
-    setSection('files');
-  };
-
-  const selectorsActive = SELECTOR_SECTIONS.includes(section);
 
   return (
-    <ToastProvider>
+    <>
       <StartupUpdateCheck />
-      <SyncRunProvider>
-      <div className="flex h-full text-sm text-slate-800 dark:bg-slate-900 dark:text-slate-100">
-        <aside className="flex w-48 shrink-0 flex-col border-r border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900">
-          <div className="flex items-center gap-2 px-2 pb-3">
-            <AppLogo className="h-7 w-7 shrink-0" />
-            <h1 className="text-base font-semibold">{t('app.title')}</h1>
-          </div>
-
-          {/* Always rendered so navigating never shifts the menu; disabled on
-              sections that don't use a single sidebar account/bucket. */}
-          <div className="flex flex-col gap-2 px-2 pb-3">
-            <AccountSelect selectedId={accountId} onSelect={selectAccount} disabled={!selectorsActive} />
-            <BucketSelect
-              accountId={accountId}
-              selectedBucket={bucket}
-              onSelect={selectBucket}
-              disabled={!selectorsActive}
+      <AppShellView
+        accounts={(accounts.data ?? []).map(toAccountVM)}
+        accountId={nav.accountId}
+        onAccountChange={(accountId) => dispatch({ type: 'account', accountId })}
+        onAddAccount={() => accountDialog.open()}
+        onCreateBucket={() => setCreateBucketOpen(true)}
+        tree={tree.rows}
+        currentTreeKey={nav.bucket ? (nav.prefix ? `${nav.bucket}/${nav.prefix}` : nav.bucket) : undefined}
+        onTreeSelect={selectTreeKey}
+        onTreeLoadChildren={tree.loadChildren}
+        onTreeMove={(keys, targetPrefix) => void fileOps.move(keys, targetPrefix)}
+        onTreeDropFiles={(files, targetPrefix) => {
+          if (accountId !== null && bucket !== null) tasks.upload({ accountId, bucket, prefix: targetPrefix, files });
+        }}
+        onTreeUnreadableFiles={(paths) => warnUnreadable(paths, i18n.t)}
+        treeRowActions={(row) =>
+          row.parentKey == null
+            ? [
+                {
+                  label: i18n.t('shell.bucketSettings'),
+                  handler: () => dispatch({ type: 'openBucketSettings', bucket: row.key }),
+                },
+              ]
+            : []
+        }
+        section={nav.section}
+        onSectionChange={(section) => dispatch({ type: 'section', section })}
+        tasks={tasks.tasks}
+        taskHandlers={{
+          onCancel: tasks.cancel,
+          onRetry: tasks.retry,
+          onRemove: tasks.remove,
+          onClearFinished: tasks.clearFinished,
+        }}
+      >
+        <main className="h-full overflow-hidden">
+          {nav.section === 'files' ? (
+            <FilesScreen
+              nav={nav}
+              dispatch={dispatch}
+              onTreeChanged={onTreeChanged}
+              detail={
+                nav.openKey !== null && nav.accountId !== null && nav.bucket !== null ? (
+                  <ObjectDetailScreen
+                    accountId={nav.accountId}
+                    bucket={nav.bucket}
+                    objectKey={nav.openKey}
+                    tab={nav.detailTab}
+                    onTabChange={(tab) => dispatch({ type: 'detailTab', tab })}
+                    onClose={closeDetail}
+                  />
+                ) : undefined
+              }
             />
-          </div>
-
-          <SectionNav active={section} onSelect={goToSection} />
-          <SyncStatus onOpen={() => goToSection('sync')} />
-          <p className="mt-auto px-2 pt-3 text-xs text-slate-400 dark:text-slate-500">
-            {t('app.copyright', { year: new Date().getFullYear() })}
-          </p>
-        </aside>
-
-        <main className="flex-1 overflow-hidden">
-          {section === 'files' ? (
-            <div className="flex h-full">
-              <div className="flex-1 overflow-hidden">
-                <FileBrowser
-                  accountId={accountId}
-                  bucket={bucket}
-                  prefix={prefix}
-                  selectedKey={selectedKey}
-                  onNavigate={navigate}
-                  onSelectFile={setSelectedKey}
-                />
-              </div>
-              {selectedKey !== null && (
-                <MetadataPanel
-                  accountId={accountId}
-                  bucket={bucket}
-                  objectKey={selectedKey}
-                  onClose={() => setSelectedKey(null)}
-                />
-              )}
-            </div>
-          ) : section === 'connections' ? (
-            <ConnectionsScreen
-              onAccountRemoved={(id) => {
-                if (id === accountId) {
-                  setAccountId(null);
-                  setBucket(null);
-                  setPrefix('');
-                  setSelectedKey(null);
-                }
-              }}
+          ) : nav.section === 'accounts' ? (
+            <AccountsScreen onAccountRemoved={(accountId) => dispatch({ type: 'accountRemoved', accountId })} />
+          ) : nav.section === 'dashboard' ? (
+            <DashboardScreen
+              onOpenAccount={(accountId) => openInFiles(accountId, null)}
+              onOpenBucket={(accountId, bucket) => openInFiles(accountId, bucket)}
+              onAddAccount={() => accountDialog.open()}
             />
-          ) : section === 'dashboard' ? (
-            <Dashboard
-              onOpenAccount={(id) => openInFiles(id, null)}
-              onOpenBucket={(id, b) => openInFiles(id, b)}
-            />
-          ) : section === 'cors' ? (
-            <CorsEditor accountId={accountId} bucket={bucket} />
-          ) : section === 'objectLock' ? (
-            <ObjectLockEditor accountId={accountId} bucket={bucket} />
-          ) : section === 'versioning' ? (
-            <VersioningEditor accountId={accountId} bucket={bucket} />
-          ) : section === 'sync' ? null : section === 'settings' ? (
+          ) : nav.section === 'bucketSettings' ? (
+            nav.accountId !== null && nav.bucket !== null ? (
+              <BucketSettingsScreen
+                accountId={nav.accountId}
+                bucket={nav.bucket}
+                tab={nav.bucketTab}
+                onTabChange={(tab) => dispatch({ type: 'bucketTab', tab })}
+                onBack={() => dispatch({ type: 'section', section: 'files' })}
+              />
+            ) : null
+          ) : nav.section === 'sync' ? (
+            <SyncScreen accountId={nav.accountId} bucket={nav.bucket} />
+          ) : nav.section === 'settings' ? (
             <SettingsScreen />
-          ) : (
-            <div className="flex h-full items-center justify-center text-slate-400 dark:text-slate-500">{t('app.comingSoon')}</div>
-          )}
-
-          {/* Sync stays mounted once opened (hidden when inactive) so a running
-              sync keeps its progress, result, and active sub-tab across navigation. */}
-          {syncVisited && (
-            <div className={section === 'sync' ? 'h-full' : 'hidden'}>
-              <SyncSection initialAccountId={accountId} initialBucket={bucket} />
-            </div>
-          )}
+          ) : null}
         </main>
-      </div>
-      </SyncRunProvider>
-    </ToastProvider>
+      </AppShellView>
+      {accountDialog.dialog}
+      {nav.accountId !== null && (
+        <CreateBucket
+          accountId={nav.accountId}
+          open={createBucketOpen}
+          onClose={() => setCreateBucketOpen(false)}
+          onCreated={(bucket) => dispatch({ type: 'bucket', bucket })}
+        />
+      )}
+    </>
   );
 }

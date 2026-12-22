@@ -8,10 +8,3 @@ export function baseName(keyOrPrefix: string): string {
   const i = trimmed.lastIndexOf('/');
   return i === -1 ? trimmed : trimmed.slice(i + 1);
 }
-
-/** The prefix up to and including the slash before the final segment ('' at top level). */
-export function parentPrefix(keyOrPrefix: string): string {
-  const trimmed = trimTrailingSlash(keyOrPrefix);
-  const i = trimmed.lastIndexOf('/');
-  return i === -1 ? '' : trimmed.slice(0, i + 1);
-}

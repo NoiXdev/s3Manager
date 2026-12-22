@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import { CH, UPLOAD_PROGRESS_CHANNEL, SYNC_PROGRESS_CHANNEL } from './main/ipc/channels';
-import type { ApiMap, UploadProgress, SyncProgress } from './main/ipc/channels';
+import { CH, UPLOAD_PROGRESS_CHANNEL, DOWNLOAD_PROGRESS_CHANNEL, SYNC_PROGRESS_CHANNEL } from './main/ipc/channels';
+import type { ApiMap, UploadProgress, DownloadProgress, SyncProgress } from './main/ipc/channels';
 
 type Channel = keyof ApiMap;
 
@@ -32,6 +32,7 @@ const api = {
   deleteFolder: (a: ApiMap[typeof CH.deleteFolder]['args'][0]) => invoke(CH.deleteFolder, a),
   uploadObject: (a: ApiMap[typeof CH.uploadObject]['args'][0]) => invoke(CH.uploadObject, a),
   downloadObject: (a: ApiMap[typeof CH.downloadObject]['args'][0]) => invoke(CH.downloadObject, a),
+  downloadMany: (a: ApiMap[typeof CH.downloadMany]['args'][0]) => invoke(CH.downloadMany, a),
   getBucketCors: (a: ApiMap[typeof CH.getBucketCors]['args'][0]) => invoke(CH.getBucketCors, a),
   putBucketCors: (a: ApiMap[typeof CH.putBucketCors]['args'][0]) => invoke(CH.putBucketCors, a),
   deleteBucketCors: (a: ApiMap[typeof CH.deleteBucketCors]['args'][0]) => invoke(CH.deleteBucketCors, a),
@@ -52,7 +53,8 @@ const api = {
   moveFolder: (a: ApiMap[typeof CH.moveFolder]['args'][0]) => invoke(CH.moveFolder, a),
   planSync: (a: ApiMap[typeof CH.syncPlan]['args'][0]) => invoke(CH.syncPlan, a),
   runSync: (a: ApiMap[typeof CH.syncRun]['args'][0]) => invoke(CH.syncRun, a),
-  cancelSync: () => invoke(CH.syncCancel),
+  cancelSync: (a: ApiMap[typeof CH.syncCancel]['args'][0]) => invoke(CH.syncCancel, a),
+  transferCancel: (a: ApiMap[typeof CH.transferCancel]['args'][0]) => invoke(CH.transferCancel, a),
   localSyncPlan: (a: ApiMap[typeof CH.localSyncPlan]['args'][0]) => invoke(CH.localSyncPlan, a),
   localSyncRun: (a: ApiMap[typeof CH.localSyncRun]['args'][0]) => invoke(CH.localSyncRun, a),
   selectSyncDirectory: () => invoke(CH.selectDirectory),
@@ -77,6 +79,11 @@ const api = {
     const listener = (_event: unknown, payload: unknown) => cb(payload as UploadProgress);
     ipcRenderer.on(UPLOAD_PROGRESS_CHANNEL, listener);
     return () => ipcRenderer.removeListener(UPLOAD_PROGRESS_CHANNEL, listener);
+  },
+  onDownloadProgress: (cb: (progress: DownloadProgress) => void) => {
+    const listener = (_event: unknown, payload: unknown) => cb(payload as DownloadProgress);
+    ipcRenderer.on(DOWNLOAD_PROGRESS_CHANNEL, listener);
+    return () => ipcRenderer.removeListener(DOWNLOAD_PROGRESS_CHANNEL, listener);
   },
   /** Resolve the absolute filesystem path of a dropped/selected File (sandbox-safe). */
   getDropPath: (file: File) => webUtils.getPathForFile(file),

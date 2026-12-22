@@ -34,6 +34,8 @@ export interface SyncResult {
 }
 
 export interface SyncProgress {
+  /** Id of the run this event belongs to; set by the IPC layer, not by the sync engines. */
+  runId: string;
   phase: 'listing' | 'copying' | 'done';
   copied: number;
   total: number;
@@ -42,6 +44,9 @@ export interface SyncProgress {
   failed: number;
   currentKey?: string;
 }
+
+/** What the sync engines emit; the IPC layer stamps the runId on it. */
+export type SyncProgressUpdate = Omit<SyncProgress, 'runId'>;
 
 const SAMPLE_LIMIT = 100;
 
@@ -119,7 +124,7 @@ export async function copyOne(
 
 export interface RunSyncOptions {
   sameAccount: boolean;
-  onProgress?: (p: SyncProgress) => void;
+  onProgress?: (p: SyncProgressUpdate) => void;
   signal?: AbortSignal;
 }
 

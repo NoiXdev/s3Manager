@@ -38,6 +38,8 @@ export const CH = {
   deleteFolder: 's3:deleteFolder',
   uploadObject: 's3:uploadObject',
   downloadObject: 's3:downloadObject',
+  downloadMany: 's3:downloadMany',
+  transferCancel: 's3:transferCancel',
   getBucketCors: 's3:getBucketCors',
   putBucketCors: 's3:putBucketCors',
   deleteBucketCors: 's3:deleteBucketCors',
@@ -134,7 +136,9 @@ export interface ApiMap {
   [CH.deleteObject]: { args: [{ accountId: string; bucket: string; key: string }]; res: Result<number> };
   [CH.deleteFolder]: { args: [{ accountId: string; bucket: string; prefix: string }]; res: Result<number> };
   [CH.uploadObject]: { args: [{ accountId: string; bucket: string; key: string; filePath: string; contentType?: string; uploadId: string }]; res: Result<{ key: string }> };
-  [CH.downloadObject]: { args: [{ accountId: string; bucket: string; key: string; versionId?: string }]; res: Result<{ path: string | null }> };
+  [CH.transferCancel]: { args: [{ taskId: string }]; res: Result<{ cancelled: boolean }> };
+  [CH.downloadObject]: { args: [{ accountId: string; bucket: string; key: string; versionId?: string; taskId: string }]; res: Result<{ path: string | null }> };
+  [CH.downloadMany]: { args: [{ accountId: string; bucket: string; basePrefix: string; items: { key: string; kind: 'folder' | 'object'; size?: number }[]; conflict: 'skip' | 'overwrite' | 'keepBoth'; taskId: string; retryOf?: string }]; res: Result<{ dir: string | null; count: number; skipped: string[]; failed: string[]; conflicts: string[] }> };
   [CH.getBucketCors]: { args: [{ accountId: string; bucket: string }]; res: Result<CorsRule[]> };
   [CH.putBucketCors]: { args: [{ accountId: string; bucket: string; rules: CorsRule[] }]; res: Result<true> };
   [CH.deleteBucketCors]: { args: [{ accountId: string; bucket: string }]; res: Result<true> };
@@ -154,10 +158,10 @@ export interface ApiMap {
   [CH.moveObject]: { args: [{ accountId: string; bucket: string; sourceKey: string; destKey: string }]; res: Result<{ key: string }> };
   [CH.moveFolder]: { args: [{ accountId: string; bucket: string; sourcePrefix: string; destPrefix: string }]; res: Result<{ count: number }> };
   [CH.syncPlan]: { args: [{ source: Endpoint; dest: Endpoint }]; res: Result<SyncPlan> };
-  [CH.syncRun]: { args: [{ source: Endpoint; dest: Endpoint }]; res: Result<SyncResult> };
-  [CH.syncCancel]: { args: []; res: Result<true> };
+  [CH.syncRun]: { args: [{ source: Endpoint; dest: Endpoint; runId: string }]; res: Result<SyncResult> };
+  [CH.syncCancel]: { args: [{ runId: string }]; res: Result<{ cancelled: boolean }> };
   [CH.localSyncPlan]: { args: [LocalSyncArgs]; res: Result<SyncPlan> };
-  [CH.localSyncRun]: { args: [LocalSyncArgs]; res: Result<SyncResult> };
+  [CH.localSyncRun]: { args: [LocalSyncArgs & { runId: string }]; res: Result<SyncResult> };
   [CH.selectDirectory]: { args: []; res: Result<string | null> };
   [CH.getSettings]: { args: []; res: Result<AppSettings> };
   [CH.setSettings]: { args: [Partial<AppSettings>]; res: Result<AppSettings> };
@@ -181,6 +185,18 @@ export interface UploadProgress {
   uploadId: string;
   loaded: number;
   total: number | null;
+}
+
+/** One-way main→renderer channel for download progress (mirrors UPLOAD_PROGRESS_CHANNEL). */
+export const DOWNLOAD_PROGRESS_CHANNEL = 's3:downloadProgress';
+
+export interface DownloadProgress {
+  taskId: string;
+  loaded: number;
+  total: number | null;
+  /** Set by bulk download only. */
+  filesDone?: number;
+  filesTotal?: number;
 }
 
 /** One-way main→renderer channel for sync progress (mirrors UPLOAD_PROGRESS_CHANNEL). */

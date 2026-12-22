@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import { CH, UPLOAD_PROGRESS_CHANNEL, SYNC_PROGRESS_CHANNEL, type CreateAccountInput, type UpdateAccountInput, type TestAccountInput } from './channels';
+import { CH, UPLOAD_PROGRESS_CHANNEL, DOWNLOAD_PROGRESS_CHANNEL, SYNC_PROGRESS_CHANNEL, type CreateAccountInput, type UpdateAccountInput, type TestAccountInput } from './channels';
 import { ok, err, type Result } from '../shared/result';
 import { resolveEndpoint, getProvider, PROVIDERS, bucketLocationConstraint, type ProviderId } from '../s3/providers';
 import { createClient } from '../s3/clientFactory';
@@ -16,6 +16,7 @@ import {
   downloadObject,
   toErr,
 } from '../s3/objects';
+import { bulkDownload, CONFLICT_POLICIES, type ConflictPolicy } from '../s3/bulkDownload';
 import { getObjectVisibility, setObjectVisibility } from '../s3/visibility';
 import { getBucketCors, putBucketCors, deleteBucketCors } from '../s3/cors';
 import type { CorsRule } from '../s3/cors';
@@ -41,6 +42,7 @@ import type { AccountsRepo, Account } from '../storage/accountsRepo';
 import type { SecretsStore, Crypto } from '../storage/secrets';
 import type { SettingsRepo } from '../storage/settingsRepo';
 import type { DB } from '../storage/db';
+import { TransferRegistry } from '../transfers/registry';
 import { readSettings, writeSettings } from '../settings/appSettings';
 import type { AppSettings } from '../settings/appSettings';
 
@@ -68,12 +70,29 @@ export interface RegisterDeps {
   openExternal: (url: string) => Promise<void>;
   /** Fetch implementation for the update check; defaults to globalThis.fetch. Injectable for tests. */
   fetchImpl?: typeof fetch;
+  /** Registry of cancellable transfers; defaults to a fresh instance. Injectable for tests. */
+  transfers?: TransferRegistry;
   /** Absolute directory installers are downloaded into (app.getPath('downloads')), injected by main.ts. */
   downloadsDir?: string;
   /** Opens a downloaded file with the OS default handler (shell.openPath), injected by main.ts. */
   openPath?: (filePath: string) => Promise<void>;
   /** Applies the chosen theme to native chrome (nativeTheme.themeSource), injected by main.ts. Optional so tests/headless can omit it. */
   applyTheme?: (theme: AppSettings['theme']) => void;
+}
+
+interface Sender {
+  send(channel: string, payload: unknown): void;
+  isDestroyed?(): boolean;
+}
+
+/** Best-effort one-way send: never throws (e.g. window closed mid-transfer). */
+function safeSend(sender: Sender, channel: string, payload: unknown): void {
+  try {
+    if (sender.isDestroyed?.()) return;
+    sender.send(channel, payload);
+  } catch {
+    // progress is best-effort
+  }
 }
 
 function isHttpUrl(value: string): boolean {
@@ -113,6 +132,9 @@ function resolveConnParams(input: ConnInput): Result<ConnParams> {
 export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
   const isKnownProvider = (p: string) => PROVIDERS.some((x) => x.id === p);
   const clientFor = (accountId: string) => createClientForAccount(accountId, deps);
+  const transfers = deps.transfers ?? new TransferRegistry();
+  /** The folder of each bulk download that left failed files, by task id, so its retry writes there too. */
+  const retryDirs = new Map<string, string>();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const h = <T>(channel: string, fn: (...args: any[]) => Promise<Result<T>> | Result<T>) =>
@@ -364,26 +386,92 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
     const a = args[0] as {
       accountId: string; bucket: string; key: string; filePath: string; contentType?: string; uploadId: string;
     };
-    const sender = (event as { sender: { send(channel: string, payload: unknown): void } }).sender;
+    const sender = (event as { sender: Sender }).sender;
+    const started = transfers.tryStart(a.uploadId);
+    if (!started.ok) return started;
+    const signal = started.data;
     try {
       return await uploadObject(clientFor(a.accountId), {
         bucket: a.bucket,
         key: a.key,
         filePath: a.filePath,
         contentType: a.contentType,
+        signal,
         onProgress: (loaded, total) =>
-          sender.send(UPLOAD_PROGRESS_CHANNEL, { uploadId: a.uploadId, loaded, total: total ?? null }),
+          safeSend(sender, UPLOAD_PROGRESS_CHANNEL, { uploadId: a.uploadId, loaded, total: total ?? null }),
       });
     } catch (e) {
       return toErr(e);
+    } finally {
+      transfers.finish(a.uploadId);
     }
   });
 
-  h(CH.downloadObject, async (a: { accountId: string; bucket: string; key: string; versionId?: string }) => {
-    const dest = await deps.saveDialog(basename(a.key));
-    if (!dest) return ok({ path: null });
-    const r = await downloadObject(clientFor(a.accountId), { bucket: a.bucket, key: a.key, destPath: dest, versionId: a.versionId });
-    return r.ok ? ok({ path: dest as string | null }) : r;
+  h(CH.transferCancel, (a: { taskId: string }) => ok({ cancelled: transfers.cancel(a.taskId) }));
+
+  ipcMain.handle(CH.downloadObject, async (event, ...args) => {
+    const a = args[0] as { accountId: string; bucket: string; key: string; versionId?: string; taskId: string };
+    const sender = (event as { sender: Sender }).sender;
+    const started = transfers.tryStart(a.taskId);
+    if (!started.ok) return started;
+    const signal = started.data;
+    try {
+      const dest = await deps.saveDialog(basename(a.key));
+      if (!dest) return ok({ path: null as string | null });
+      const r = await downloadObject(clientFor(a.accountId), {
+        bucket: a.bucket,
+        key: a.key,
+        destPath: dest,
+        versionId: a.versionId,
+        signal,
+        onProgress: (loaded, total) => safeSend(sender, DOWNLOAD_PROGRESS_CHANNEL, { taskId: a.taskId, loaded, total }),
+      });
+      return r.ok ? ok({ path: dest as string | null }) : r;
+    } catch (e) {
+      return toErr(e);
+    } finally {
+      transfers.finish(a.taskId);
+    }
+  });
+
+  ipcMain.handle(CH.downloadMany, async (event, ...args) => {
+    const a = args[0] as {
+      accountId: string; bucket: string; basePrefix: string; items: { key: string; kind: 'folder' | 'object'; size?: number }[];
+      conflict: ConflictPolicy; taskId: string; retryOf?: string;
+    };
+    const sender = (event as { sender: Sender }).sender;
+    if (!CONFLICT_POLICIES.includes(a.conflict)) {
+      return err('InvalidArgument', `Unknown conflict policy: ${String(a.conflict)}`);
+    }
+    try {
+      // A retry names the earlier run, never a path: only a folder the user chose is ever written to.
+      const remembered = a.retryOf === undefined ? undefined : retryDirs.get(a.retryOf);
+      if (a.retryOf !== undefined) retryDirs.delete(a.retryOf);
+      const dir = remembered ?? (await deps.selectDirectory());
+      if (!dir) {
+        return ok({ dir: null as string | null, count: 0, skipped: [] as string[], failed: [] as string[], conflicts: [] as string[] });
+      }
+      const started = transfers.tryStart(a.taskId);
+      if (!started.ok) return started;
+      const signal = started.data;
+      try {
+        const r = await bulkDownload(clientFor(a.accountId), {
+          bucket: a.bucket,
+          basePrefix: a.basePrefix,
+          items: a.items,
+          conflict: a.conflict,
+          destDir: dir,
+          signal,
+          onProgress: (p) => safeSend(sender, DOWNLOAD_PROGRESS_CHANNEL, { taskId: a.taskId, ...p }),
+        });
+        if (r.ok && r.data.failed.length > 0) retryDirs.set(a.taskId, dir);
+        return r.ok ? ok({ dir: dir as string | null, ...r.data }) : r;
+      } finally {
+        transfers.finish(a.taskId);
+      }
+    } catch (e) {
+      return toErr(e);
+    }
   });
 
   h(CH.getBucketCors, (a: { accountId: string; bucket: string }) =>
@@ -455,53 +543,61 @@ export function registerIpc(ipcMain: IpcMainLike, deps: RegisterDeps): void {
     moveFolder(clientFor(a.accountId), { bucket: a.bucket, sourcePrefix: a.sourcePrefix, destPrefix: a.destPrefix }),
   );
 
-  let activeSync: AbortController | null = null;
+  // One sync run at a time (bucket or local); a new run supersedes the previous one.
+  // Cancel is by run id so a stale cancel can never hit a newer run.
+  let activeSync: { runId: string; controller: AbortController } | null = null;
+  const claimSyncSlot = (runId: string): AbortController => {
+    const controller = new AbortController();
+    activeSync?.controller.abort();
+    activeSync = { runId, controller };
+    return controller;
+  };
+  const releaseSyncSlot = (controller: AbortController): void => {
+    if (activeSync?.controller === controller) activeSync = null;
+  };
 
   h(CH.syncPlan, (a: { source: Endpoint; dest: Endpoint }) =>
     planSync(clientFor(a.source.accountId), clientFor(a.dest.accountId), a.source, a.dest),
   );
 
   ipcMain.handle(CH.syncRun, async (event, ...args) => {
-    const a = args[0] as { source: Endpoint; dest: Endpoint };
-    const sender = (event as { sender: { send(channel: string, payload: unknown): void } }).sender;
-    const controller = new AbortController();
-    activeSync?.abort(); // a new run supersedes any still-running one (one run at a time)
-    activeSync = controller;
+    const a = args[0] as { source: Endpoint; dest: Endpoint; runId: string };
+    const sender = (event as { sender: Sender }).sender;
+    const controller = claimSyncSlot(a.runId);
     try {
       return await runSync(clientFor(a.source.accountId), clientFor(a.dest.accountId), a.source, a.dest, {
         sameAccount: a.source.accountId === a.dest.accountId,
         signal: controller.signal,
-        onProgress: (p) => sender.send(SYNC_PROGRESS_CHANNEL, p),
+        onProgress: (p) => safeSend(sender, SYNC_PROGRESS_CHANNEL, { ...p, runId: a.runId }),
       });
     } catch (e) {
       return toErr(e);
     } finally {
-      if (activeSync === controller) activeSync = null;
+      releaseSyncSlot(controller);
     }
   });
 
-  h(CH.syncCancel, () => {
-    activeSync?.abort();
-    return ok(true as const);
+  h(CH.syncCancel, (a: { runId: string }) => {
+    if (activeSync?.runId !== a.runId) return ok({ cancelled: false });
+    activeSync.controller.abort();
+    return ok({ cancelled: true });
   });
 
   h(CH.localSyncPlan, (a: LocalSyncArgs) => planLocalSync(clientFor(a.remote.accountId), a));
 
   ipcMain.handle(CH.localSyncRun, async (event, ...args) => {
-    const a = args[0] as LocalSyncArgs;
-    const sender = (event as { sender: { send(channel: string, payload: unknown): void } }).sender;
-    const controller = new AbortController();
-    activeSync?.abort();
-    activeSync = controller;
+    const a = args[0] as LocalSyncArgs & { runId: string };
+    const sender = (event as { sender: Sender }).sender;
+    const controller = claimSyncSlot(a.runId);
     try {
       return await runLocalSync(clientFor(a.remote.accountId), a, {
         signal: controller.signal,
-        onProgress: (p) => sender.send(SYNC_PROGRESS_CHANNEL, p),
+        onProgress: (p) => safeSend(sender, SYNC_PROGRESS_CHANNEL, { ...p, runId: a.runId }),
       });
     } catch (e) {
       return toErr(e);
     } finally {
-      if (activeSync === controller) activeSync = null;
+      releaseSyncSlot(controller);
     }
   });
 
