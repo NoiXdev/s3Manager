@@ -97,7 +97,9 @@ jobs:
             artifact: out/make/squirrel.windows/**/*.exe
 
           - name: Linux x64
-            os: ubuntu-latest
+            # Pinned: ubuntu-26.04 ships an rpmbuild whose per-package build
+            # directory breaks the RPM maker's spec ("cp: cannot stat 'usr/*'").
+            os: ubuntu-24.04
             artifact: out/make/**/*.{deb,rpm}
             apt_deps: true
 
