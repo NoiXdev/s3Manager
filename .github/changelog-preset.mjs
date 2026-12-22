@@ -1,6 +1,6 @@
 // Section mapping for the conventional-changelog "conventionalcommits" preset.
-// Each visible commit type becomes a section in CHANGELOG.md; hidden ones are
-// parsed (for version bumps) but kept out of the changelog.
+// Each listed commit type becomes a section in CHANGELOG.md. Types that are not
+// listed (chore) are left out: preset v10 renders `hidden` types as untitled lines.
 //
 // As of conventional-changelog-conventionalcommits v8+ this package is ESM-only
 // and exposes `createPreset` as its default export, so this file must be ESM
@@ -20,6 +20,5 @@ export default createPreset({
     { type: 'build', section: 'Build System' },
     { type: 'ci', section: 'CI/CD' },
     { type: 'revert', section: 'Reverts' },
-    { type: 'chore', hidden: true },
   ],
 });
