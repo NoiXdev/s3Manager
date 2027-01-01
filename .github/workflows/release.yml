@@ -76,7 +76,7 @@ jobs:
         run: cp RELEASE_NOTES.md release_body.md
 
       - name: Create / update GitHub Release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           body_path: release_body.md
@@ -163,7 +163,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/apple_api_key.p8"
 
       - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           fail_on_unmatched_files: true
